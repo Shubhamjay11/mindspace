@@ -1,0 +1,320 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile isolated to the authenticated owner.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "createdAt", "updatedAt"]
+    },
+    "WorkspaceSettings": {
+      "title": "WorkspaceSettings",
+      "description": "User workspace preferences and dashboard widget configuration.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userName": { "type": "string", "maxLength": 100 },
+        "theme": { "type": "string", "enum": ["light", "dark"], "maxLength": 16 },
+        "onboardingCompleted": { "type": "boolean" },
+        "lastSyncedAt": { "type": "string", "maxLength": 64 },
+        "dashboardWidgets": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "userName", "theme", "onboardingCompleted", "lastSyncedAt", "dashboardWidgets", "createdAt", "updatedAt"]
+    },
+    "WorkspaceProject": {
+      "title": "WorkspaceProject",
+      "description": "User project with status, timeline dates, milestones, and tags.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 4000 },
+        "status": { "type": "string", "enum": ["Active", "On Hold", "Completed", "Archived"], "maxLength": 32 },
+        "startDate": { "type": "string", "maxLength": 64 },
+        "targetDate": { "type": "string", "maxLength": 64 },
+        "tags": { "type": "array" },
+        "milestones": { "type": "array" },
+        "lastReviewedAt": { "type": "string", "maxLength": 64 },
+        "aiSummary": { "type": "string", "maxLength": 4000 },
+        "recordCreatedAt": { "type": "string", "maxLength": 64 },
+        "recordUpdatedAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "description", "status", "startDate", "targetDate", "tags", "milestones", "lastReviewedAt", "aiSummary", "recordCreatedAt", "recordUpdatedAt", "archived", "createdAt", "updatedAt"]
+    },
+    "WorkspaceTask": {
+      "title": "WorkspaceTask",
+      "description": "Actionable user task or reminder linked optionally to a project or brain dump.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "priority": { "type": "string", "enum": ["High", "Medium", "Low"], "maxLength": 16 },
+        "status": { "type": "string", "enum": ["To Do", "In Progress", "Done", "Someday", "Waiting For"], "maxLength": 32 },
+        "dueDate": { "type": "string", "maxLength": 64 },
+        "reminderAt": { "type": "string", "maxLength": 64 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "tags": { "type": "array" },
+        "estimatedMinutes": { "type": "number" },
+        "scheduledBlock": { "type": "string", "maxLength": 32 },
+        "postponeCount": { "type": "number" },
+        "completedAt": { "type": "string", "maxLength": 64 },
+        "sourceBrainDumpId": { "type": "string", "maxLength": 128 },
+        "isFocusToday": { "type": "boolean" },
+        "recordCreatedAt": { "type": "string", "maxLength": 64 },
+        "recordUpdatedAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "description", "priority", "status", "dueDate", "reminderAt", "projectId", "tags", "estimatedMinutes", "scheduledBlock", "postponeCount", "completedAt", "sourceBrainDumpId", "isFocusToday", "recordCreatedAt", "recordUpdatedAt", "archived", "createdAt", "updatedAt"]
+    },
+    "WorkspaceSubtask": {
+      "title": "WorkspaceSubtask",
+      "description": "Subtask step belonging to a parent task.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "taskId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "completed": { "type": "boolean" },
+        "order": { "type": "number" },
+        "recordCreatedAt": { "type": "string", "maxLength": 64 },
+        "recordUpdatedAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "taskId", "title", "completed", "order", "recordCreatedAt", "recordUpdatedAt", "archived", "createdAt", "updatedAt"]
+    },
+    "WorkspaceNote": {
+      "title": "WorkspaceNote",
+      "description": "Markdown note, learning capture, or daily journal entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "content": { "type": "string", "maxLength": 50000 },
+        "tags": { "type": "array" },
+        "pinned": { "type": "boolean" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "isJournalEntry": { "type": "boolean" },
+        "journalDate": { "type": "string", "maxLength": 64 },
+        "aiSummary": { "type": "string", "maxLength": 4000 },
+        "aiKeyPoints": { "type": "array" },
+        "recordCreatedAt": { "type": "string", "maxLength": 64 },
+        "recordUpdatedAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "content", "tags", "pinned", "projectId", "isJournalEntry", "journalDate", "aiSummary", "aiKeyPoints", "recordCreatedAt", "recordUpdatedAt", "archived", "createdAt", "updatedAt"]
+    },
+    "WorkspaceIdea": {
+      "title": "WorkspaceIdea",
+      "description": "Captured idea with optional problem statement, solution, links, and status.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "description": { "type": "string", "maxLength": 5000 },
+        "problemStatement": { "type": "string", "maxLength": 5000 },
+        "proposedSolution": { "type": "string", "maxLength": 5000 },
+        "supportingLinks": { "type": "array" },
+        "tags": { "type": "array" },
+        "status": { "type": "string", "enum": ["Captured", "Exploring", "Validated", "Building", "Archived"], "maxLength": 32 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "aiExpansion": { "type": "string", "maxLength": 10000 },
+        "recordCreatedAt": { "type": "string", "maxLength": 64 },
+        "recordUpdatedAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "description", "problemStatement", "proposedSolution", "supportingLinks", "tags", "status", "projectId", "aiExpansion", "recordCreatedAt", "recordUpdatedAt", "archived", "createdAt", "updatedAt"]
+    },
+    "WorkspaceBrainDump": {
+      "title": "WorkspaceBrainDump",
+      "description": "Unstructured thought capture entry ready for AI sorting.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "content": { "type": "string", "minLength": 1, "maxLength": 50000 },
+        "urls": { "type": "array" },
+        "attachments": { "type": "array" },
+        "organised": { "type": "boolean" },
+        "sourceVoice": { "type": "boolean" },
+        "recordCreatedAt": { "type": "string", "maxLength": 64 },
+        "recordUpdatedAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "content", "urls", "attachments", "organised", "sourceVoice", "recordCreatedAt", "recordUpdatedAt", "archived", "createdAt", "updatedAt"]
+    },
+    "WorkspaceProjectLink": {
+      "title": "WorkspaceProjectLink",
+      "description": "Explicit link connecting a resource, task, note, or idea to a project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "targetType": { "type": "string", "enum": ["task", "note", "idea", "resource"], "maxLength": 32 },
+        "targetId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "label": { "type": "string", "maxLength": 300 },
+        "url": { "type": "string", "maxLength": 2000 },
+        "recordCreatedAt": { "type": "string", "maxLength": 64 },
+        "recordUpdatedAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "projectId", "targetType", "targetId", "label", "url", "recordCreatedAt", "recordUpdatedAt", "archived", "createdAt", "updatedAt"]
+    },
+    "WorkspaceReview": {
+      "title": "WorkspaceReview",
+      "description": "Daily or weekly reflection and summary.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["daily", "weekly"], "maxLength": 16 },
+        "dateKey": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "reflection": { "type": "string", "maxLength": 10000 },
+        "aiSummary": { "type": "string", "maxLength": 10000 },
+        "keyAccomplishments": { "type": "array" },
+        "attentionAreas": { "type": "array" },
+        "nextSuggestions": { "type": "array" },
+        "statsSnapshot": { "type": "object" },
+        "recordCreatedAt": { "type": "string", "maxLength": 64 },
+        "recordUpdatedAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "type", "dateKey", "reflection", "aiSummary", "keyAccomplishments", "attentionAreas", "nextSuggestions", "statsSnapshot", "recordCreatedAt", "recordUpdatedAt", "archived", "createdAt", "updatedAt"]
+    },
+    "WorkspaceAIConversation": {
+      "title": "WorkspaceAIConversation",
+      "description": "Saved AI Companion conversation history.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "messages": { "type": "array" },
+        "recordCreatedAt": { "type": "string", "maxLength": 64 },
+        "recordUpdatedAt": { "type": "string", "maxLength": 64 },
+        "archived": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "messages", "recordCreatedAt", "recordUpdatedAt", "archived", "createdAt", "updatedAt"]
+    },
+    "WorkspaceActivityLog": {
+      "title": "WorkspaceActivityLog",
+      "description": "Recent workspace activity log entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "enum": ["created", "updated", "completed", "deleted", "archived", "organised", "converted"], "maxLength": 32 },
+        "entityType": { "type": "string", "maxLength": 32 },
+        "entityId": { "type": "string", "maxLength": 128 },
+        "entityTitle": { "type": "string", "maxLength": 200 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "action", "entityType", "entityId", "entityTitle", "timestamp", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profile."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSettings" },
+      "description": "User workspace preferences and dashboard toggles."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/WorkspaceProject" },
+      "description": "User projects."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/WorkspaceTask" },
+      "description": "User tasks and reminders."
+    },
+    "/users/{userId}/subtasks/{subtaskId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSubtask" },
+      "description": "User task subtasks."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/WorkspaceNote" },
+      "description": "User notes and journals."
+    },
+    "/users/{userId}/ideas/{ideaId}": {
+      "schema": { "$ref": "#/entities/WorkspaceIdea" },
+      "description": "User ideas."
+    },
+    "/users/{userId}/brainDumps/{dumpId}": {
+      "schema": { "$ref": "#/entities/WorkspaceBrainDump" },
+      "description": "User brain dumps."
+    },
+    "/users/{userId}/projectLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/WorkspaceProjectLink" },
+      "description": "Links attached to projects."
+    },
+    "/users/{userId}/reviews/{reviewId}": {
+      "schema": { "$ref": "#/entities/WorkspaceReview" },
+      "description": "Daily and weekly reviews."
+    },
+    "/users/{userId}/aiConversations/{convId}": {
+      "schema": { "$ref": "#/entities/WorkspaceAIConversation" },
+      "description": "AI companion conversations."
+    },
+    "/users/{userId}/activityLogs/{logId}": {
+      "schema": { "$ref": "#/entities/WorkspaceActivityLog" },
+      "description": "Recent workspace activity log items."
+    }
+  }
+}

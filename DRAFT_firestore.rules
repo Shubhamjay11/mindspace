@@ -1,0 +1,717 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ------------------------------------------------------------------
+    // Phase 3: Global Security Primitives
+    // ------------------------------------------------------------------
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isStr(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isNonEmptyStr(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+
+    function isStrList(val, maxCount, itemMaxLen) {
+      return val is list &&
+        val.size() <= maxCount &&
+        (val.size() == 0 || (val[0] is string && val[0].size() <= itemMaxLen));
+    }
+
+    function isMapList(val, maxCount) {
+      return val is list &&
+        val.size() <= maxCount &&
+        (val.size() == 0 || val[0] is map);
+    }
+
+    // Master Gate helper (used on single-document operations, never inside list rules)
+    function hasMasterUserDoc(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.uid == request.auth.uid;
+    }
+
+    // ------------------------------------------------------------------
+    // Phase 2 & 4: Entity Validation Blueprints
+    // ------------------------------------------------------------------
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.uid == request.auth.uid &&
+        data.uid == userId &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 254 &&
+        isNonEmptyStr(data.displayName, 100) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWidgetsMap(w) {
+      return w is map &&
+        w.keys().hasAll([
+          'showQuickCapture',
+          'showTodaysFocus',
+          'showTaskOverview',
+          'showActiveProjects',
+          'showAIInsights',
+          'showRecentActivity'
+        ]) &&
+        w.keys().hasOnly([
+          'showQuickCapture',
+          'showTodaysFocus',
+          'showTaskOverview',
+          'showActiveProjects',
+          'showAIInsights',
+          'showRecentActivity'
+        ]) &&
+        w.showQuickCapture is bool &&
+        w.showTodaysFocus is bool &&
+        w.showTaskOverview is bool &&
+        w.showActiveProjects is bool &&
+        w.showAIInsights is bool &&
+        w.showRecentActivity is bool;
+    }
+
+    function isValidWorkspaceSettings(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'userName', 'theme', 'onboardingCompleted',
+          'lastSyncedAt', 'dashboardWidgets', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'userName', 'theme', 'onboardingCompleted',
+          'lastSyncedAt', 'dashboardWidgets', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isStr(data.userName, 100) &&
+        (data.theme == 'light' || data.theme == 'dark') &&
+        data.onboardingCompleted is bool &&
+        isStr(data.lastSyncedAt, 64) &&
+        isValidWidgetsMap(data.dashboardWidgets) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'name', 'description', 'status', 'startDate', 'targetDate',
+          'tags', 'milestones', 'lastReviewedAt', 'aiSummary', 'recordCreatedAt',
+          'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'name', 'description', 'status', 'startDate', 'targetDate',
+          'tags', 'milestones', 'lastReviewedAt', 'aiSummary', 'recordCreatedAt',
+          'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.name, 200) &&
+        isStr(data.description, 4000) &&
+        (data.status == 'Active' || data.status == 'On Hold' || data.status == 'Completed' || data.status == 'Archived') &&
+        isStr(data.startDate, 64) &&
+        isStr(data.targetDate, 64) &&
+        isStrList(data.tags, 20, 64) &&
+        isMapList(data.milestones, 50) &&
+        isStr(data.lastReviewedAt, 64) &&
+        isStr(data.aiSummary, 4000) &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'description', 'priority', 'status', 'dueDate',
+          'reminderAt', 'projectId', 'tags', 'estimatedMinutes', 'scheduledBlock',
+          'postponeCount', 'completedAt', 'sourceBrainDumpId', 'isFocusToday',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'description', 'priority', 'status', 'dueDate',
+          'reminderAt', 'projectId', 'tags', 'estimatedMinutes', 'scheduledBlock',
+          'postponeCount', 'completedAt', 'sourceBrainDumpId', 'isFocusToday',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.title, 300) &&
+        isStr(data.description, 5000) &&
+        (data.priority == 'High' || data.priority == 'Medium' || data.priority == 'Low') &&
+        (data.status == 'To Do' || data.status == 'In Progress' || data.status == 'Done' || data.status == 'Someday' || data.status == 'Waiting For') &&
+        isStr(data.dueDate, 64) &&
+        isStr(data.reminderAt, 64) &&
+        isStr(data.projectId, 128) &&
+        isStrList(data.tags, 20, 64) &&
+        data.estimatedMinutes is number &&
+        data.estimatedMinutes >= -1 && data.estimatedMinutes <= 10080 &&
+        isStr(data.scheduledBlock, 32) &&
+        data.postponeCount is number &&
+        data.postponeCount >= 0 && data.postponeCount <= 10000 &&
+        isStr(data.completedAt, 64) &&
+        isStr(data.sourceBrainDumpId, 128) &&
+        data.isFocusToday is bool &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSubtask(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'taskId', 'title', 'completed', 'order',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'taskId', 'title', 'completed', 'order',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.taskId, 128) &&
+        isNonEmptyStr(data.title, 300) &&
+        data.completed is bool &&
+        data.order is number && data.order >= 0 && data.order <= 1000 &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNote(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'content', 'tags', 'pinned', 'projectId',
+          'isJournalEntry', 'journalDate', 'aiSummary', 'aiKeyPoints',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'content', 'tags', 'pinned', 'projectId',
+          'isJournalEntry', 'journalDate', 'aiSummary', 'aiKeyPoints',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.title, 300) &&
+        isStr(data.content, 50000) &&
+        isStrList(data.tags, 20, 64) &&
+        data.pinned is bool &&
+        isStr(data.projectId, 128) &&
+        data.isJournalEntry is bool &&
+        isStr(data.journalDate, 64) &&
+        isStr(data.aiSummary, 4000) &&
+        isStrList(data.aiKeyPoints, 20, 500) &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidIdea(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'description', 'problemStatement', 'proposedSolution',
+          'supportingLinks', 'tags', 'status', 'projectId', 'aiExpansion',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'description', 'problemStatement', 'proposedSolution',
+          'supportingLinks', 'tags', 'status', 'projectId', 'aiExpansion',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.title, 300) &&
+        isStr(data.description, 5000) &&
+        isStr(data.problemStatement, 5000) &&
+        isStr(data.proposedSolution, 5000) &&
+        isStrList(data.supportingLinks, 20, 1000) &&
+        isStrList(data.tags, 20, 64) &&
+        (data.status == 'Captured' || data.status == 'Exploring' || data.status == 'Validated' || data.status == 'Building' || data.status == 'Archived') &&
+        isStr(data.projectId, 128) &&
+        isStr(data.aiExpansion, 10000) &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBrainDump(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'content', 'urls', 'attachments', 'organised', 'sourceVoice',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'content', 'urls', 'attachments', 'organised', 'sourceVoice',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.content, 50000) &&
+        isStrList(data.urls, 20, 1000) &&
+        isMapList(data.attachments, 20) &&
+        data.organised is bool &&
+        data.sourceVoice is bool &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProjectLink(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'projectId', 'targetType', 'targetId', 'label', 'url',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'projectId', 'targetType', 'targetId', 'label', 'url',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.projectId, 128) &&
+        (data.targetType == 'task' || data.targetType == 'note' || data.targetType == 'idea' || data.targetType == 'resource') &&
+        isNonEmptyStr(data.targetId, 128) &&
+        isStr(data.label, 300) &&
+        isStr(data.url, 2000) &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStatsMap(s) {
+      return s is map &&
+        s.keys().hasAll(['completedCount', 'pendingCount', 'overdueCount', 'ideasCaptured']) &&
+        s.keys().hasOnly(['completedCount', 'pendingCount', 'overdueCount', 'ideasCaptured']) &&
+        s.completedCount is number && s.completedCount >= 0 &&
+        s.pendingCount is number && s.pendingCount >= 0 &&
+        s.overdueCount is number && s.overdueCount >= 0 &&
+        s.ideasCaptured is number && s.ideasCaptured >= 0;
+    }
+
+    function isValidReview(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'type', 'dateKey', 'reflection', 'aiSummary',
+          'keyAccomplishments', 'attentionAreas', 'nextSuggestions', 'statsSnapshot',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'type', 'dateKey', 'reflection', 'aiSummary',
+          'keyAccomplishments', 'attentionAreas', 'nextSuggestions', 'statsSnapshot',
+          'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        (data.type == 'daily' || data.type == 'weekly') &&
+        isNonEmptyStr(data.dateKey, 32) &&
+        isStr(data.reflection, 10000) &&
+        isStr(data.aiSummary, 10000) &&
+        isStrList(data.keyAccomplishments, 20, 500) &&
+        isStrList(data.attentionAreas, 20, 500) &&
+        isStrList(data.nextSuggestions, 20, 500) &&
+        isValidStatsMap(data.statsSnapshot) &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAIConversation(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'title', 'messages', 'recordCreatedAt',
+          'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'title', 'messages', 'recordCreatedAt',
+          'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.title, 300) &&
+        isMapList(data.messages, 100) &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll([
+          'id', 'ownerId', 'action', 'entityType', 'entityId', 'entityTitle',
+          'timestamp', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'ownerId', 'action', 'entityType', 'entityId', 'entityTitle',
+          'timestamp', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        (data.action == 'created' || data.action == 'updated' || data.action == 'completed' ||
+         data.action == 'deleted' || data.action == 'archived' || data.action == 'organised' || data.action == 'converted') &&
+        isNonEmptyStr(data.entityType, 32) &&
+        isNonEmptyStr(data.entityId, 128) &&
+        isStr(data.entityTitle, 200) &&
+        isNonEmptyStr(data.timestamp, 64) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // ------------------------------------------------------------------
+    // Match Rules
+    // ------------------------------------------------------------------
+    match /users/{userId} {
+      // Strictly isolated PII document: owner-only get/write; no directory listing
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isOwner(userId) &&
+        isValidId(userId) &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(settingId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(settingId) &&
+          isValidWorkspaceSettings(incoming()) &&
+          incoming().id == settingId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(settingId) &&
+          isValidWorkspaceSettings(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'userName', 'theme', 'onboardingCompleted', 'lastSyncedAt', 'dashboardWidgets', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(settingId) && hasMasterUserDoc(userId);
+      }
+
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(projectId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidProject(incoming()) &&
+          incoming().id == projectId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidProject(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) && (
+            // Action: Modify active/on-hold/completed project
+            (existing().status != 'Archived' && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'description', 'status', 'startDate', 'targetDate', 'tags',
+              'milestones', 'lastReviewedAt', 'aiSummary', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+            ])) ||
+            // Action: Unarchive project from terminal Archived state
+            (existing().status == 'Archived' && incoming().status != 'Archived' && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'archived', 'recordUpdatedAt', 'updatedAt'
+            ]))
+          );
+        allow delete: if isOwner(userId) && isValidId(projectId) && hasMasterUserDoc(userId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(taskId) &&
+          isValidTask(incoming()) &&
+          incoming().id == taskId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(taskId) &&
+          isValidTask(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) && (
+            // Action: Edit task details or toggle completion/focus
+            (incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'priority', 'status', 'dueDate', 'reminderAt',
+              'projectId', 'tags', 'estimatedMinutes', 'scheduledBlock', 'postponeCount',
+              'completedAt', 'sourceBrainDumpId', 'isFocusToday', 'recordCreatedAt',
+              'recordUpdatedAt', 'archived', 'updatedAt'
+            ]))
+          );
+        allow delete: if isOwner(userId) && isValidId(taskId) && hasMasterUserDoc(userId);
+      }
+
+      match /subtasks/{subtaskId} {
+        allow get: if isOwner(userId) && isValidId(subtaskId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(subtaskId) &&
+          isValidSubtask(incoming()) &&
+          incoming().id == subtaskId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(subtaskId) &&
+          isValidSubtask(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'taskId', 'title', 'completed', 'order', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(subtaskId) && hasMasterUserDoc(userId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidNote(incoming()) &&
+          incoming().id == noteId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(noteId) &&
+          isValidNote(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'content', 'tags', 'pinned', 'projectId', 'isJournalEntry',
+            'journalDate', 'aiSummary', 'aiKeyPoints', 'recordCreatedAt',
+            'recordUpdatedAt', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(noteId) && hasMasterUserDoc(userId);
+      }
+
+      match /ideas/{ideaId} {
+        allow get: if isOwner(userId) && isValidId(ideaId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(ideaId) &&
+          isValidIdea(incoming()) &&
+          incoming().id == ideaId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(ideaId) &&
+          isValidIdea(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) && (
+            (existing().status != 'Archived' && incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'problemStatement', 'proposedSolution', 'supportingLinks',
+              'tags', 'status', 'projectId', 'aiExpansion', 'recordCreatedAt',
+              'recordUpdatedAt', 'archived', 'updatedAt'
+            ])) ||
+            (existing().status == 'Archived' && incoming().status != 'Archived' && incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'archived', 'recordUpdatedAt', 'updatedAt'
+            ]))
+          );
+        allow delete: if isOwner(userId) && isValidId(ideaId) && hasMasterUserDoc(userId);
+      }
+
+      match /brainDumps/{dumpId} {
+        allow get: if isOwner(userId) && isValidId(dumpId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(dumpId) &&
+          isValidBrainDump(incoming()) &&
+          incoming().id == dumpId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(dumpId) &&
+          isValidBrainDump(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'content', 'urls', 'attachments', 'organised', 'sourceVoice',
+            'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(dumpId) && hasMasterUserDoc(userId);
+      }
+
+      match /projectLinks/{linkId} {
+        allow get: if isOwner(userId) && isValidId(linkId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(linkId) &&
+          isValidProjectLink(incoming()) &&
+          incoming().id == linkId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(linkId) &&
+          isValidProjectLink(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'projectId', 'targetType', 'targetId', 'label', 'url',
+            'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(linkId) && hasMasterUserDoc(userId);
+      }
+
+      match /reviews/{reviewId} {
+        allow get: if isOwner(userId) && isValidId(reviewId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(reviewId) &&
+          isValidReview(incoming()) &&
+          incoming().id == reviewId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(reviewId) &&
+          isValidReview(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'type', 'dateKey', 'reflection', 'aiSummary', 'keyAccomplishments',
+            'attentionAreas', 'nextSuggestions', 'statsSnapshot',
+            'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(reviewId) && hasMasterUserDoc(userId);
+      }
+
+      match /aiConversations/{convId} {
+        allow get: if isOwner(userId) && isValidId(convId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(convId) &&
+          isValidAIConversation(incoming()) &&
+          incoming().id == convId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(convId) &&
+          isValidAIConversation(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'messages', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(convId) && hasMasterUserDoc(userId);
+      }
+
+      match /activityLogs/{logId} {
+        allow get: if isOwner(userId) && isValidId(logId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidActivityLog(incoming()) &&
+          incoming().id == logId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(logId) &&
+          isValidActivityLog(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'action', 'entityType', 'entityId', 'entityTitle', 'timestamp', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(logId) && hasMasterUserDoc(userId);
+      }
+    }
+  }
+}

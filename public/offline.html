@@ -1,0 +1,373 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>MindSpace — Offline Tasks</title>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #FAF9F6;
+        --surface: #FFFFFF;
+        --subtle: #F3F1EC;
+        --border: #E6E3DC;
+        --text: #18181B;
+        --muted: #71717A;
+        --accent: #7C5CFC;
+        --accent-soft: #F2EEFF;
+        --accent-text: #5B3CE0;
+        --warn-bg: #FFFBEB;
+        --warn-border: #FDE68A;
+        --warn-text: #92400E;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root.auto-theme {
+          color-scheme: dark;
+          --bg: #121316;
+          --surface: #1A1C21;
+          --subtle: #22252C;
+          --border: #2A2D36;
+          --text: #F4F4F5;
+          --muted: #A1A1AA;
+          --accent: #8B6DFF;
+          --accent-soft: rgba(139, 109, 255, 0.16);
+          --accent-text: #C4B5FD;
+          --warn-bg: rgba(120, 53, 15, 0.28);
+          --warn-border: #78350F;
+          --warn-text: #FCD34D;
+        }
+      }
+      html.dark {
+        color-scheme: dark;
+        --bg: #121316;
+        --surface: #1A1C21;
+        --subtle: #22252C;
+        --border: #2A2D36;
+        --text: #F4F4F5;
+        --muted: #A1A1AA;
+        --accent: #8B6DFF;
+        --accent-soft: rgba(139, 109, 255, 0.16);
+        --accent-text: #C4B5FD;
+        --warn-bg: rgba(120, 53, 15, 0.28);
+        --warn-border: #78350F;
+        --warn-text: #FCD34D;
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.5;
+        min-height: 100dvh;
+      }
+      .wrap {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 20px 16px 48px;
+      }
+      .banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 16px;
+        border-radius: 14px;
+        background: var(--warn-bg);
+        border: 1px solid var(--warn-border);
+        color: var(--warn-text);
+        font-size: 13px;
+        margin-bottom: 20px;
+      }
+      .header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 22px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+      }
+      .subtitle {
+        margin: 4px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .btn {
+        min-height: 40px;
+        padding: 0 14px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 500;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      .btn-primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .tabs {
+        display: flex;
+        gap: 6px;
+        overflow-x: auto;
+        padding-bottom: 4px;
+        margin-bottom: 14px;
+      }
+      .tab {
+        min-height: 36px;
+        padding: 0 12px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface);
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .tab.active {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: #fff;
+      }
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+      }
+      .task-item {
+        padding: 14px 16px;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .task-item:last-child { border-bottom: none; }
+      .task-title {
+        font-size: 14px;
+        font-weight: 600;
+        margin: 0;
+      }
+      .task-title.done {
+        text-decoration: line-through;
+        color: var(--muted);
+      }
+      .task-desc {
+        margin: 4px 0 0;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .meta {
+        margin-top: 6px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        font-size: 11px;
+        color: var(--muted);
+      }
+      .tag {
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: var(--subtle);
+        font-weight: 500;
+      }
+      .tag.high { color: #EA580C; }
+      .empty {
+        padding: 36px 20px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .draft-card {
+        margin-top: 16px;
+        padding: 14px 16px;
+        border-radius: 16px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+      }
+      .draft-title {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--accent-text);
+        margin: 0 0 6px;
+      }
+      .draft-body {
+        margin: 0;
+        font-size: 13px;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="banner" id="status-banner">
+        <span id="status-text">Offline fallback view — reading cached tasks stored on this device.</span>
+        <button class="btn btn-primary" type="button" id="retry-btn">Retry Connection</button>
+      </div>
+
+      <div class="header">
+        <div>
+          <h1 id="greeting">MindSpace Tasks</h1>
+          <p class="subtitle" id="summary">Loading locally cached workspace...</p>
+        </div>
+      </div>
+
+      <div class="tabs" id="filter-tabs" role="tablist">
+        <button class="tab active" data-filter="pending" type="button">Pending</button>
+        <button class="tab" data-filter="today" type="button">Today & Overdue</button>
+        <button class="tab" data-filter="done" type="button">Completed</button>
+        <button class="tab" data-filter="all" type="button">All</button>
+      </div>
+
+      <div class="card" id="task-list"></div>
+      <div id="draft-container"></div>
+    </div>
+
+    <script>
+      (function () {
+        var STORAGE_KEY = 'mindspace_db_v1';
+        var DRAFT_KEY = 'mindspace_offline_brain_dump_draft';
+        var activeFilter = 'pending';
+
+        function localDateKey() {
+          var d = new Date();
+          var y = d.getFullYear();
+          var m = String(d.getMonth() + 1).padStart(2, '0');
+          var day = String(d.getDate()).padStart(2, '0');
+          return y + '-' + m + '-' + day;
+        }
+
+        function escapeHtml(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        var db = null;
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) db = JSON.parse(raw);
+        } catch (e) {
+          db = null;
+        }
+
+        if (db && db.settings && db.settings.theme === 'dark') {
+          document.documentElement.classList.add('dark');
+        } else if (!db || !db.settings || !db.settings.theme) {
+          document.documentElement.classList.add('auto-theme');
+        }
+
+        var greetingEl = document.getElementById('greeting');
+        var summaryEl = document.getElementById('summary');
+        var listEl = document.getElementById('task-list');
+        var draftEl = document.getElementById('draft-container');
+
+        var userName = db && db.settings && db.settings.userName ? db.settings.userName : '';
+        if (userName) {
+          greetingEl.textContent = 'MindSpace · ' + userName;
+        }
+
+        var tasks = db && Array.isArray(db.tasks) ? db.tasks.filter(function (t) { return !t.archived; }) : [];
+        var projects = db && Array.isArray(db.projects) ? db.projects : [];
+        var subtasks = db && Array.isArray(db.subtasks) ? db.subtasks : [];
+        var projectMap = {};
+        projects.forEach(function (p) { projectMap[p.id] = p.name; });
+
+        function render() {
+          var today = localDateKey();
+          var pendingCount = tasks.filter(function (t) { return t.status !== 'Done'; }).length;
+          var doneCount = tasks.filter(function (t) { return t.status === 'Done'; }).length;
+          summaryEl.textContent = tasks.length
+            ? pendingCount + ' pending · ' + doneCount + ' completed (cached locally)'
+            : 'No cached tasks found on this device yet.';
+
+          var filtered = tasks.filter(function (t) {
+            if (activeFilter === 'pending') return t.status !== 'Done';
+            if (activeFilter === 'done') return t.status === 'Done';
+            if (activeFilter === 'today') return t.status !== 'Done' && t.dueDate && t.dueDate <= today;
+            return true;
+          });
+
+          if (!filtered.length) {
+            listEl.innerHTML = '<div class="empty">No tasks match this filter while offline.</div>';
+            return;
+          }
+
+          listEl.innerHTML = filtered.map(function (t) {
+            var done = t.status === 'Done';
+            var subs = subtasks.filter(function (s) { return s.taskId === t.id; });
+            var subDone = subs.filter(function (s) { return s.completed; }).length;
+            var metaParts = [];
+            metaParts.push('<span class="tag ' + (t.priority === 'High' ? 'high' : '') + '">' + escapeHtml(t.priority || 'Medium') + '</span>');
+            metaParts.push('<span class="tag">' + escapeHtml(t.status || 'To Do') + '</span>');
+            if (t.dueDate) metaParts.push('<span>Due ' + escapeHtml(t.dueDate) + '</span>');
+            if (t.projectId && projectMap[t.projectId]) metaParts.push('<span>' + escapeHtml(projectMap[t.projectId]) + '</span>');
+            if (subs.length) metaParts.push('<span>' + subDone + '/' + subs.length + ' subtasks</span>');
+
+            return (
+              '<div class="task-item">' +
+                '<div style="min-width:0;flex:1;">' +
+                  '<p class="task-title ' + (done ? 'done' : '') + '">' + escapeHtml(t.title) + '</p>' +
+                  (t.description ? '<p class="task-desc">' + escapeHtml(t.description) + '</p>' : '') +
+                  '<div class="meta">' + metaParts.join('') + '</div>' +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+        }
+
+        try {
+          var rawDraft = localStorage.getItem(DRAFT_KEY);
+          if (rawDraft) {
+            var parsedDraft = JSON.parse(rawDraft);
+            if (parsedDraft && parsedDraft.content && parsedDraft.content.trim()) {
+              draftEl.innerHTML =
+                '<div class="draft-card">' +
+                  '<p class="draft-title">Saved Offline Brain Dump Draft</p>' +
+                  '<p class="draft-body">' + escapeHtml(parsedDraft.content) + '</p>' +
+                '</div>';
+            }
+          }
+        } catch (e) {}
+
+        document.getElementById('filter-tabs').addEventListener('click', function (e) {
+          var btn = e.target.closest('button[data-filter]');
+          if (!btn) return;
+          activeFilter = btn.getAttribute('data-filter');
+          document.querySelectorAll('#filter-tabs .tab').forEach(function (el) {
+            el.classList.toggle('active', el === btn);
+          });
+          render();
+        });
+
+        document.getElementById('retry-btn').addEventListener('click', function () {
+          window.location.href = '/';
+        });
+
+        window.addEventListener('online', function () {
+          document.getElementById('status-text').textContent = 'Connection restored — you can return to MindSpace.';
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
