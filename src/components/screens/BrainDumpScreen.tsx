@@ -8,7 +8,7 @@ import {
   MicOff,
   Paperclip,
   Save,
-  Sparkles,
+  Lightbulb,
   Trash2,
   X,
   CheckCircle2,
@@ -214,7 +214,7 @@ export const BrainDumpScreen: React.FC = () => {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5 space-y-4">
+        <div className="card p-4 md:p-5 space-y-4">
           <textarea
             ref={textareaRef}
             value={content}
@@ -223,18 +223,18 @@ export const BrainDumpScreen: React.FC = () => {
             className="w-full min-h-[168px] bg-transparent text-base leading-relaxed text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none resize-none"
           />
           {voice.interimText && (
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 italic">Listening: {voice.interimText}</p>
+            <p className="text-[13px] text-zinc-500 dark:text-zinc-400 italic">Listening: {voice.interimText}</p>
           )}
 
           {/* Attached URLs & File References */}
           {(urls.length > 0 || attachments.length > 0) && (
-            <div className="flex flex-wrap gap-2 pt-2 border-t border-[#E6E3DC] dark:border-[#2A2D36]">
+            <div className="flex flex-wrap gap-2 pt-2 border-t border-hairline">
               {urls.map((u) => (
                 <div
                   key={u}
-                  className="inline-flex items-center gap-1.5 text-xs text-zinc-700 dark:text-zinc-300 bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] px-2.5 py-1 rounded-lg"
+                  className="inline-flex items-center gap-1.5 text-[13px] text-zinc-700 dark:text-zinc-300 bg-canvas border border-hairline px-2.5 py-1 rounded-lg"
                 >
-                  <Link2 className="w-3.5 h-3.5 text-[#7C5CFC]" />
+                  <Link2 className="w-3.5 h-3.5 text-accent" />
                   <span className="max-w-[200px] truncate">{u}</span>
                   <button
                     type="button"
@@ -248,7 +248,7 @@ export const BrainDumpScreen: React.FC = () => {
               {attachments.map((att) => (
                 <div
                   key={att.id}
-                  className="inline-flex items-center gap-1.5 text-xs text-zinc-700 dark:text-zinc-300 bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] px-2.5 py-1 rounded-lg"
+                  className="inline-flex items-center gap-1.5 text-[13px] text-zinc-700 dark:text-zinc-300 bg-canvas border border-hairline px-2.5 py-1 rounded-lg"
                 >
                   <Paperclip className="w-3.5 h-3.5 text-zinc-500" />
                   <span>{att.name}</span>
@@ -266,7 +266,7 @@ export const BrainDumpScreen: React.FC = () => {
           )}
 
           {showUrlBar && (
-            <div className="flex items-center gap-2 pt-2 border-t border-[#E6E3DC] dark:border-[#2A2D36]">
+            <div className="flex items-center gap-2 pt-2 border-t border-hairline">
               <input
                 type="url"
                 value={urlInput}
@@ -278,21 +278,21 @@ export const BrainDumpScreen: React.FC = () => {
                   }
                 }}
                 placeholder="Paste a URL (e.g. https://example.com)"
-                className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+                className="flex-1 min-h-[42px] px-3 rounded-2xl bg-subtle border border-transparent text-sm"
               />
               <button
                 type="button"
                 onClick={handleAddUrl}
-                className="min-h-[42px] px-4 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium"
+                className="min-h-[42px] px-4 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[13px] font-semibold"
               >
                 Add Link
               </button>
             </div>
           )}
 
-          {voice.error && <p className="text-xs text-orange-600 dark:text-orange-400">{voice.error}</p>}
+          {voice.error && <p className="text-[13px] text-orange-600 dark:text-orange-400">{voice.error}</p>}
           {(draftIndicator || content.trim()) && (
-            <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
+            <div className="flex items-center justify-between gap-2 text-[13px] text-zinc-500">
               <span>{draftIndicator || 'Draft auto-saves on this device'}</span>
               {content.trim() && (
                 <button
@@ -307,12 +307,12 @@ export const BrainDumpScreen: React.FC = () => {
           )}
 
           {/* Capture Toolbar */}
-          <div className="pt-3 border-t border-[#E6E3DC] dark:border-[#2A2D36] flex flex-wrap items-center justify-between gap-3">
+          <div className="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={voice.toggle}
-                className={`min-h-[42px] px-3 rounded-xl text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+                className={`min-h-[42px] px-3 rounded-xl text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
                   voice.isListening
                     ? 'bg-orange-600 text-white'
                     : 'text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800'
@@ -325,7 +325,7 @@ export const BrainDumpScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setShowUrlBar((v) => !v)}
-                className="min-h-[42px] px-3 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[42px] px-3 rounded-xl text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 transition-colors"
               >
                 <Link2 className="w-4 h-4" />
                 <span>URL</span>
@@ -334,7 +334,7 @@ export const BrainDumpScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="min-h-[42px] px-3 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 transition-colors"
+                className="min-h-[42px] px-3 rounded-xl text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 transition-colors"
               >
                 <Paperclip className="w-4 h-4" />
                 <span>Attach</span>
@@ -353,7 +353,7 @@ export const BrainDumpScreen: React.FC = () => {
                 type="button"
                 onClick={() => handleSaveEntry('draft')}
                 disabled={!content.trim() || saving}
-                className="min-h-[42px] px-3.5 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-[#FAF9F6] dark:bg-[#121316] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-100 text-xs font-medium disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[42px] px-3.5 rounded-2xl border border-hairline bg-canvas hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-100 text-[13px] font-semibold disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <Save className="w-3.5 h-3.5" />
                 Save Draft
@@ -362,18 +362,18 @@ export const BrainDumpScreen: React.FC = () => {
                 type="button"
                 onClick={() => handleSaveEntry('task')}
                 disabled={!content.trim() || saving}
-                className="min-h-[42px] px-3.5 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] hover:border-[#7C5CFC] text-zinc-800 dark:text-zinc-100 text-xs font-medium disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[42px] px-3.5 rounded-2xl border border-hairline bg-white dark:bg-surface hover:border-accent text-zinc-800 dark:text-zinc-100 text-[13px] font-semibold disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <CheckSquare className="w-3.5 h-3.5 text-[#7C5CFC]" />
+                <CheckSquare className="w-3.5 h-3.5 text-accent" />
                 Add as Task
               </button>
               <button
                 type="button"
                 onClick={() => handleSaveEntry('organise')}
                 disabled={!content.trim() || saving}
-                className="min-h-[42px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white text-xs font-medium disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[42px] px-4 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
               >
-                <Sparkles className="w-3.5 h-3.5" />
+                <Lightbulb className="w-3.5 h-3.5" />
                 Organise with AI
               </button>
             </div>
@@ -390,18 +390,18 @@ export const BrainDumpScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className="text-xs font-medium text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
+            className="text-[13px] font-semibold text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100"
           >
             {showArchived ? 'Show active' : 'Show archived'}
           </button>
         </div>
 
         {dumps.length === 0 ? (
-          <div className="rounded-2xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] p-8 text-center">
-            <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+          <div className="rounded-2xl border border-hairline bg-white dark:bg-surface p-8 text-center">
+            <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
               {showArchived ? 'No archived entries' : 'No brain dumps captured yet'}
             </p>
-            <p className="text-xs text-zinc-500 mt-1">
+            <p className="text-[13px] text-zinc-500 mt-1">
               Anything you save above appears here immediately in chronological order.
             </p>
           </div>
@@ -410,13 +410,13 @@ export const BrainDumpScreen: React.FC = () => {
             {dumps.map((dump) => (
               <article
                 key={dump.id}
-                className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-3"
+                className="card p-4 space-y-3"
               >
-                <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
+                <div className="flex items-center justify-between gap-2 text-[13px] text-zinc-500">
                   <span className="font-mono-tabular">{formatRelativeTime(dump.createdAt)}</span>
                   <span className="inline-flex items-center gap-1">
                     {dump.organised ? (
-                      <span className="text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-medium">
+                      <span className="text-emerald-600 dark:text-emerald-400 inline-flex items-center gap-1 font-semibold">
                         <CheckCircle2 className="w-3.5 h-3.5" /> Organised
                       </span>
                     ) : (
@@ -430,12 +430,12 @@ export const BrainDumpScreen: React.FC = () => {
                 </p>
 
                 {dump.urls.length > 0 && (
-                  <p className="text-xs text-[#7C5CFC] truncate">
+                  <p className="text-[13px] text-accent truncate">
                     {dump.urls.join(' · ')}
                   </p>
                 )}
 
-                <div className="pt-2 border-t border-[#E6E3DC] dark:border-[#2A2D36] flex flex-wrap items-center justify-between gap-2">
+                <div className="pt-2 border-t border-hairline flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
@@ -444,7 +444,7 @@ export const BrainDumpScreen: React.FC = () => {
                         setEditContent(dump.content);
                         setIsEditingModal(false);
                       }}
-                      className="min-h-[38px] px-2.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Eye className="w-3.5 h-3.5" /> View
                     </button>
@@ -455,7 +455,7 @@ export const BrainDumpScreen: React.FC = () => {
                         setEditContent(dump.content);
                         setIsEditingModal(true);
                       }}
-                      className="min-h-[38px] px-2.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Edit3 className="w-3.5 h-3.5" /> Edit
                     </button>
@@ -465,7 +465,7 @@ export const BrainDumpScreen: React.FC = () => {
                         await updateBrainDump(dump.id, { archived: !dump.archived });
                         showToast(dump.archived ? 'Restored entry' : 'Archived entry', 'info');
                       }}
-                      className="min-h-[38px] px-2.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Archive className="w-3.5 h-3.5" /> {dump.archived ? 'Restore' : 'Archive'}
                     </button>
@@ -480,7 +480,7 @@ export const BrainDumpScreen: React.FC = () => {
                           onConfirm: () => deleteBrainDump(dump.id),
                         })
                       }
-                      className="min-h-[38px] px-2.5 rounded-lg text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1"
+                      className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Delete
                     </button>
@@ -490,17 +490,17 @@ export const BrainDumpScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => handleConvertExistingDumpToTask(dump)}
-                      className="min-h-[38px] px-3 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-[#FAF9F6] dark:bg-[#121316] hover:border-[#7C5CFC] text-zinc-800 dark:text-zinc-100 text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+                      className="min-h-[38px] px-3 rounded-2xl border border-hairline bg-canvas hover:border-accent text-zinc-800 dark:text-zinc-100 text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
                     >
-                      <CheckSquare className="w-3.5 h-3.5 text-[#7C5CFC]" />
+                      <CheckSquare className="w-3.5 h-3.5 text-accent" />
                       To Task
                     </button>
                     <button
                       type="button"
                       onClick={() => navigateTo('ai-organise', { aiOrganiseDumpId: dump.id })}
-                      className="min-h-[38px] px-3 rounded-xl bg-[#F2EEFF] dark:bg-[#7C5CFC]/20 text-[#5B3CE0] dark:text-[#C4B5FD] text-xs font-medium inline-flex items-center gap-1.5 hover:opacity-90 whitespace-nowrap"
+                      className="min-h-[38px] px-3 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink text-[13px] font-semibold inline-flex items-center gap-1.5 hover:opacity-90 whitespace-nowrap"
                     >
-                      <Sparkles className="w-3.5 h-3.5" />
+                      <Lightbulb className="w-3.5 h-3.5" />
                       Organise with AI
                     </button>
                   </div>
@@ -525,7 +525,7 @@ export const BrainDumpScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsEditingModal(false)}
-                    className="min-h-[44px] px-4 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-300"
+                    className="min-h-[44px] px-4 rounded-xl text-sm font-semibold text-zinc-600 dark:text-zinc-300"
                   >
                     Cancel
                   </button>
@@ -538,7 +538,7 @@ export const BrainDumpScreen: React.FC = () => {
                       showToast('Brain dump updated', 'success');
                       setActiveDump(null);
                     }}
-                    className="min-h-[44px] px-5 rounded-xl bg-[#7C5CFC] disabled:opacity-40 text-white text-sm font-medium"
+                    className="min-h-[44px] px-5 rounded-xl bg-accent disabled:opacity-40 text-white text-sm font-semibold"
                   >
                     Save Changes
                   </button>
@@ -548,7 +548,7 @@ export const BrainDumpScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setIsEditingModal(true)}
-                    className="min-h-[44px] px-4 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-sm font-medium"
+                    className="min-h-[44px] px-4 rounded-2xl border border-hairline text-sm font-semibold"
                   >
                     Edit Text
                   </button>
@@ -559,9 +559,9 @@ export const BrainDumpScreen: React.FC = () => {
                       setActiveDump(null);
                       navigateTo('ai-organise', { aiOrganiseDumpId: id });
                     }}
-                    className="min-h-[44px] px-5 rounded-xl bg-[#7C5CFC] text-white text-sm font-medium inline-flex items-center gap-1.5"
+                    className="min-h-[44px] px-5 rounded-xl bg-accent text-white text-sm font-semibold inline-flex items-center gap-1.5"
                   >
-                    <Sparkles className="w-4 h-4" />
+                    <Lightbulb className="w-4 h-4" />
                     Organise with AI
                   </button>
                 </>
@@ -576,7 +576,7 @@ export const BrainDumpScreen: React.FC = () => {
               value={editContent}
               onChange={(e) => setEditContent(e.target.value)}
               rows={8}
-              className="w-full p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm leading-relaxed"
+              className="w-full p-3.5 rounded-2xl bg-subtle border border-transparent text-sm leading-relaxed"
             />
           ) : (
             <div className="space-y-4">
@@ -585,14 +585,14 @@ export const BrainDumpScreen: React.FC = () => {
               </p>
               {activeDump.urls.length > 0 && (
                 <div className="space-y-1">
-                  <p className="text-xs font-medium text-zinc-500">Saved Links</p>
+                  <p className="text-[13px] font-semibold text-zinc-500">Saved Links</p>
                   {activeDump.urls.map((u) => (
                     <a
                       key={u}
                       href={u}
                       target="_blank"
                       rel="noreferrer"
-                      className="block text-xs text-[#7C5CFC] underline break-all"
+                      className="block text-[13px] text-accent underline break-all"
                     >
                       {u}
                     </a>

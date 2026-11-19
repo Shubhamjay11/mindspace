@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Impeccable design-tool scratch (keep config, design.json and surfaces/)
+.impeccable/review/
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/serve.log
+.impeccable/hook.cache.json
+.impeccable/decision-direction.json

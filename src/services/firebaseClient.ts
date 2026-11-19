@@ -99,3 +99,10 @@ async function testConnection() {
 }
 
 void testConnection();
+
+// Headers for calls to our own /api routes, which require a Firebase sign-in.
+export async function apiHeaders(): Promise<Record<string, string>> {
+  const user = firebaseAuth.currentUser;
+  if (!user) throw new Error('Sign in to use AI features.');
+  return { 'Content-Type': 'application/json', Authorization: `Bearer ${await user.getIdToken()}` };
+}

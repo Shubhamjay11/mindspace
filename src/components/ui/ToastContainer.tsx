@@ -28,9 +28,9 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
         >
           <div className="flex items-center gap-2.5 min-w-0">
             {toast.variant === 'success' && <CheckCircle2 className="w-4 h-4 text-emerald-400 dark:text-emerald-600 shrink-0" />}
-            {toast.variant === 'info' && <Info className="w-4 h-4 text-[#A78BFA] dark:text-[#7C5CFC] shrink-0" />}
+            {toast.variant === 'info' && <Info className="w-4 h-4 text-accent-ink dark:text-accent shrink-0" />}
             {toast.variant === 'error' && <AlertCircle className="w-4 h-4 text-red-400 dark:text-red-600 shrink-0" />}
-            <span className="text-sm font-medium truncate">{toast.message}</span>
+            <span className="text-sm font-semibold truncate">{toast.message}</span>
           </div>
 
           <div className="flex items-center gap-1 shrink-0">
@@ -41,7 +41,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
                   toast.onUndo?.();
                   onDismiss(toast.id);
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white/15 dark:bg-zinc-900/10 hover:bg-white/25 dark:hover:bg-zinc-900/20 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[13px] font-semibold bg-white/15 dark:bg-zinc-900/10 hover:bg-white/25 dark:hover:bg-zinc-900/20 transition-colors whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Undo

@@ -8,7 +8,7 @@ import {
   Link2,
   Loader2,
   Plus,
-  Sparkles,
+  Lightbulb,
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -195,7 +195,7 @@ export const ProjectsScreen: React.FC = () => {
               setSelectedProjectId(null);
               setAiData(null);
             }}
-            className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium inline-flex items-center gap-1.5"
+            className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] font-semibold inline-flex items-center gap-1.5"
           >
             <ArrowLeft className="w-4 h-4" /> All Projects
           </button>
@@ -204,7 +204,7 @@ export const ProjectsScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => openProjectModal(selectedProject)}
-              className="min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium"
+              className="min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] font-semibold"
             >
               Edit Project
             </button>
@@ -217,7 +217,7 @@ export const ProjectsScreen: React.FC = () => {
                 });
                 setSelectedProjectId(null);
               }}
-              className="min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] font-semibold inline-flex items-center gap-1.5"
             >
               <Archive className="w-3.5 h-3.5" />
               {selectedProject.archived ? 'Restore' : 'Archive'}
@@ -226,10 +226,10 @@ export const ProjectsScreen: React.FC = () => {
         </div>
 
         {/* Project Header Card */}
-        <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 space-y-3">
+        <section className="card p-5 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="text-xs font-medium text-[#7C5CFC]">
+              <p className="text-[13px] font-semibold text-accent">
                 {selectedProject.status}
                 {selectedProject.targetDate ? ` · Target ${formatReadableDate(selectedProject.targetDate)}` : ''}
               </p>
@@ -246,7 +246,7 @@ export const ProjectsScreen: React.FC = () => {
               <p className="font-mono-tabular text-2xl font-semibold text-zinc-900 dark:text-zinc-100">
                 {progressPct}%
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-[13px] text-zinc-500">
                 {completedCount} of {linkedTasks.length} tasks done
               </p>
             </div>
@@ -254,7 +254,7 @@ export const ProjectsScreen: React.FC = () => {
 
           <div className="h-2 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
             <div
-              className="h-full rounded-full bg-[#7C5CFC] transition-all duration-300"
+              className="h-full rounded-full bg-accent transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
@@ -267,10 +267,10 @@ export const ProjectsScreen: React.FC = () => {
               key={tab}
               type="button"
               onClick={() => setWorkspaceTab(tab)}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+              className={`min-h-[40px] px-3.5 rounded-xl text-[13px] font-semibold whitespace-nowrap shrink-0 transition-colors ${
                 workspaceTab === tab
-                  ? 'bg-[#7C5CFC] text-white'
-                  : 'bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-600 dark:text-zinc-300'
+                  ? 'bg-accent text-white'
+                  : 'bg-white dark:bg-surface border border-hairline text-zinc-600 dark:text-zinc-300'
               }`}
             >
               {tab}
@@ -281,16 +281,16 @@ export const ProjectsScreen: React.FC = () => {
         {/* Tab 1: Overview (Milestones + AI Summary) */}
         {workspaceTab === 'Overview' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-            <section className="lg:col-span-6 rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5 space-y-3">
+            <section className="lg:col-span-6 card p-4 md:p-5 space-y-3">
               <h3 className="text-base font-semibold">Milestones</h3>
               <div className="space-y-2">
                 {selectedProject.milestones.length === 0 ? (
-                  <p className="text-xs text-zinc-500">No milestones yet.</p>
+                  <p className="text-[13px] text-zinc-500">No milestones yet.</p>
                 ) : (
                   selectedProject.milestones.map((m) => (
                     <div
                       key={m.id}
-                      className="flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36]"
+                      className="flex items-center justify-between gap-2 py-2 px-3 rounded-2xl bg-subtle border border-transparent"
                     >
                       <button
                         type="button"
@@ -334,7 +334,7 @@ export const ProjectsScreen: React.FC = () => {
                   value={newMilestoneTitle}
                   onChange={(e) => setNewMilestoneTitle(e.target.value)}
                   placeholder="Add milestone..."
-                  className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                  className="flex-1 min-h-[42px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
                 />
                 <button
                   type="button"
@@ -355,44 +355,44 @@ export const ProjectsScreen: React.FC = () => {
                     updateProject(selectedProject.id, { milestones: next });
                     setNewMilestoneTitle('');
                   }}
-                  className="min-h-[42px] px-3.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-xs font-medium disabled:opacity-40"
+                  className="min-h-[42px] px-3.5 rounded-xl bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[13px] font-semibold disabled:opacity-40"
                 >
                   Add
                 </button>
               </div>
             </section>
 
-            <section className="lg:col-span-6 rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5 space-y-3">
+            <section className="lg:col-span-6 card p-4 md:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-base font-semibold flex items-center gap-1.5">
-                  <Sparkles className="w-4 h-4 text-[#7C5CFC]" /> AI Project Summary
+                  <Lightbulb className="w-4 h-4 text-accent" /> AI Project Summary
                 </h3>
                 <button
                   type="button"
                   onClick={runAIProjectSummary}
                   disabled={aiLoading}
-                  className="min-h-[38px] px-3 rounded-xl bg-[#F2EEFF] dark:bg-[#7C5CFC]/20 text-[#5B3CE0] dark:text-[#C4B5FD] text-xs font-medium inline-flex items-center gap-1.5"
+                  className="min-h-[38px] px-3 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink text-[13px] font-semibold inline-flex items-center gap-1.5"
                 >
-                  {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  {aiLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Lightbulb className="w-3.5 h-3.5" />}
                   {aiData || selectedProject.aiSummary ? 'Refresh Summary' : 'Generate Summary'}
                 </button>
               </div>
 
-              {aiError && <p className="text-xs text-red-600">{aiError}</p>}
+              {aiError && <p className="text-[13px] text-red-600">{aiError}</p>}
 
               {aiData ? (
                 <div className="space-y-3 text-sm">
                   <p className="text-zinc-700 dark:text-zinc-200 leading-relaxed">{aiData.summary}</p>
-                  <p className="text-xs text-zinc-500">{aiData.momentumNote}</p>
+                  <p className="text-[13px] text-zinc-500">{aiData.momentumNote}</p>
                   {aiData.suggestedNextActions.length > 0 && (
-                    <div className="space-y-2 pt-2 border-t border-[#E6E3DC] dark:border-[#2A2D36]">
-                      <p className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
+                    <div className="space-y-2 pt-2 border-t border-hairline">
+                      <p className="text-[13px] font-semibold text-zinc-600 dark:text-zinc-400">
                         Suggested Next Actions
                       </p>
                       {aiData.suggestedNextActions.map((act, idx) => (
-                        <div key={idx} className="flex items-start justify-between gap-2 text-xs">
+                        <div key={idx} className="flex items-start justify-between gap-2 text-[13px]">
                           <div>
-                            <p className="font-medium text-zinc-900 dark:text-zinc-100">{act.title}</p>
+                            <p className="font-semibold text-zinc-900 dark:text-zinc-100">{act.title}</p>
                             <p className="text-zinc-500">{act.reason}</p>
                           </div>
                           <button
@@ -404,7 +404,7 @@ export const ProjectsScreen: React.FC = () => {
                                 projectId: selectedProject.id,
                               })
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-[#7C5CFC] text-white font-medium shrink-0"
+                            className="px-2.5 py-1.5 rounded-lg bg-accent text-white font-semibold shrink-0"
                           >
                             Add Task
                           </button>
@@ -418,7 +418,7 @@ export const ProjectsScreen: React.FC = () => {
                   {selectedProject.aiSummary}
                 </p>
               ) : (
-                <p className="text-xs text-zinc-500">
+                <p className="text-[13px] text-zinc-500">
                   Generate an AI summary from this project’s linked tasks, notes, and ideas.
                 </p>
               )}
@@ -428,12 +428,12 @@ export const ProjectsScreen: React.FC = () => {
 
         {/* Tab 2: Tasks */}
         {workspaceTab === 'Tasks' && (
-          <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-3">
+          <section className="card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={() => setTaskModalOpen(true)}
-                className="min-h-[40px] px-3.5 rounded-xl bg-[#7C5CFC] text-white text-xs font-medium inline-flex items-center gap-1"
+                className="min-h-[40px] px-3.5 rounded-xl bg-accent text-white text-[13px] font-semibold inline-flex items-center gap-1"
               >
                 <Plus className="w-4 h-4" /> New Project Task
               </button>
@@ -442,7 +442,7 @@ export const ProjectsScreen: React.FC = () => {
                 <select
                   value={linkTaskId}
                   onChange={(e) => setLinkTaskId(e.target.value)}
-                  className="min-h-[40px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs max-w-[200px]"
+                  className="min-h-[40px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px] max-w-[200px]"
                 >
                   <option value="">Link existing task...</option>
                   {unlinkedTasks.map((t) => (
@@ -458,7 +458,7 @@ export const ProjectsScreen: React.FC = () => {
                     await updateTask(linkTaskId, { projectId: selectedProject.id });
                     setLinkTaskId('');
                   }}
-                  className="min-h-[40px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-medium disabled:opacity-40"
+                  className="min-h-[40px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[13px] font-semibold disabled:opacity-40"
                 >
                   Link
                 </button>
@@ -466,9 +466,9 @@ export const ProjectsScreen: React.FC = () => {
             </div>
 
             {linkedTasks.length === 0 ? (
-              <p className="text-xs text-zinc-500 py-4">No tasks linked to this project yet.</p>
+              <p className="text-[13px] text-zinc-500 py-4">No tasks linked to this project yet.</p>
             ) : (
-              <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
+              <div className="divide-y divide-hairline dark:divide-hairline">
                 {linkedTasks.map((t) => (
                   <div key={t.id} className="py-2.5 flex items-center justify-between gap-3">
                     <button
@@ -491,7 +491,7 @@ export const ProjectsScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => navigateTo('tasks', { taskId: t.id })}
-                        className="text-xs text-[#7C5CFC] hover:underline"
+                        className="text-[13px] text-accent hover:underline"
                       >
                         Edit
                       </button>
@@ -501,7 +501,7 @@ export const ProjectsScreen: React.FC = () => {
                           await updateTask(t.id, { projectId: null }, true);
                           showToast('Task unlinked from project', 'info');
                         }}
-                        className="text-xs text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
+                        className="text-[13px] text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200"
                       >
                         Unlink
                       </button>
@@ -515,14 +515,14 @@ export const ProjectsScreen: React.FC = () => {
 
         {/* Tab 3: Notes */}
         {workspaceTab === 'Notes' && (
-          <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-3">
+          <section className="card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold">Linked Notes ({linkedNotes.length})</p>
               <div className="flex items-center gap-2">
                 <select
                   value={linkNoteId}
                   onChange={(e) => setLinkNoteId(e.target.value)}
-                  className="min-h-[40px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs max-w-[200px]"
+                  className="min-h-[40px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px] max-w-[200px]"
                 >
                   <option value="">Link existing note...</option>
                   {unlinkedNotes.map((n) => (
@@ -539,28 +539,28 @@ export const ProjectsScreen: React.FC = () => {
                     setLinkNoteId('');
                     showToast('Note linked to project', 'success');
                   }}
-                  className="min-h-[40px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-medium disabled:opacity-40"
+                  className="min-h-[40px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[13px] font-semibold disabled:opacity-40"
                 >
                   Link
                 </button>
               </div>
             </div>
             {linkedNotes.length === 0 ? (
-              <p className="text-xs text-zinc-500">No notes linked yet.</p>
+              <p className="text-[13px] text-zinc-500">No notes linked yet.</p>
             ) : (
               <div className="space-y-2">
                 {linkedNotes.map((n) => (
                   <div
                     key={n.id}
-                    className="p-3 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] hover:border-[#7C5CFC] flex items-center justify-between gap-3"
+                    className="p-3 rounded-2xl border border-hairline hover:border-accent flex items-center justify-between gap-3"
                   >
                     <button
                       type="button"
                       onClick={() => navigateTo('notes-ideas', { noteId: n.id, notesIdeasTab: 'notes' })}
                       className="text-left flex-1 min-w-0"
                     >
-                      <p className="text-sm font-medium truncate">{n.title}</p>
-                      <p className="text-xs text-zinc-500 line-clamp-1 mt-0.5">{n.content}</p>
+                      <p className="text-sm font-semibold truncate">{n.title}</p>
+                      <p className="text-[13px] text-zinc-500 line-clamp-1 mt-0.5">{n.content}</p>
                     </button>
                     <button
                       type="button"
@@ -568,7 +568,7 @@ export const ProjectsScreen: React.FC = () => {
                         await updateNote(n.id, { projectId: null });
                         showToast('Note unlinked from project', 'info');
                       }}
-                      className="text-xs text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0"
+                      className="text-[13px] text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0"
                     >
                       Unlink
                     </button>
@@ -581,14 +581,14 @@ export const ProjectsScreen: React.FC = () => {
 
         {/* Tab 4: Ideas */}
         {workspaceTab === 'Ideas' && (
-          <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-3">
+          <section className="card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-semibold">Linked Ideas ({linkedIdeas.length})</p>
               <div className="flex items-center gap-2">
                 <select
                   value={linkIdeaId}
                   onChange={(e) => setLinkIdeaId(e.target.value)}
-                  className="min-h-[40px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs max-w-[200px]"
+                  className="min-h-[40px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px] max-w-[200px]"
                 >
                   <option value="">Link existing idea...</option>
                   {unlinkedIdeas.map((i) => (
@@ -604,28 +604,28 @@ export const ProjectsScreen: React.FC = () => {
                     await updateIdea(linkIdeaId, { projectId: selectedProject.id });
                     setLinkIdeaId('');
                   }}
-                  className="min-h-[40px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-xs font-medium disabled:opacity-40"
+                  className="min-h-[40px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[13px] font-semibold disabled:opacity-40"
                 >
                   Link
                 </button>
               </div>
             </div>
             {linkedIdeas.length === 0 ? (
-              <p className="text-xs text-zinc-500">No ideas linked yet.</p>
+              <p className="text-[13px] text-zinc-500">No ideas linked yet.</p>
             ) : (
               <div className="space-y-2">
                 {linkedIdeas.map((i) => (
                   <div
                     key={i.id}
-                    className="p-3 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] hover:border-[#7C5CFC] flex items-center justify-between gap-3"
+                    className="p-3 rounded-2xl border border-hairline hover:border-accent flex items-center justify-between gap-3"
                   >
                     <button
                       type="button"
                       onClick={() => navigateTo('notes-ideas', { ideaId: i.id, notesIdeasTab: 'ideas' })}
                       className="text-left flex-1 min-w-0"
                     >
-                      <p className="text-sm font-medium truncate">{i.title}</p>
-                      <p className="text-xs text-zinc-500 mt-0.5">{i.status}</p>
+                      <p className="text-sm font-semibold truncate">{i.title}</p>
+                      <p className="text-[13px] text-zinc-500 mt-0.5">{i.status}</p>
                     </button>
                     <button
                       type="button"
@@ -633,7 +633,7 @@ export const ProjectsScreen: React.FC = () => {
                         await updateIdea(i.id, { projectId: null });
                         showToast('Idea unlinked from project', 'info');
                       }}
-                      className="text-xs text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0"
+                      className="text-[13px] text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 shrink-0"
                     >
                       Unlink
                     </button>
@@ -646,21 +646,21 @@ export const ProjectsScreen: React.FC = () => {
 
         {/* Tab 5: Resources */}
         {workspaceTab === 'Resources' && (
-          <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-3">
+          <section className="card p-4 space-y-3">
             <div className="flex flex-col sm:flex-row gap-2">
               <input
                 type="text"
                 value={newResourceLabel}
                 onChange={(e) => setNewResourceLabel(e.target.value)}
                 placeholder="Resource label"
-                className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                className="flex-1 min-h-[42px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
               />
               <input
                 type="url"
                 value={newResourceUrl}
                 onChange={(e) => setNewResourceUrl(e.target.value)}
                 placeholder="https://..."
-                className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                className="flex-1 min-h-[42px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
               />
               <button
                 type="button"
@@ -685,22 +685,22 @@ export const ProjectsScreen: React.FC = () => {
                   setNewResourceUrl('');
                   showToast('Resource link added', 'success');
                 }}
-                className="min-h-[42px] px-4 rounded-xl bg-[#7C5CFC] text-white text-xs font-medium disabled:opacity-40"
+                className="min-h-[42px] px-4 rounded-xl bg-accent text-white text-[13px] font-semibold disabled:opacity-40"
               >
                 Add Link
               </button>
             </div>
             {resources.length === 0 ? (
-              <p className="text-xs text-zinc-500">No reference links saved yet.</p>
+              <p className="text-[13px] text-zinc-500">No reference links saved yet.</p>
             ) : (
-              <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
+              <div className="divide-y divide-hairline dark:divide-hairline">
                 {resources.map((r) => (
                   <div key={r.id} className="py-2.5 flex items-center justify-between gap-3">
                     <a
                       href={r.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-2 text-sm text-[#7C5CFC] hover:underline truncate"
+                      className="inline-flex items-center gap-2 text-sm text-accent hover:underline truncate"
                     >
                       <Link2 className="w-4 h-4 shrink-0" />
                       <span className="truncate">{r.label || r.url}</span>
@@ -709,7 +709,7 @@ export const ProjectsScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => removeProjectLink(r.id)}
-                      className="text-xs text-zinc-400 hover:text-red-500"
+                      className="text-[13px] text-zinc-400 hover:text-red-500"
                     >
                       Remove
                     </button>
@@ -722,13 +722,13 @@ export const ProjectsScreen: React.FC = () => {
 
         {/* Tab 6: Activity */}
         {workspaceTab === 'Activity' && (
-          <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4">
+          <section className="card p-4">
             {projectActivity.length === 0 ? (
-              <p className="text-xs text-zinc-500">No logged activity for this project yet.</p>
+              <p className="text-[13px] text-zinc-500">No logged activity for this project yet.</p>
             ) : (
-              <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
+              <div className="divide-y divide-hairline dark:divide-hairline">
                 {projectActivity.map((act) => (
-                  <div key={act.id} className="py-2.5 flex items-center justify-between gap-2 text-xs">
+                  <div key={act.id} className="py-2.5 flex items-center justify-between gap-2 text-[13px]">
                     <span>
                       <strong className="capitalize">{act.action}</strong> {act.entityType}: {act.entityTitle}
                     </span>
@@ -763,10 +763,10 @@ export const ProjectsScreen: React.FC = () => {
               key={st}
               type="button"
               onClick={() => setStatusFilter(st)}
-              className={`min-h-[40px] px-3.5 rounded-xl text-xs font-medium whitespace-nowrap ${
+              className={`min-h-[40px] px-3.5 rounded-xl text-[13px] font-semibold whitespace-nowrap ${
                 statusFilter === st
-                  ? 'bg-[#7C5CFC] text-white'
-                  : 'bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-600 dark:text-zinc-300'
+                  ? 'bg-accent text-white'
+                  : 'bg-white dark:bg-surface border border-hairline text-zinc-600 dark:text-zinc-300'
               }`}
             >
               {st}
@@ -777,17 +777,17 @@ export const ProjectsScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => openProjectModal(null)}
-          className="min-h-[42px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+          className="min-h-[42px] px-4 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
         >
           <Plus className="w-4 h-4" /> New Project
         </button>
       </div>
 
       {filteredProjects.length === 0 ? (
-        <div className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-10 text-center space-y-2">
+        <div className="card p-10 text-center space-y-2">
           <FolderKanban className="w-8 h-8 mx-auto text-zinc-400" />
-          <p className="text-sm font-medium">No {statusFilter.toLowerCase()} projects</p>
-          <p className="text-xs text-zinc-500">Create a project to group tasks, notes, ideas, and milestones.</p>
+          <p className="text-sm font-semibold">No {statusFilter.toLowerCase()} projects</p>
+          <p className="text-[13px] text-zinc-500">Create a project to group tasks, notes, ideas, and milestones.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -804,10 +804,10 @@ export const ProjectsScreen: React.FC = () => {
                   setSelectedProjectId(project.id);
                   setWorkspaceTab('Overview');
                 }}
-                className="text-left rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] hover:border-[#7C5CFC] p-5 space-y-3 transition-colors"
+                className="text-left card hover:border-accent p-5 space-y-3 transition-colors"
               >
-                <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
-                  <span className="font-medium text-[#7C5CFC]">{project.status}</span>
+                <div className="flex items-center justify-between gap-2 text-[13px] text-zinc-500">
+                  <span className="font-semibold text-accent">{project.status}</span>
                   {project.targetDate && <span>Target {formatReadableDate(project.targetDate)}</span>}
                 </div>
                 <div>
@@ -821,12 +821,12 @@ export const ProjectsScreen: React.FC = () => {
                   )}
                 </div>
                 <div className="space-y-1.5 pt-1">
-                  <div className="flex items-center justify-between text-xs font-mono-tabular text-zinc-500">
+                  <div className="flex items-center justify-between text-[13px] font-mono-tabular text-zinc-500">
                     <span>{linked.length - done} pending tasks</span>
                     <span>{pct}%</span>
                   </div>
                   <div className="h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                    <div className="h-full rounded-full bg-[#7C5CFC]" style={{ width: `${pct}%` }} />
+                    <div className="h-full rounded-full bg-accent" style={{ width: `${pct}%` }} />
                   </div>
                 </div>
               </button>
@@ -860,7 +860,7 @@ export const ProjectsScreen: React.FC = () => {
                     },
                   })
                 }
-                className="min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1.5"
+                className="min-h-[44px] px-3.5 rounded-xl text-sm font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1.5"
               >
                 <Trash2 className="w-4 h-4" /> Delete
               </button>
@@ -870,7 +870,7 @@ export const ProjectsScreen: React.FC = () => {
             <button
               type="submit"
               form="project-form-unified"
-              className="min-h-[44px] px-5 rounded-xl bg-[#7C5CFC] text-white text-sm font-medium"
+              className="min-h-[44px] px-5 rounded-xl bg-accent text-white text-sm font-semibold"
             >
               {editingProject ? 'Save Project' : 'Create Project'}
             </button>
@@ -879,33 +879,33 @@ export const ProjectsScreen: React.FC = () => {
       >
         <form id="project-form-unified" onSubmit={handleSaveProject} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-medium text-zinc-500 mb-1">Project Name</label>
+            <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Project Name</label>
             <input
               type="text"
               required
               value={projName}
               onChange={(e) => setProjName(e.target.value)}
               placeholder="e.g. Website Redesign"
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+              className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-zinc-500 mb-1">Description</label>
+            <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Description</label>
             <textarea
               rows={3}
               value={projDesc}
               onChange={(e) => setProjDesc(e.target.value)}
               placeholder="Outcome and scope..."
-              className="w-full p-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+              className="w-full p-3 rounded-2xl bg-subtle border border-transparent text-sm"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">Status</label>
+              <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Status</label>
               <select
                 value={projStatus}
                 onChange={(e) => setProjStatus(e.target.value as ProjectStatus)}
-                className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                className="w-full min-h-[42px] px-2.5 rounded-2xl bg-subtle border border-transparent text-[13px]"
               >
                 <option value="Active">Active</option>
                 <option value="On Hold">On Hold</option>
@@ -914,32 +914,32 @@ export const ProjectsScreen: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">Start Date</label>
+              <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Start Date</label>
               <input
                 type="date"
                 value={projStart}
                 onChange={(e) => setProjStart(e.target.value)}
-                className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                className="w-full min-h-[42px] px-2.5 rounded-2xl bg-subtle border border-transparent text-[13px]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">Target Date</label>
+              <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Target Date</label>
               <input
                 type="date"
                 value={projTarget}
                 onChange={(e) => setProjTarget(e.target.value)}
-                className="w-full min-h-[42px] px-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                className="w-full min-h-[42px] px-2.5 rounded-2xl bg-subtle border border-transparent text-[13px]"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-zinc-500 mb-1">Tags</label>
+            <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Tags</label>
             <input
               type="text"
               value={projTags}
               onChange={(e) => setProjTags(e.target.value)}
               placeholder="design, q4, personal"
-              className="w-full min-h-[42px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+              className="w-full min-h-[42px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
             />
           </div>
         </form>

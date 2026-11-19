@@ -12,7 +12,7 @@ import {
   Home,
   Search,
   Settings,
-  Sparkles,
+  Lightbulb,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { NavigationOptions } from '../../context/AppContext';
@@ -157,7 +157,7 @@ const SCREEN_CATALOG: ScreenCatalogEntry[] = [
     id: 'ai-organise',
     stage: 'Organise',
     name: 'AI Organise Review',
-    icon: Sparkles,
+    icon: Lightbulb,
     whenToUse: 'Right after dumping messy thoughts so Gemini splits them cleanly for your approval.',
     clientActions: [
       'Change category (Task, Reminder, Note, Idea, Learning, Project Info)',
@@ -235,7 +235,7 @@ const SCREEN_CATALOG: ScreenCatalogEntry[] = [
     id: 'ai-companion',
     stage: 'Execute',
     name: 'AI Companion',
-    icon: Sparkles,
+    icon: Lightbulb,
     whenToUse: 'Asking questions across your whole workspace and getting actionable proposals.',
     clientActions: [
       'Ask "What should I focus on today?" or "Summarise active projects"',
@@ -315,7 +315,7 @@ export const JourneyMapScreen: React.FC = () => {
       {/* Header */}
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div className="max-w-2xl">
-          <p className="text-xs font-medium text-[#7C5CFC]">App Mind Map &amp; User Journey</p>
+          <p className="text-[13px] font-semibold text-accent">App Mind Map &amp; User Journey</p>
           <h2 className="font-display text-2xl md:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-0.5 text-balance">
             How every screen in MindSpace connects.
           </h2>
@@ -327,19 +327,19 @@ export const JourneyMapScreen: React.FC = () => {
         <button
           type="button"
           onClick={() => navigateTo('home')}
-          className="min-h-[40px] px-4 py-2 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 whitespace-nowrap shrink-0"
+          className="min-h-[40px] px-4 py-2 rounded-2xl border border-hairline bg-white dark:bg-surface text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 whitespace-nowrap shrink-0"
         >
           Back to Home
         </button>
       </section>
 
       {/* 1. Visual 4-Stage Mind Map Overview */}
-      <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 space-y-4">
+      <section className="card p-5 space-y-4">
         <div>
           <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
             Core MindSpace Flow (Capture → Organise → Execute → Reflect)
           </h3>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">
             Click any node in the map to open that screen immediately.
           </p>
         </div>
@@ -385,11 +385,11 @@ export const JourneyMapScreen: React.FC = () => {
           ].map((col) => (
             <div
               key={col.stage}
-              className="rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] p-3.5 space-y-3"
+              className="rounded-2xl bg-subtle border border-transparent p-3.5 space-y-3"
             >
-              <div className="pb-2 border-b border-[#E6E3DC] dark:border-[#2A2D36]">
-                <p className="text-xs font-semibold text-[#7C5CFC]">{col.stage}</p>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{col.summary}</p>
+              <div className="pb-2 border-b border-hairline">
+                <p className="text-[13px] font-semibold text-accent">{col.stage}</p>
+                <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">{col.summary}</p>
               </div>
               <div className="space-y-2">
                 {col.nodes.map((node) => (
@@ -397,15 +397,15 @@ export const JourneyMapScreen: React.FC = () => {
                     key={node.screen}
                     type="button"
                     onClick={() => navigateTo(node.screen)}
-                    className="w-full text-left p-2.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] hover:border-[#7C5CFC] transition-colors group"
+                    className="w-full text-left p-2.5 rounded-xl bg-white dark:bg-surface border border-hairline hover:border-accent transition-colors group"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-[#7C5CFC]">
+                      <span className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 group-hover:text-accent">
                         {node.title}
                       </span>
-                      <ArrowRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-[#7C5CFC] shrink-0" />
+                      <ArrowRight className="w-3.5 h-3.5 text-zinc-400 group-hover:text-accent shrink-0" />
                     </div>
-                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    <p className="text-[12px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                       {node.note}
                     </p>
                   </button>
@@ -417,7 +417,7 @@ export const JourneyMapScreen: React.FC = () => {
       </section>
 
       {/* 2. Quick Capture vs Brain Dump vs Journal Clarity Strip */}
-      <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 space-y-3">
+      <section className="card p-5 space-y-3">
         <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
           Quick Capture vs. Brain Dump vs. Journal — Which one should I use?
         </h3>
@@ -426,13 +426,13 @@ export const JourneyMapScreen: React.FC = () => {
             <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Quick Capture (on Home)
             </p>
-            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+            <p className="text-[13px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Best for <strong>one fast line</strong>. Switch between <strong>Quick Task</strong> (goes straight to Tasks), <strong>Brain Dump</strong>, or <strong>Journal</strong> right from Home.
             </p>
             <button
               type="button"
               onClick={() => navigateTo('home')}
-              className="text-xs font-medium text-[#7C5CFC] hover:underline inline-flex items-center gap-1"
+              className="text-[13px] font-semibold text-accent hover:underline inline-flex items-center gap-1"
             >
               Open Home <ArrowRight className="w-3 h-3" />
             </button>
@@ -442,13 +442,13 @@ export const JourneyMapScreen: React.FC = () => {
             <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Brain Dump (Dedicated Screen)
             </p>
-            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+            <p className="text-[13px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Best when your mind has <strong>many scattered thoughts</strong>, voice memos, links, or files. Click <strong>Add as Task</strong> for 1 task, or <strong>Organise with AI</strong> to auto-split everything.
             </p>
             <button
               type="button"
               onClick={() => navigateTo('brain-dump')}
-              className="text-xs font-medium text-[#7C5CFC] hover:underline inline-flex items-center gap-1"
+              className="text-[13px] font-semibold text-accent hover:underline inline-flex items-center gap-1"
             >
               Open Brain Dump <ArrowRight className="w-3 h-3" />
             </button>
@@ -458,13 +458,13 @@ export const JourneyMapScreen: React.FC = () => {
             <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
               Daily Journal (Dedicated Screen)
             </p>
-            <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+            <p className="text-[13px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
               Best for <strong>mindful reflection</strong>. Features daily prompts, mood tags, voice reflect, and monthly history synced with Notes &amp; Ideas.
             </p>
             <button
               type="button"
               onClick={() => navigateTo('journal')}
-              className="text-xs font-medium text-[#7C5CFC] hover:underline inline-flex items-center gap-1"
+              className="text-[13px] font-semibold text-accent hover:underline inline-flex items-center gap-1"
             >
               Open Journal <ArrowRight className="w-3 h-3" />
             </button>
@@ -473,12 +473,12 @@ export const JourneyMapScreen: React.FC = () => {
       </section>
 
       {/* 3. Interactive Client-to-Action Path Finder */}
-      <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 space-y-4">
+      <section className="card p-5 space-y-4">
         <div>
           <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
             Client-to-Action Journey Finder
           </h3>
-          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+          <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">
             Select a goal on the left to trace the exact clicks and saved outcome on the right.
           </p>
         </div>
@@ -492,14 +492,14 @@ export const JourneyMapScreen: React.FC = () => {
                   key={flow.id}
                   type="button"
                   onClick={() => setSelectedFlowId(flow.id)}
-                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-left text-xs font-medium transition-colors flex items-center justify-between gap-2 ${
+                  className={`w-full min-h-[44px] px-3.5 py-2.5 rounded-xl text-left text-[13px] font-semibold transition-colors flex items-center justify-between gap-2 ${
                     selected
-                      ? 'bg-[#7C5CFC] text-white'
-                      : 'bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-700 dark:text-zinc-200 hover:border-[#7C5CFC]/60'
+                      ? 'bg-accent text-white'
+                      : 'bg-canvas border border-hairline text-zinc-700 dark:text-zinc-200 hover:border-accent/60'
                   }`}
                 >
                   <span>{flow.goal}</span>
-                  <span className={`text-[11px] shrink-0 ${selected ? 'text-white/80' : 'text-zinc-400'}`}>
+                  <span className={`text-[12px] shrink-0 ${selected ? 'text-white/80' : 'text-zinc-400'}`}>
                     {flow.startingScreen}
                   </span>
                 </button>
@@ -507,10 +507,10 @@ export const JourneyMapScreen: React.FC = () => {
             })}
           </div>
 
-          <div className="lg:col-span-7 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E6E3DC] dark:border-[#2A2D36]">
+          <div className="lg:col-span-7 rounded-2xl bg-subtle border border-transparent p-4 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-hairline">
               <div>
-                <p className="text-xs text-[#7C5CFC] font-medium">Selected Journey</p>
+                <p className="text-[13px] text-accent font-semibold">Selected Journey</p>
                 <h4 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
                   {activeFlow.goal}
                 </h4>
@@ -520,7 +520,7 @@ export const JourneyMapScreen: React.FC = () => {
                 onClick={() =>
                   navigateTo(activeFlow.steps[0].targetScreen, activeFlow.steps[0].options)
                 }
-                className="min-h-[38px] px-3.5 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+                className="min-h-[38px] px-3.5 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
               >
                 Start Here <ArrowRight className="w-3.5 h-3.5" />
               </button>
@@ -532,22 +532,22 @@ export const JourneyMapScreen: React.FC = () => {
                   key={idx}
                   type="button"
                   onClick={() => navigateTo(step.targetScreen, step.options)}
-                  className="w-full text-left p-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] hover:border-[#7C5CFC] transition-colors flex items-start justify-between gap-3"
+                  className="w-full text-left p-3 rounded-xl bg-white dark:bg-surface border border-hairline hover:border-accent transition-colors flex items-start justify-between gap-3"
                 >
                   <div className="space-y-0.5">
-                    <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                    <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">
                       {step.label}
                     </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                    <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
                       {step.detail}
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-[#7C5CFC] shrink-0">Go</span>
+                  <span className="text-[13px] font-semibold text-accent shrink-0">Go</span>
                 </button>
               ))}
             </div>
 
-            <div className="pt-2 border-t border-[#E6E3DC] dark:border-[#2A2D36] text-xs">
+            <div className="pt-2 border-t border-hairline text-[13px]">
               <span className="font-semibold text-emerald-700 dark:text-emerald-400">Saved Outcome: </span>
               <span className="text-zinc-600 dark:text-zinc-300">{activeFlow.outcome}</span>
             </div>
@@ -562,20 +562,20 @@ export const JourneyMapScreen: React.FC = () => {
             <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
               All MindSpace Screens ({visibleScreens.length})
             </h3>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
               Every screen, what you can do there, and where it connects.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36]">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-surface border border-hairline">
             {(['All', 'Capture', 'Organise', 'Execute', 'Reflect & System'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
                 onClick={() => setStageFilter(st)}
-                className={`min-h-[34px] px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                className={`min-h-[34px] px-3 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                   stageFilter === st
-                    ? 'bg-[#7C5CFC] text-white'
+                    ? 'bg-accent text-white'
                     : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-zinc-100'
                 }`}
               >
@@ -591,40 +591,40 @@ export const JourneyMapScreen: React.FC = () => {
             return (
               <article
                 key={item.id}
-                className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-3 flex flex-col justify-between"
+                className="card p-4 space-y-3 flex flex-col justify-between"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
-                      <Icon className="w-4 h-4 text-[#7C5CFC] shrink-0" />
+                      <Icon className="w-4 h-4 text-accent shrink-0" />
                       <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                         {item.name}
                       </h4>
                     </div>
-                    <span className="text-[11px] font-medium text-zinc-500 shrink-0">
+                    <span className="text-[12px] font-semibold text-zinc-500 shrink-0">
                       {item.stage}
                     </span>
                   </div>
 
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed">
+                  <p className="text-[13px] text-zinc-600 dark:text-zinc-300 leading-relaxed">
                     {item.whenToUse}
                   </p>
 
-                  <ul className="space-y-1 text-xs text-zinc-500 dark:text-zinc-400 list-disc list-inside">
+                  <ul className="space-y-1 text-[13px] text-zinc-500 dark:text-zinc-400 list-disc list-inside">
                     {item.clientActions.map((act, i) => (
                       <li key={i}>{act}</li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="pt-2.5 border-t border-[#E6E3DC] dark:border-[#2A2D36] flex items-center justify-between gap-2 text-xs">
+                <div className="pt-2.5 border-t border-hairline flex items-center justify-between gap-2 text-[13px]">
                   <span className="text-zinc-500 truncate">
                     Connects to: <span className="text-zinc-700 dark:text-zinc-200">{item.connectsTo}</span>
                   </span>
                   <button
                     type="button"
                     onClick={() => navigateTo(item.id, item.options)}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#F2EEFF] dark:bg-[#7C5CFC]/20 text-[#5B3CE0] dark:text-[#C4B5FD] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    className="min-h-[34px] px-3 rounded-lg bg-accent-soft dark:bg-accent/20 text-accent-ink font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     Open <ArrowRight className="w-3 h-3" />
                   </button>

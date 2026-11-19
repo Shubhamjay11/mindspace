@@ -2,6 +2,9 @@ export type ThemeMode = 'light' | 'dark';
 
 export type ScreenId =
   | 'home'
+  | 'my-day'
+  | 'goals'
+  | 'insights'
   | 'brain-dump'
   | 'ai-organise'
   | 'tasks'

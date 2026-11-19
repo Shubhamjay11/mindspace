@@ -16,7 +16,6 @@ import {
   Pin,
   Plus,
   Search,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
@@ -341,13 +340,13 @@ export const NotesIdeasScreen: React.FC = () => {
     <div className="space-y-5">
       {/* Top Tabs & Search */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36]">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-surface border border-hairline">
           <button
             type="button"
             onClick={() => setActiveTab('notes')}
-            className={`min-h-[40px] px-4 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+            className={`min-h-[40px] px-4 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
               activeTab === 'notes'
-                ? 'bg-[#7C5CFC] text-white'
+                ? 'bg-accent text-white'
                 : 'text-zinc-600 dark:text-zinc-300'
             }`}
           >
@@ -357,9 +356,9 @@ export const NotesIdeasScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setActiveTab('ideas')}
-            className={`min-h-[40px] px-4 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors ${
+            className={`min-h-[40px] px-4 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors ${
               activeTab === 'ideas'
-                ? 'bg-[#7C5CFC] text-white'
+                ? 'bg-accent text-white'
                 : 'text-zinc-600 dark:text-zinc-300'
             }`}
           >
@@ -376,16 +375,16 @@ export const NotesIdeasScreen: React.FC = () => {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={activeTab === 'notes' ? 'Search notes...' : 'Search ideas...'}
-              className="w-full min-h-[42px] pl-9 pr-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+              className="w-full min-h-[42px] pl-9 pr-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px]"
             />
           </div>
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className={`min-h-[42px] px-3 rounded-xl border text-xs ${
+            className={`min-h-[42px] px-3 rounded-xl border text-[13px] ${
               showArchived
                 ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-transparent'
-                : 'bg-white dark:bg-[#1A1C21] border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-600 dark:text-zinc-300'
+                : 'bg-white dark:bg-surface border-hairline text-zinc-600 dark:text-zinc-300'
             }`}
           >
             {showArchived ? 'Archived' : 'Archive'}
@@ -402,20 +401,20 @@ export const NotesIdeasScreen: React.FC = () => {
               <button
                 type="button"
                 onClick={() => handleCreateNewNote(false)}
-                className="flex-1 min-h-[44px] px-3.5 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                className="flex-1 min-h-[44px] px-3.5 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
               >
                 <Plus className="w-4 h-4" /> New Note
               </button>
               <button
                 type="button"
                 onClick={() => handleCreateNewNote(true)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] text-xs font-medium inline-flex items-center gap-1.5"
+                className="min-h-[44px] px-3.5 rounded-2xl border border-hairline bg-white dark:bg-surface text-[13px] font-semibold inline-flex items-center gap-1.5"
               >
-                <BookOpen className="w-3.5 h-3.5 text-[#7C5CFC]" /> Journal
+                <BookOpen className="w-3.5 h-3.5 text-accent" /> Journal
               </button>
             </div>
 
-            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36]">
+            <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-surface border border-hairline">
               {[
                 { id: 'all', label: 'All' },
                 { id: 'journal', label: 'Journal' },
@@ -431,9 +430,9 @@ export const NotesIdeasScreen: React.FC = () => {
                       cat.id as 'all' | 'journal' | 'learning' | 'projectinfo' | 'thought'
                     )
                   }
-                  className={`min-h-[34px] px-2.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
+                  className={`min-h-[34px] px-2.5 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                     noteCategoryFilter === cat.id
-                      ? 'bg-[#7C5CFC] text-white'
+                      ? 'bg-accent text-white'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
                   }`}
                 >
@@ -444,8 +443,8 @@ export const NotesIdeasScreen: React.FC = () => {
 
             <div className="space-y-2">
               {filteredNotes.length === 0 ? (
-                <div className="rounded-2xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] p-6 text-center space-y-2">
-                  <p className="text-xs text-zinc-500">
+                <div className="rounded-2xl border border-hairline bg-white dark:bg-surface p-6 text-center space-y-2">
+                  <p className="text-[13px] text-zinc-500">
                     {noteCategoryFilter !== 'all'
                       ? 'No notes match this filter yet.'
                       : 'No notes found. Create one above.'}
@@ -454,7 +453,7 @@ export const NotesIdeasScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setNoteCategoryFilter('all')}
-                      className="text-xs font-medium text-[#7C5CFC] hover:underline"
+                      className="text-[13px] font-semibold text-accent hover:underline"
                     >
                       Show all notes
                     </button>
@@ -468,20 +467,20 @@ export const NotesIdeasScreen: React.FC = () => {
                     onClick={() => loadNoteIntoEditor(n)}
                     className={`w-full text-left rounded-2xl border p-3.5 transition-colors ${
                       selectedNoteId === n.id
-                        ? 'bg-[#F2EEFF]/60 dark:bg-[#7C5CFC]/15 border-[#7C5CFC]'
-                        : 'bg-white dark:bg-[#1A1C21] border-[#E6E3DC] dark:border-[#2A2D36] hover:border-zinc-300 dark:hover:border-zinc-700'
+                        ? 'bg-accent-soft/60 dark:bg-accent/15 border-accent'
+                        : 'bg-white dark:bg-surface border-hairline hover:border-zinc-300 dark:hover:border-zinc-700'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                         {n.title}
                       </p>
-                      {n.pinned && <Pin className="w-3.5 h-3.5 text-[#7C5CFC] shrink-0" />}
+                      {n.pinned && <Pin className="w-3.5 h-3.5 text-accent shrink-0" />}
                     </div>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 mt-1">
+                    <p className="text-[13px] text-zinc-500 dark:text-zinc-400 line-clamp-2 mt-1">
                       {n.content.replace(/[#*`]/g, '') || 'Empty note'}
                     </p>
-                    <p className="text-[11px] text-zinc-400 mt-1.5 font-mono-tabular">
+                    <p className="text-[12px] text-zinc-400 mt-1.5 font-mono-tabular">
                       {formatRelativeTime(n.updatedAt)}
                       {n.tags.length ? ` · ${n.tags.join(', ')}` : ''}
                     </p>
@@ -494,23 +493,23 @@ export const NotesIdeasScreen: React.FC = () => {
           {/* Note Editor & AI Panel */}
           <section ref={editorSectionRef} className="lg:col-span-8">
             {!selectedNote ? (
-              <div className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-10 text-center space-y-2">
+              <div className="card p-10 text-center space-y-2">
                 <FileText className="w-8 h-8 mx-auto text-zinc-400" />
-                <p className="text-sm font-medium">Select a note or create a new one</p>
-                <p className="text-xs text-zinc-500">
+                <p className="text-sm font-semibold">Select a note or create a new one</p>
+                <p className="text-[13px] text-zinc-500">
                   Supports headings, bullets, numbered lists, interactive checklists, and AI actions.
                 </p>
               </div>
             ) : (
-              <div className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5 space-y-4">
+              <div className="card p-4 md:p-5 space-y-4">
                 {/* Editor Top Actions */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-1 p-1 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36]">
+                  <div className="flex items-center gap-1 p-1 rounded-2xl bg-subtle border border-transparent">
                     <button
                       type="button"
                       onClick={() => setNoteMode('edit')}
-                      className={`min-h-[34px] px-3 rounded-lg text-xs font-medium ${
-                        noteMode === 'edit' ? 'bg-white dark:bg-[#1A1C21] shadow-sm' : 'text-zinc-500'
+                      className={`min-h-[34px] px-3 rounded-lg text-[13px] font-semibold ${
+                        noteMode === 'edit' ? 'bg-white dark:bg-surface shadow-sm' : 'text-zinc-500'
                       }`}
                     >
                       Edit
@@ -518,8 +517,8 @@ export const NotesIdeasScreen: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setNoteMode('preview')}
-                      className={`min-h-[34px] px-3 rounded-lg text-xs font-medium ${
-                        noteMode === 'preview' ? 'bg-white dark:bg-[#1A1C21] shadow-sm' : 'text-zinc-500'
+                      className={`min-h-[34px] px-3 rounded-lg text-[13px] font-semibold ${
+                        noteMode === 'preview' ? 'bg-white dark:bg-surface shadow-sm' : 'text-zinc-500'
                       }`}
                     >
                       Checklist & Read
@@ -531,8 +530,8 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => updateNote(selectedNote.id, { pinned: !selectedNote.pinned })}
                       aria-label={selectedNote.pinned ? 'Unpin note' : 'Pin note'}
-                      className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] ${
-                        selectedNote.pinned ? 'text-[#7C5CFC] bg-[#F2EEFF] dark:bg-[#7C5CFC]/20' : 'text-zinc-500'
+                      className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-2xl border border-hairline ${
+                        selectedNote.pinned ? 'text-accent bg-accent-soft dark:bg-accent/20' : 'text-zinc-500'
                       }`}
                     >
                       <Pin className="w-4 h-4" />
@@ -545,7 +544,7 @@ export const NotesIdeasScreen: React.FC = () => {
                         setSelectedNoteId(null);
                       }}
                       aria-label="Archive note"
-                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-500"
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-2xl border border-hairline text-zinc-500"
                     >
                       <Archive className="w-4 h-4" />
                     </button>
@@ -564,14 +563,14 @@ export const NotesIdeasScreen: React.FC = () => {
                         })
                       }
                       aria-label="Delete note"
-                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-red-500"
+                      className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-2xl border border-hairline text-red-500"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
                       onClick={handleSaveNote}
-                      className="min-h-[40px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white text-xs font-medium"
+                      className="min-h-[40px] px-4 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
                     >
                       Save
                     </button>
@@ -594,12 +593,12 @@ export const NotesIdeasScreen: React.FC = () => {
                     value={noteTags}
                     onChange={(e) => setNoteTags(e.target.value)}
                     placeholder="Tags (comma separated)"
-                    className="min-h-[40px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                    className="min-h-[40px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
                   />
                   <select
                     value={noteProjectId}
                     onChange={(e) => setNoteProjectId(e.target.value)}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                    className="min-h-[40px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
                   >
                     <option value="">No linked project</option>
                     {db.projects
@@ -614,12 +613,12 @@ export const NotesIdeasScreen: React.FC = () => {
 
                 {/* Formatting Toolbar */}
                 {noteMode === 'edit' && (
-                  <div className="flex flex-wrap items-center gap-1 py-1.5 px-2 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36]">
+                  <div className="flex flex-wrap items-center gap-1 py-1.5 px-2 rounded-2xl bg-subtle border border-transparent">
                     <button
                       type="button"
                       onClick={() => insertFormatting('\n## ')}
                       title="Heading"
-                      className="min-h-[34px] px-2.5 rounded-lg text-xs hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Heading2 className="w-3.5 h-3.5" /> Heading
                     </button>
@@ -627,7 +626,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => insertFormatting('\n- ')}
                       title="Bullet list"
-                      className="min-h-[34px] px-2.5 rounded-lg text-xs hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <List className="w-3.5 h-3.5" /> Bullet
                     </button>
@@ -635,7 +634,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => insertFormatting('\n1. ')}
                       title="Numbered list"
-                      className="min-h-[34px] px-2.5 rounded-lg text-xs hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <ListOrdered className="w-3.5 h-3.5" /> Numbered
                     </button>
@@ -643,7 +642,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => insertFormatting('\n- [ ] ')}
                       title="Checklist item"
-                      className="min-h-[34px] px-2.5 rounded-lg text-xs hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <CheckSquare className="w-3.5 h-3.5" /> Checklist
                     </button>
@@ -651,7 +650,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => insertFormatting('[Link title](https://)')}
                       title="Insert link"
-                      className="min-h-[34px] px-2.5 rounded-lg text-xs hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Link2 className="w-3.5 h-3.5" /> Link
                     </button>
@@ -666,10 +665,10 @@ export const NotesIdeasScreen: React.FC = () => {
                     onChange={(e) => setNoteContent(e.target.value)}
                     rows={12}
                     placeholder="Write freely..."
-                    className="w-full p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm leading-relaxed focus:outline-none focus:border-[#7C5CFC]"
+                    className="w-full p-3.5 rounded-2xl bg-subtle border border-transparent text-sm leading-relaxed focus:outline-none focus:border-accent"
                   />
                 ) : (
-                  <div className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] space-y-2 text-sm leading-relaxed">
+                  <div className="p-4 rounded-2xl bg-subtle border border-transparent space-y-2 text-sm leading-relaxed">
                     {noteContent.split('\n').map((line, idx) => {
                       const renderInlineLinks = (text: string) => {
                         const parts = text.split(/(\[[^\]]+\]\(https?:\/\/[^)]+\))/g);
@@ -682,7 +681,7 @@ export const NotesIdeasScreen: React.FC = () => {
                                 href={match[2]}
                                 target="_blank"
                                 rel="noreferrer"
-                                className="text-[#7C5CFC] underline break-all"
+                                className="text-accent underline break-all"
                               >
                                 {match[1]}
                               </a>
@@ -752,10 +751,10 @@ export const NotesIdeasScreen: React.FC = () => {
                 )}
 
                 {/* AI Note Actions */}
-                <div className="pt-3 border-t border-[#E6E3DC] dark:border-[#2A2D36] space-y-3">
+                <div className="pt-3 border-t border-hairline space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-medium text-zinc-500 inline-flex items-center gap-1">
-                      <Sparkles className="w-3.5 h-3.5 text-[#7C5CFC]" /> AI Actions:
+                    <span className="text-[13px] font-semibold text-zinc-500 inline-flex items-center gap-1">
+                      <Lightbulb className="w-3.5 h-3.5 text-accent" /> AI Actions:
                     </span>
                     {[
                       { id: 'summarise', label: 'Summarise' },
@@ -772,20 +771,20 @@ export const NotesIdeasScreen: React.FC = () => {
                             act.id as 'summarise' | 'extract_actions' | 'key_points' | 'find_related'
                           )
                         }
-                        className="min-h-[36px] px-3 rounded-xl bg-[#F2EEFF] dark:bg-[#7C5CFC]/20 text-[#5B3CE0] dark:text-[#C4B5FD] text-xs font-medium hover:opacity-90 disabled:opacity-50"
+                        className="min-h-[36px] px-3 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink text-[13px] font-semibold hover:opacity-90 disabled:opacity-50"
                       >
                         {act.label}
                       </button>
                     ))}
-                    {noteAILoading && <Loader2 className="w-4 h-4 text-[#7C5CFC] animate-spin" />}
+                    {noteAILoading && <Loader2 className="w-4 h-4 text-accent animate-spin" />}
                   </div>
 
                   {noteAIError && (
-                    <p className="text-xs text-red-600 dark:text-red-400">{noteAIError}</p>
+                    <p className="text-[13px] text-red-600 dark:text-red-400">{noteAIError}</p>
                   )}
 
                   {noteAIResult && (
-                    <div className="rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] p-3.5 space-y-3 text-xs">
+                    <div className="rounded-2xl bg-subtle border border-transparent p-3.5 space-y-3 text-[13px]">
                       {noteAIResult.summary && (
                         <div>
                           <p className="font-semibold text-zinc-800 dark:text-zinc-200 mb-1">
@@ -837,7 +836,7 @@ export const NotesIdeasScreen: React.FC = () => {
                                       });
                                       setAddedTaskKeys((prev) => new Set(prev).add(taskKey));
                                     }}
-                                    className="px-2.5 py-1 rounded-lg bg-[#7C5CFC] disabled:bg-emerald-600 disabled:opacity-90 text-white font-medium shrink-0"
+                                    className="px-2.5 py-1 rounded-lg bg-accent disabled:bg-emerald-600 disabled:opacity-90 text-white font-semibold shrink-0"
                                   >
                                     {alreadyAdded ? 'Added' : 'Add Task'}
                                   </button>
@@ -862,7 +861,7 @@ export const NotesIdeasScreen: React.FC = () => {
                                   const target = db.notes.find((x) => x.id === rn.id);
                                   if (target) loadNoteIntoEditor(target);
                                 }}
-                                className="block text-left text-[#7C5CFC] hover:underline"
+                                className="block text-left text-accent hover:underline"
                               >
                                 {rn.title} — {rn.reason}
                               </button>
@@ -883,23 +882,23 @@ export const NotesIdeasScreen: React.FC = () => {
       {activeTab === 'ideas' && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <p className="text-xs text-zinc-500">
+            <p className="text-[13px] text-zinc-500">
               Capture raw sparks, develop problem/solution clarity, and promote ideas into tasks or projects.
             </p>
             <button
               type="button"
               onClick={() => openIdeaModal(null)}
-              className="min-h-[42px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white text-xs font-medium inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[42px] px-4 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
             >
               <Plus className="w-4 h-4" /> New Idea
             </button>
           </div>
 
           {filteredIdeas.length === 0 ? (
-            <div className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-10 text-center space-y-2">
+            <div className="card p-10 text-center space-y-2">
               <Lightbulb className="w-8 h-8 mx-auto text-zinc-400" />
-              <p className="text-sm font-medium">No ideas captured yet</p>
-              <p className="text-xs text-zinc-500">Save your next spark here so it never gets lost.</p>
+              <p className="text-sm font-semibold">No ideas captured yet</p>
+              <p className="text-[13px] text-zinc-500">Save your next spark here so it never gets lost.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -908,11 +907,11 @@ export const NotesIdeasScreen: React.FC = () => {
                 return (
                   <article
                     key={idea.id}
-                    className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-3 flex flex-col justify-between"
+                    className="card p-4 space-y-3 flex flex-col justify-between"
                   >
                     <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
-                        <span className="font-medium text-[#7C5CFC]">{idea.status}</span>
+                      <div className="flex items-center justify-between gap-2 text-[13px] text-zinc-500">
+                        <span className="font-semibold text-accent">{idea.status}</span>
                         <span>{proj ? proj.name : 'Unassigned'}</span>
                       </div>
                       <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
@@ -924,17 +923,17 @@ export const NotesIdeasScreen: React.FC = () => {
                         </p>
                       )}
                       {idea.problemStatement && (
-                        <p className="text-xs text-zinc-500 line-clamp-2">
+                        <p className="text-[13px] text-zinc-500 line-clamp-2">
                           Problem: {idea.problemStatement}
                         </p>
                       )}
                     </div>
 
-                    <div className="pt-3 border-t border-[#E6E3DC] dark:border-[#2A2D36] flex flex-wrap items-center justify-between gap-2">
+                    <div className="pt-3 border-t border-hairline flex flex-wrap items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => openIdeaModal(idea)}
-                        className="min-h-[36px] px-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-xs font-medium"
+                        className="min-h-[36px] px-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-[13px] font-semibold"
                       >
                         Open & Expand
                       </button>
@@ -958,7 +957,7 @@ export const NotesIdeasScreen: React.FC = () => {
                               tags: idea.tags,
                             });
                           }}
-                          className="min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                          className="min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                         >
                           To Task <ArrowRight className="w-3 h-3" />
                         </button>
@@ -983,7 +982,7 @@ export const NotesIdeasScreen: React.FC = () => {
                             await updateIdea(idea.id, { projectId: projCreated.id, status: 'Building' });
                             navigateTo('projects', { projectId: projCreated.id });
                           }}
-                          className="min-h-[36px] px-2.5 rounded-lg text-xs font-medium text-[#7C5CFC] hover:bg-[#F2EEFF] dark:hover:bg-[#7C5CFC]/20 inline-flex items-center gap-1"
+                          className="min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold text-accent hover:bg-accent-soft dark:hover:bg-accent/20 inline-flex items-center gap-1"
                         >
                           <FolderKanban className="w-3.5 h-3.5" /> {proj ? 'Open Project' : 'To Project'}
                         </button>
@@ -1020,7 +1019,7 @@ export const NotesIdeasScreen: React.FC = () => {
                     },
                   })
                 }
-                className="min-h-[44px] px-3 rounded-xl text-sm font-medium text-red-600"
+                className="min-h-[44px] px-3 rounded-xl text-sm font-semibold text-red-600"
               >
                 Delete
               </button>
@@ -1052,16 +1051,16 @@ export const NotesIdeasScreen: React.FC = () => {
                       setIdeaAILoading(false);
                     }
                   }}
-                  className="min-h-[44px] px-3.5 rounded-xl bg-[#F2EEFF] dark:bg-[#7C5CFC]/20 text-[#5B3CE0] dark:text-[#C4B5FD] text-xs font-medium inline-flex items-center gap-1.5"
+                  className="min-h-[44px] px-3.5 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink text-[13px] font-semibold inline-flex items-center gap-1.5"
                 >
-                  {ideaAILoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  {ideaAILoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Lightbulb className="w-4 h-4" />}
                   Ask AI to Expand
                 </button>
               )}
               <button
                 type="submit"
                 form="idea-form"
-                className="min-h-[44px] px-5 rounded-xl bg-[#7C5CFC] text-white text-sm font-medium"
+                className="min-h-[44px] px-5 rounded-xl bg-accent text-white text-sm font-semibold"
               >
                 Save Idea
               </button>
@@ -1071,22 +1070,22 @@ export const NotesIdeasScreen: React.FC = () => {
       >
         <form id="idea-form" onSubmit={handleSaveIdea} className="space-y-3.5">
           <div>
-            <label className="block text-xs font-medium text-zinc-500 mb-1">Idea Title</label>
+            <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Idea Title</label>
             <input
               type="text"
               required
               value={ideaTitle}
               onChange={(e) => setIdeaTitle(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+              className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-sm"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">Status</label>
+              <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Status</label>
               <select
                 value={ideaStatus}
                 onChange={(e) => setIdeaStatus(e.target.value as IdeaStatus)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+                className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-sm"
               >
                 <option value="Captured">Captured</option>
                 <option value="Exploring">Exploring</option>
@@ -1096,11 +1095,11 @@ export const NotesIdeasScreen: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">Linked Project</label>
+              <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Linked Project</label>
               <select
                 value={ideaProjectId}
                 onChange={(e) => setIdeaProjectId(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+                className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-sm"
               >
                 <option value="">None</option>
                 {db.projects
@@ -1114,62 +1113,62 @@ export const NotesIdeasScreen: React.FC = () => {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-zinc-500 mb-1">Description</label>
+            <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Description</label>
             <textarea
               rows={2}
               value={ideaDesc}
               onChange={(e) => setIdeaDesc(e.target.value)}
-              className="w-full p-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+              className="w-full p-3 rounded-2xl bg-subtle border border-transparent text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-zinc-500 mb-1">Problem Statement</label>
+            <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Problem Statement</label>
             <textarea
               rows={2}
               value={ideaProblem}
               onChange={(e) => setIdeaProblem(e.target.value)}
-              className="w-full p-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+              className="w-full p-3 rounded-2xl bg-subtle border border-transparent text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-zinc-500 mb-1">Proposed Solution</label>
+            <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Proposed Solution</label>
             <textarea
               rows={2}
               value={ideaSolution}
               onChange={(e) => setIdeaSolution(e.target.value)}
-              className="w-full p-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+              className="w-full p-3 rounded-2xl bg-subtle border border-transparent text-sm"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">Supporting Links (one per line)</label>
+              <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Supporting Links (one per line)</label>
               <textarea
                 rows={2}
                 value={ideaLinks}
                 onChange={(e) => setIdeaLinks(e.target.value)}
-                className="w-full p-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                className="w-full p-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-zinc-500 mb-1">Tags</label>
+              <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Tags</label>
               <input
                 type="text"
                 value={ideaTags}
                 onChange={(e) => setIdeaTags(e.target.value)}
-                className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
               />
             </div>
           </div>
 
           {ideaExpansionData ? (
-            <div className="rounded-xl bg-[#F2EEFF]/50 dark:bg-[#7C5CFC]/10 border border-[#7C5CFC]/30 p-3.5 space-y-2.5 text-xs">
-              <p className="font-semibold text-[#5B3CE0] dark:text-[#C4B5FD]">AI Expansion</p>
+            <div className="rounded-xl bg-accent-soft/50 dark:bg-accent/10 border border-accent/30 p-3.5 space-y-2.5 text-[13px]">
+              <p className="font-semibold text-accent-ink">AI Expansion</p>
               <p className="text-zinc-700 dark:text-zinc-200 leading-relaxed">
                 {ideaExpansionData.expandedAnalysis}
               </p>
               {ideaExpansionData.validationQuestions.length > 0 && (
                 <div>
-                  <p className="font-medium text-zinc-700 dark:text-zinc-300">Questions to validate:</p>
+                  <p className="font-semibold text-zinc-700 dark:text-zinc-300">Questions to validate:</p>
                   <ul className="list-disc list-inside text-zinc-600 dark:text-zinc-400">
                     {ideaExpansionData.validationQuestions.map((q, i) => (
                       <li key={i}>{q}</li>
@@ -1179,7 +1178,7 @@ export const NotesIdeasScreen: React.FC = () => {
               )}
               {ideaExpansionData.suggestedTasks.length > 0 && (
                 <div className="space-y-1.5 pt-1">
-                  <p className="font-medium text-zinc-700 dark:text-zinc-300">Suggested starter tasks:</p>
+                  <p className="font-semibold text-zinc-700 dark:text-zinc-300">Suggested starter tasks:</p>
                   {ideaExpansionData.suggestedTasks.map((st, i) => {
                     const key = `idea_${editingIdea?.id || 'new'}_${st.toLowerCase()}`;
                     const added =
@@ -1195,7 +1194,7 @@ export const NotesIdeasScreen: React.FC = () => {
                             await createTask({ title: st, projectId: ideaProjectId || null });
                             setAddedTaskKeys((prev) => new Set(prev).add(key));
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[#7C5CFC] disabled:bg-emerald-600 disabled:opacity-90 text-white font-medium shrink-0"
+                          className="px-2.5 py-1 rounded-lg bg-accent disabled:bg-emerald-600 disabled:opacity-90 text-white font-semibold shrink-0"
                         >
                           {added ? 'Added' : 'Add Task'}
                         </button>
@@ -1206,8 +1205,8 @@ export const NotesIdeasScreen: React.FC = () => {
               )}
             </div>
           ) : editingIdea?.aiExpansion ? (
-            <div className="rounded-xl bg-[#F2EEFF]/40 dark:bg-[#7C5CFC]/10 border border-[#7C5CFC]/25 p-3.5 space-y-1.5 text-xs">
-              <p className="font-semibold text-[#5B3CE0] dark:text-[#C4B5FD]">Saved AI Expansion</p>
+            <div className="rounded-xl bg-accent-soft/40 dark:bg-accent/10 border border-accent/25 p-3.5 space-y-1.5 text-[13px]">
+              <p className="font-semibold text-accent-ink">Saved AI Expansion</p>
               <p className="text-zinc-700 dark:text-zinc-200 leading-relaxed">{editingIdea.aiExpansion}</p>
             </div>
           ) : null}

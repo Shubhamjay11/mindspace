@@ -1,0 +1,574 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-19T19:22:57.573Z",
+  "title": "Design System: MindSpace",
+  "extensions": {
+    "colorMeta": {
+      "warm-ground": {
+        "role": "neutral",
+        "displayName": "Warm Ground",
+        "canonical": "#FAF6F1",
+        "dark": "#16132A",
+        "tonalRamp": [
+          "oklch(15% 0.004 74)",
+          "oklch(25% 0.005 74)",
+          "oklch(35% 0.006 74)",
+          "oklch(45% 0.007 74)",
+          "oklch(58% 0.008 74)",
+          "oklch(70% 0.008 74)",
+          "oklch(82% 0.008 74)",
+          "oklch(97.5% 0.008 74)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Surface",
+        "canonical": "#FFFFFF",
+        "dark": "#211D38"
+      },
+      "oat-subtle": {
+        "role": "neutral",
+        "displayName": "Oat Subtle",
+        "canonical": "#F4EEE7",
+        "dark": "#2A2545"
+      },
+      "oat-hairline": {
+        "role": "neutral",
+        "displayName": "Oat Hairline",
+        "canonical": "#ECE3D9",
+        "dark": "#363050"
+      },
+      "plum-ink": {
+        "role": "neutral",
+        "displayName": "Plum Ink",
+        "canonical": "#2B2340",
+        "dark": "#F5F2FB",
+        "tonalRamp": [
+          "#16132A",
+          "#2B2340",
+          "#2F2A42",
+          "#4A435C",
+          "#5F5773",
+          "#736A86",
+          "#A39BB5",
+          "#E6E1EE"
+        ]
+      },
+      "plum-ink-2": {
+        "role": "neutral",
+        "displayName": "Plum Ink 2",
+        "canonical": "#554C6B",
+        "dark": "#CBC4DD"
+      },
+      "plum-muted": {
+        "role": "neutral",
+        "displayName": "Plum Muted",
+        "canonical": "#736A86",
+        "dark": "#A098B6"
+      },
+      "action-blue": {
+        "role": "primary",
+        "displayName": "Action Blue",
+        "canonical": "#3D63E8",
+        "dark": "#7D98FF",
+        "tonalRamp": [
+          "oklch(15% 0.103 267)",
+          "oklch(25% 0.129 267)",
+          "oklch(35% 0.154 267)",
+          "oklch(45% 0.180 267)",
+          "oklch(55% 0.206 267)",
+          "oklch(70% 0.167 267)",
+          "oklch(82% 0.110 267)",
+          "oklch(95% 0.030 267)"
+        ]
+      },
+      "action-blue-hover": {
+        "role": "primary",
+        "displayName": "Action Blue Deep",
+        "canonical": "#2F52D1",
+        "dark": "#98AEFF"
+      },
+      "action-blue-soft": {
+        "role": "primary",
+        "displayName": "Action Blue Soft",
+        "canonical": "#E7ECFF",
+        "dark": "rgba(125, 152, 255, 0.16)"
+      },
+      "action-blue-ink": {
+        "role": "primary",
+        "displayName": "Action Blue Ink",
+        "canonical": "#2C47B3",
+        "dark": "#B4C4FF"
+      },
+      "area-tasks": {
+        "role": "secondary",
+        "displayName": "Tasks Blue",
+        "canonical": "#3D63E8",
+        "dark": "#7D98FF"
+      },
+      "area-tasks-soft": {
+        "role": "secondary",
+        "displayName": "Tasks Blue Soft",
+        "canonical": "#E7ECFF",
+        "dark": "rgba(125, 152, 255, 0.16)"
+      },
+      "area-tasks-ink": {
+        "role": "secondary",
+        "displayName": "Tasks Blue Ink",
+        "canonical": "#2C47B3",
+        "dark": "#A9BAFF"
+      },
+      "area-health": {
+        "role": "secondary",
+        "displayName": "Health Green",
+        "canonical": "#1F9D6C",
+        "dark": "#4FD39E",
+        "tonalRamp": [
+          "#08261A",
+          "#14573C",
+          "#196F4C",
+          "#1F8A5E",
+          "#2FB380",
+          "#4FD39E",
+          "#B8EAD3",
+          "#EFFAF5"
+        ]
+      },
+      "area-health-soft": {
+        "role": "secondary",
+        "displayName": "Health Green Soft",
+        "canonical": "#DDF5EA",
+        "dark": "rgba(79, 211, 158, 0.15)"
+      },
+      "area-health-ink": {
+        "role": "secondary",
+        "displayName": "Health Green Ink",
+        "canonical": "#12704C",
+        "dark": "#7BE3B8"
+      },
+      "area-goals": {
+        "role": "secondary",
+        "displayName": "Goals Coral",
+        "canonical": "#E2583D",
+        "dark": "#FF8A70",
+        "tonalRamp": [
+          "#33110A",
+          "#7E2B1B",
+          "#A33722",
+          "#C9452B",
+          "#F26B4F",
+          "#FF8A70",
+          "#FFCDBF",
+          "#FFF4EF"
+        ]
+      },
+      "area-goals-soft": {
+        "role": "secondary",
+        "displayName": "Goals Coral Soft",
+        "canonical": "#FFE7E0",
+        "dark": "rgba(255, 138, 112, 0.15)"
+      },
+      "area-goals-ink": {
+        "role": "secondary",
+        "displayName": "Goals Coral Ink",
+        "canonical": "#A8361F",
+        "dark": "#FFAA96"
+      },
+      "area-mood": {
+        "role": "secondary",
+        "displayName": "Mood Lavender",
+        "canonical": "#7B5CE6",
+        "dark": "#A88CFF",
+        "tonalRamp": [
+          "oklch(15% 0.100 289)",
+          "oklch(25% 0.125 289)",
+          "oklch(35% 0.150 289)",
+          "oklch(45% 0.175 289)",
+          "oklch(58% 0.200 289)",
+          "oklch(70% 0.150 289)",
+          "oklch(82% 0.090 289)",
+          "oklch(95% 0.030 289)"
+        ]
+      },
+      "area-mood-soft": {
+        "role": "secondary",
+        "displayName": "Mood Lavender Soft",
+        "canonical": "#EEE8FF",
+        "dark": "rgba(168, 140, 255, 0.16)"
+      },
+      "area-mood-ink": {
+        "role": "secondary",
+        "displayName": "Mood Lavender Ink",
+        "canonical": "#5536B8",
+        "dark": "#C4B1FF"
+      },
+      "area-learn": {
+        "role": "secondary",
+        "displayName": "Learn Yellow",
+        "canonical": "#C98A0E",
+        "dark": "#FFC95C",
+        "tonalRamp": [
+          "#2B1C02",
+          "#664407",
+          "#875A08",
+          "#A8700A",
+          "#F5B53D",
+          "#FFC95C",
+          "#FFE2A6",
+          "#FFF9EC"
+        ]
+      },
+      "area-learn-soft": {
+        "role": "secondary",
+        "displayName": "Learn Yellow Soft",
+        "canonical": "#FFF1D3",
+        "dark": "rgba(255, 201, 92, 0.14)"
+      },
+      "area-learn-ink": {
+        "role": "secondary",
+        "displayName": "Learn Yellow Ink",
+        "canonical": "#6E4A00",
+        "dark": "#FFD98A"
+      },
+      "scale-cool": {
+        "role": "tertiary",
+        "displayName": "Heat Cool",
+        "canonical": "#2FB380",
+        "dark": "#4FD39E"
+      },
+      "scale-mild": {
+        "role": "tertiary",
+        "displayName": "Heat Mild",
+        "canonical": "#F5B53D",
+        "dark": "#FFC95C"
+      },
+      "scale-warm": {
+        "role": "tertiary",
+        "displayName": "Heat Warm",
+        "canonical": "#E2583D",
+        "dark": "#FF8A70"
+      },
+      "night-ground": {
+        "role": "neutral",
+        "displayName": "Night Ground",
+        "canonical": "#16132A"
+      },
+      "night-surface": {
+        "role": "neutral",
+        "displayName": "Night Surface",
+        "canonical": "#211D38"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Welcome headline inside the sky card; max 16ch."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Home greeting inside the sky card."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and section titles."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "Tile counts; tabular. Progress ring uses 22px."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Task titles (700), capture text, sky sub-lines (600)."
+      },
+      "body-sm": {
+        "displayName": "Body small",
+        "purpose": "Secondary copy, list rows, empty states (15px)."
+      },
+      "label-lg": {
+        "displayName": "Label large",
+        "purpose": "Text actions and tile labels (14px, 700)."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Meta and helper text (13px, muted)."
+      },
+      "label-sm": {
+        "displayName": "Label small",
+        "purpose": "Chip and status-pill text (12px, 800)."
+      }
+    },
+    "shadows": [
+      {
+        "name": "card",
+        "value": "0 1px 2px rgba(43, 35, 64, 0.05), 0 10px 28px -14px rgba(43, 35, 64, 0.22)",
+        "dark": "0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -16px rgba(0, 0, 0, 0.6)",
+        "purpose": "Every resting card."
+      },
+      {
+        "name": "lift",
+        "value": "0 2px 4px rgba(43, 35, 64, 0.06), 0 18px 40px -16px rgba(43, 35, 64, 0.30)",
+        "dark": "0 2px 4px rgba(0, 0, 0, 0.35), 0 20px 44px -18px rgba(0, 0, 0, 0.7)",
+        "purpose": "Sky card at rest; tiles on fine-pointer hover with a 2px rise."
+      },
+      {
+        "name": "tab-bar",
+        "value": "0 -8px 24px -12px rgba(43, 35, 64, 0.25)",
+        "purpose": "Separates the mobile tab bar from content."
+      },
+      {
+        "name": "pressable-edge",
+        "value": "0 3px 0 var(--accent-ink)",
+        "purpose": "Tonal lip under primary buttons; removed on press as the button drops 2px."
+      },
+      {
+        "name": "fab",
+        "value": "0 6px 16px rgba(43, 35, 64, 0.26)",
+        "purpose": "Floating capture button on phones."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Strong ease-out for all UI motion."
+      },
+      {
+        "name": "press",
+        "value": "150ms",
+        "purpose": "Primary button background, press-down and edge."
+      },
+      {
+        "name": "check",
+        "value": "160ms",
+        "purpose": "Tick fill and check scale 0.6 to 1."
+      },
+      {
+        "name": "lift",
+        "value": "200ms",
+        "purpose": "Tile hover lift; done-row fade and 4px slide."
+      },
+      {
+        "name": "ring",
+        "value": "500ms",
+        "purpose": "Progress ring arc."
+      },
+      {
+        "name": "celebrate",
+        "value": "400ms pop-in; 700ms burst after 120ms",
+        "purpose": "All-done panel and area-coloured dots."
+      },
+      {
+        "name": "sun-rise",
+        "value": "900ms, translateY(26px) to 0",
+        "purpose": "Sky orb, first Home visit per session only."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "300ms opacity fade",
+        "purpose": "Replaces every movement; burst removed."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ],
+    "skyScenes": {
+      "morning": {
+        "hours": "05-11",
+        "sky": [
+          "#FFD3BD",
+          "#FFF3E8"
+        ],
+        "orb": "#FFB042",
+        "hills": [
+          "#F7B79A",
+          "#EE9C7F",
+          "#DD846C"
+        ],
+        "text": "#2B2340"
+      },
+      "afternoon": {
+        "hours": "11-17",
+        "sky": [
+          "#9FD2FF",
+          "#E6F4FF"
+        ],
+        "orb": "#FFD45C",
+        "hills": [
+          "#9FDDB4",
+          "#74C795",
+          "#52AE7B"
+        ],
+        "text": "#2B2340"
+      },
+      "evening": {
+        "hours": "17-20",
+        "sky": [
+          "#A98CEB",
+          "#FFBFA3"
+        ],
+        "orb": "#FF9265",
+        "hills": [
+          "#8A69C7",
+          "#7255B0",
+          "#5B4297"
+        ],
+        "text": "#2B2340"
+      },
+      "night": {
+        "hours": "20-05",
+        "sky": [
+          "#1C1947",
+          "#3A3079"
+        ],
+        "orb": "#F4F1FA",
+        "hills": [
+          "#2D2660",
+          "#251F52",
+          "#1B1742"
+        ],
+        "text": "#FFFFFF"
+      }
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one call to action per surface: Action Blue with a pressable tonal edge.",
+      "html": "<button class=\"ds-btn-primary\">Capture</button>",
+      "css": ".ds-btn-primary { min-height: 48px; padding: 0 24px; border: none; border-radius: 16px; background: var(--accent-primary, #3D63E8); color: #fff; font-family: 'Nunito Variable', system-ui, sans-serif; font-size: 16px; font-weight: 800; box-shadow: 0 3px 0 var(--accent-ink, #2C47B3); cursor: pointer; transition: background-color 150ms cubic-bezier(0.23,1,0.32,1), transform 150ms cubic-bezier(0.23,1,0.32,1), box-shadow 150ms cubic-bezier(0.23,1,0.32,1); } .ds-btn-primary:hover { background: var(--accent-hover, #2F52D1); } .ds-btn-primary:active { transform: translateY(2px); box-shadow: none; } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent-primary, #3D63E8); outline-offset: 2px; } .ds-btn-primary:disabled { opacity: 0.4; }"
+    },
+    {
+      "name": "Voice Button",
+      "kind": "button",
+      "description": "Round icon button on the Mood Lavender tint; turns solid Goals Coral while listening.",
+      "html": "<button class=\"ds-btn-voice\" aria-label=\"Speak instead\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/><line x1=\"12\" x2=\"12\" y1=\"19\" y2=\"22\"/></svg></button>",
+      "css": ".ds-btn-voice { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; border: none; border-radius: 9999px; background: var(--area-mood-soft, #EEE8FF); color: var(--area-mood-ink, #5536B8); cursor: pointer; transition: filter 150ms; } .ds-btn-voice:hover { filter: brightness(0.95); } .ds-btn-voice:focus-visible { outline: 2px solid var(--accent-primary, #3D63E8); outline-offset: 2px; } .ds-btn-voice[aria-pressed=true] { background: var(--area-goals, #E2583D); color: #fff; }"
+    },
+    {
+      "name": "Starter Chip",
+      "kind": "chip",
+      "refersTo": "chip-starter",
+      "description": "Outlined pill that seeds the capture box.",
+      "html": "<button class=\"ds-chip\">Remind me to…</button>",
+      "css": ".ds-chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--border-hairline, #ECE3D9); border-radius: 9999px; background: transparent; color: var(--text-secondary, #554C6B); font-family: 'Nunito Variable', system-ui, sans-serif; font-size: 14px; font-weight: 600; cursor: pointer; transition: border-color 150ms, color 150ms; } .ds-chip:hover { border-color: var(--accent-primary, #3D63E8); color: var(--accent-ink, #2C47B3); } .ds-chip:focus-visible { outline: 2px solid var(--accent-primary, #3D63E8); outline-offset: 2px; }"
+    },
+    {
+      "name": "Capture Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Borderless oat well with an Action Blue focus ring.",
+      "html": "<textarea class=\"ds-input\" rows=\"3\" placeholder=\"Write, speak or share anything.\"></textarea>",
+      "css": ".ds-input { width: 100%; resize: none; padding: 12px 16px; border: none; border-radius: 16px; background: var(--bg-subtle, #F4EEE7); color: var(--text-primary, #2B2340); caret-color: var(--accent-primary, #3D63E8); font-family: 'Nunito Variable', system-ui, sans-serif; font-size: 16px; line-height: 1.6; } .ds-input::placeholder { color: var(--text-muted, #736A86); } .ds-input:focus { outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent-primary, #3D63E8) 40%, transparent); }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "White, 24px-radius surface on the soft Card shadow.",
+      "html": "<section class=\"ds-card\"><h3 class=\"ds-card-title\">Today's focus</h3><p class=\"ds-card-body\">Nothing due. Capture what you plan to do and it lands here.</p></section>",
+      "css": ".ds-card { padding: 20px; border-radius: 24px; background: var(--bg-surface, #fff); box-shadow: var(--shadow-card, 0 1px 2px rgba(43,35,64,0.05), 0 10px 28px -14px rgba(43,35,64,0.22)); font-family: 'Nunito Variable', system-ui, sans-serif; } .ds-card-title { margin: 0; font-size: 18px; font-weight: 800; letter-spacing: -0.01em; color: var(--text-primary, #2B2340); } .ds-card-body { margin: 12px 0 0; font-size: 15px; color: var(--text-secondary, #554C6B); }"
+    },
+    {
+      "name": "Area Tile",
+      "kind": "custom",
+      "refersTo": "tile-tasks",
+      "description": "Life-area count tile; lifts on fine-pointer hover.",
+      "html": "<button class=\"ds-tile\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"5\" width=\"6\" height=\"6\" rx=\"1\"/><path d=\"m3 17 2 2 4-4\"/><path d=\"M13 6h8\"/><path d=\"M13 12h8\"/><path d=\"M13 18h8\"/></svg><span class=\"ds-tile-num\">3</span><span class=\"ds-tile-label\">Left today</span></button>",
+      "css": ".ds-tile { display: block; width: 160px; padding: 16px; border: none; border-radius: 20px; text-align: left; background: var(--area-tasks-soft, #E7ECFF); color: var(--area-tasks-ink, #2C47B3); font-family: 'Nunito Variable', system-ui, sans-serif; cursor: pointer; transition: transform 200ms cubic-bezier(0.23,1,0.32,1), box-shadow 200ms cubic-bezier(0.23,1,0.32,1); } .ds-tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-lift, 0 2px 4px rgba(43,35,64,0.06), 0 18px 40px -16px rgba(43,35,64,0.30)); } .ds-tile:focus-visible { outline: 2px solid var(--accent-primary, #3D63E8); outline-offset: 2px; } .ds-tile-num { display: block; margin-top: 12px; font-size: 30px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; } .ds-tile-label { display: block; margin-top: 4px; font-size: 14px; font-weight: 700; }"
+    },
+    {
+      "name": "Mobile Tab Bar",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Rounded white tab bar; active icon sits in an Action Blue Soft pill.",
+      "html": "<nav class=\"ds-tabs\"><button class=\"ds-tab is-active\" aria-current=\"page\"><span class=\"ds-tab-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8\"/><path d=\"M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg></span>Home</button><button class=\"ds-tab\"><span class=\"ds-tab-pill\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m9 11 3 3L22 4\"/><path d=\"M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11\"/></svg></span>Tasks</button></nav>",
+      "css": ".ds-tabs { display: grid; grid-template-columns: repeat(2, 1fr); height: 66px; border-radius: 24px 24px 0 0; background: var(--bg-surface, #fff); box-shadow: 0 -8px 24px -12px rgba(43,35,64,0.25); font-family: 'Nunito Variable', system-ui, sans-serif; } .ds-tab { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: none; background: none; color: var(--text-muted, #736A86); font-size: 12px; font-weight: 600; cursor: pointer; transition: color 150ms; } .ds-tab-pill { display: flex; align-items: center; justify-content: center; width: 56px; height: 32px; border-radius: 9999px; transition: background-color 150ms; } .ds-tab.is-active { color: var(--accent-ink, #2C47B3); font-weight: 800; } .ds-tab.is-active .ds-tab-pill { background: var(--accent-soft, #E7ECFF); } .ds-tab:focus-visible { outline: 2px solid var(--accent-primary, #3D63E8); outline-offset: -2px; }"
+    },
+    {
+      "name": "Sky Hero",
+      "kind": "custom",
+      "description": "Signature time-of-day sky card (afternoon scene shown) holding greeting and progress.",
+      "html": "<div class=\"ds-sky\"><div class=\"ds-sky-orb\"></div><svg class=\"ds-sky-hills\" viewBox=\"0 0 400 100\" preserveAspectRatio=\"none\"><path d=\"M0 30 C 70 0, 140 8, 210 26 S 340 50, 400 16 V100 H0 Z\" fill=\"#9FDDB4\"/><path d=\"M0 56 C 90 30, 170 40, 250 58 S 360 76, 400 52 V100 H0 Z\" fill=\"#74C795\"/><path d=\"M0 80 C 110 64, 220 70, 300 84 S 380 94, 400 86 V100 H0 Z\" fill=\"#52AE7B\"/></svg><p class=\"ds-sky-date\">Friday, 20 November</p><h2 class=\"ds-sky-greet\">Good afternoon, Sam</h2><p class=\"ds-sky-line\">3 things left for today.</p></div>",
+      "css": ".ds-sky { position: relative; isolation: isolate; overflow: hidden; padding: 20px 20px 96px; border-radius: 28px; background: linear-gradient(#9FD2FF, #E6F4FF); color: #2B2340; box-shadow: var(--shadow-lift, 0 2px 4px rgba(43,35,64,0.06), 0 18px 40px -16px rgba(43,35,64,0.30)); font-family: 'Nunito Variable', system-ui, sans-serif; } .ds-sky-orb { position: absolute; z-index: -1; left: 58%; bottom: 56px; width: 56px; height: 56px; border-radius: 9999px; background: #FFD45C; box-shadow: 0 0 0 12px rgba(255,212,92,0.3); } .ds-sky-hills { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; width: 100%; height: 46%; } .ds-sky-date { margin: 0; font-size: 14px; font-weight: 700; opacity: 0.8; } .ds-sky-greet { margin: 4px 0 0; font-size: 28px; line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; } .ds-sky-line { margin: 8px 0 0; font-size: 15px; font-weight: 600; opacity: 0.85; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Living Sky",
+    "overview": "MindSpace is a warm sanctuary for the day, not a productivity dashboard. Its signature is a sky card that follows the real time of day (peach morning, blue afternoon, lavender evening, indigo night) with a sun or crescent moon resting on layered hills; the greeting and today's progress sit inside it. Everything else lives on a warm oat ground in soft, deeply rounded white cards that float on plum-tinted shadows.\n\nThe world is friendly through colour, depth and motion rather than through decoration. Five life areas each own a strong/soft colour pair (tasks blue, health green, goals coral, mood lavender, learn yellow), and those pairs are the only source of colour beyond the single action blue. Type is one rounded humanist family, Nunito, set heavy (600 to 800) so the interface reads warm and confident at phone distance. Motion is small and earned: the sun rises once per session, a ticked task fills and slides away, and an all-done day gets one burst of area-coloured dots.\n\nThe bar is Finch-level warmth (from PRODUCT.md) without its mascot, art or layouts, and never childish. The restrained, flat, white \"Daily Outlook\" look this replaced was rejected by the owner as plain.",
+    "keyCharacteristics": [
+      "Time-of-day sky card as the first thing on Home and Welcome.",
+      "Warm oat ground (never pure white or cool grey) under white cards with soft plum shadows.",
+      "One action colour; five life-area colour pairs; no other hues.",
+      "Nunito throughout, weights 600 to 800.",
+      "Large radii (16 to 28px) and pills everywhere; no sharp corners.",
+      "Light and real dark mode from the same tokens."
+    ],
+    "rules": [
+      {
+        "name": "The One Action Rule",
+        "body": "Action Blue is the only colour that asks for a tap. Area colours describe what something is; they never style a primary call to action.",
+        "section": "colors"
+      },
+      {
+        "name": "The Five Lives Rule",
+        "body": "Any colour beyond ink, oat and action blue must be one of the five life-area pairs or the heat scale, used for the area it names. No new hues.",
+        "section": "colors"
+      },
+      {
+        "name": "The Legible Pair Rule",
+        "body": "Text and icons on an area soft tint use that area's ink (area-tasks-ink, area-health-ink, area-goals-ink, area-mood-ink, area-learn-ink), never the strong colour. The inks measure 5.3 to 7.1:1 on their tints in light mode, and dark mode has its own lighter inks. Strong area colours are for fills only.",
+        "section": "colors"
+      },
+      {
+        "name": "The Heavy-Warm Rule",
+        "body": "Nothing interactive or titled drops below 600. Lighter weights read as the old, plain world.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Count Rule",
+        "body": "Every count, date range and timestamp uses tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The Plum Shadow Rule",
+        "body": "Light-mode shadows are tinted rgba(43,35,64,...), never neutral grey or navy, so depth stays warm.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Earned Lift Rule",
+        "body": "Hover lift is only for tappable tiles and only on fine pointers; touch devices get no hover state.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do open Home with the Sky Hero, and let it carry the greeting, the items-left line and the progress ring.",
+      "Do put content in white cards (24px radius, Card shadow) on the warm ground.",
+      "Do give each life area its own colour pair and use it for that area every time.",
+      "Do keep primary buttons Action Blue with the pressable edge and the 2px press-down.",
+      "Do use the strong ease-out (`cubic-bezier(0.23, 1, 0.32, 1)`) at 150 to 200ms for state changes, and give every animation a reduced-motion fallback.",
+      "Do keep tap targets at 44px or larger and the 2px Action Blue focus ring."
+    ],
+    "donts": [
+      "Don't go back to the flat white productivity dashboard: no borderless grey-on-white lists as a screen's main surface.",
+      "Don't introduce a second action colour, or hues outside the life-area pairs and heat scale.",
+      "Don't set text or icons in a strong area colour on its own soft tint; use the area ink.",
+      "Don't use sharp or small (8px or less) corners on new surfaces.",
+      "Don't add sparkle icons, a mascot, or game-like reward chrome; warmth comes from colour, the sky and small motion.",
+      "Don't use neutral grey or navy shadows in light mode.",
+      "Don't replay the sunrise on every visit; it plays once per session."
+    ]
+  }
+}

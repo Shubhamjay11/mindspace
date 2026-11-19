@@ -7,7 +7,7 @@ import {
   Loader2,
   Plus,
   Send,
-  Sparkles,
+  Lightbulb,
   Trash2,
   X,
 } from 'lucide-react';
@@ -240,11 +240,11 @@ export const AICompanionScreen: React.FC = () => {
   return (
     <div className="flex flex-col lg:grid lg:grid-cols-12 gap-5 min-h-[calc(100dvh-11rem)]">
       {/* Desktop Conversation History */}
-      <aside className="hidden lg:flex lg:col-span-3 flex-col rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-3 space-y-3 h-[calc(100dvh-8.5rem)] sticky top-20">
+      <aside className="hidden lg:flex lg:col-span-3 flex-col card p-3 space-y-3 h-[calc(100dvh-8.5rem)] sticky top-20">
         <button
           type="button"
           onClick={startNewConversation}
-          className="w-full min-h-[42px] px-3 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white text-xs font-medium inline-flex items-center justify-center gap-1.5"
+          className="w-full min-h-[42px] px-3 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
         >
           <Plus className="w-4 h-4" /> New Thread
         </button>
@@ -255,7 +255,7 @@ export const AICompanionScreen: React.FC = () => {
               key={c.id}
               className={`group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 transition-colors ${
                 c.id === activeConvId
-                  ? 'bg-[#F2EEFF] dark:bg-[#7C5CFC]/20 text-[#5B3CE0] dark:text-[#C4B5FD]'
+                  ? 'bg-accent-soft dark:bg-accent/20 text-accent-ink'
                   : 'hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
               }`}
             >
@@ -264,8 +264,8 @@ export const AICompanionScreen: React.FC = () => {
                 onClick={() => setActiveConvId(c.id)}
                 className="flex-1 min-w-0 text-left"
               >
-                <p className="text-xs font-medium truncate">{c.title}</p>
-                <p className="text-[11px] text-zinc-400 font-mono-tabular">
+                <p className="text-[13px] font-semibold truncate">{c.title}</p>
+                <p className="text-[12px] text-zinc-400 font-mono-tabular">
                   {formatRelativeTime(c.updatedAt)}
                 </p>
               </button>
@@ -286,14 +286,14 @@ export const AICompanionScreen: React.FC = () => {
       </aside>
 
       {/* Main Chat Panel */}
-      <section className="lg:col-span-9 flex flex-col rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] overflow-hidden min-h-[70dvh] lg:h-[calc(100dvh-8.5rem)]">
+      <section className="lg:col-span-9 flex flex-col card overflow-hidden min-h-[70dvh] lg:h-[calc(100dvh-8.5rem)]">
         {/* Header */}
-        <div className="px-4 md:px-5 py-3.5 border-b border-[#E6E3DC] dark:border-[#2A2D36] flex items-center justify-between gap-3">
+        <div className="px-4 md:px-5 py-3.5 border-b border-hairline flex items-center justify-between gap-3">
           <div>
             <h2 className="font-display text-base md:text-lg font-semibold text-zinc-900 dark:text-zinc-100">
               Your thinking partner.
             </h2>
-            <p className="text-xs text-zinc-500">
+            <p className="text-[13px] text-zinc-500">
               Grounded in your saved tasks, notes, ideas, projects, and brain dumps.
             </p>
           </div>
@@ -301,7 +301,7 @@ export const AICompanionScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setHistorySheetOpen(true)}
-              className="min-h-[40px] px-3 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3 rounded-2xl border border-hairline text-[13px] font-semibold inline-flex items-center gap-1.5"
             >
               <History className="w-3.5 h-3.5" /> History
             </button>
@@ -309,7 +309,7 @@ export const AICompanionScreen: React.FC = () => {
               type="button"
               onClick={startNewConversation}
               aria-label="New conversation"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-[#7C5CFC] text-white"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl bg-accent text-white"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -321,8 +321,8 @@ export const AICompanionScreen: React.FC = () => {
           {!activeConv || activeConv.messages.length === 0 ? (
             <div className="max-w-xl mx-auto py-8 space-y-6">
               <div className="text-center space-y-2">
-                <div className="w-11 h-11 rounded-2xl bg-[#F2EEFF] dark:bg-[#7C5CFC]/20 text-[#7C5CFC] flex items-center justify-center mx-auto">
-                  <Sparkles className="w-5 h-5" />
+                <div className="w-11 h-11 rounded-2xl bg-accent-soft dark:bg-accent/20 text-accent flex items-center justify-center mx-auto">
+                  <Lightbulb className="w-5 h-5" />
                 </div>
                 <h3 className="font-display text-lg font-semibold">Ask, plan, or organise</h3>
                 <p className="text-sm text-zinc-500">
@@ -336,7 +336,7 @@ export const AICompanionScreen: React.FC = () => {
                     key={prompt}
                     type="button"
                     onClick={() => handleSend(prompt)}
-                    className="min-h-[44px] px-3.5 py-2.5 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-[#FAF9F6] dark:bg-[#121316] hover:border-[#7C5CFC] text-left text-xs font-medium text-zinc-700 dark:text-zinc-200 transition-colors"
+                    className="min-h-[44px] px-3.5 py-2.5 rounded-2xl border border-hairline bg-canvas hover:border-accent text-left text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 transition-colors"
                   >
                     {prompt}
                   </button>
@@ -352,8 +352,8 @@ export const AICompanionScreen: React.FC = () => {
                 <div
                   className={`max-w-[90%] md:max-w-[78%] rounded-2xl px-4 py-3 text-sm leading-relaxed ${
                     msg.role === 'user'
-                      ? 'bg-[#7C5CFC] text-white whitespace-pre-wrap'
-                      : 'bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-800 dark:text-zinc-200'
+                      ? 'bg-accent text-white whitespace-pre-wrap'
+                      : 'bg-canvas border border-hairline text-zinc-800 dark:text-zinc-200'
                   }`}
                 >
                   {msg.role === 'user' ? msg.content : renderSafeMarkdownText(msg.content)}
@@ -367,7 +367,7 @@ export const AICompanionScreen: React.FC = () => {
                         key={`${ref.type}_${ref.id}`}
                         type="button"
                         onClick={() => openReferencedRecord(ref.type, ref.id)}
-                        className="inline-flex items-center gap-1 text-[11px] font-medium text-[#7C5CFC] hover:underline px-2 py-1 rounded-lg bg-[#F2EEFF]/60 dark:bg-[#7C5CFC]/15"
+                        className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:underline px-2 py-1 rounded-lg bg-accent-soft/60 dark:bg-accent/15"
                       >
                         <span className="capitalize">{ref.type}:</span>
                         <span className="truncate max-w-[180px]">{ref.title}</span>
@@ -383,7 +383,7 @@ export const AICompanionScreen: React.FC = () => {
                     {msg.proposedActions.map((act) => (
                       <div
                         key={act.id}
-                        className="rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1E2026] p-3 text-xs space-y-2"
+                        className="rounded-2xl border border-hairline bg-white dark:bg-surface p-3 text-[13px] space-y-2"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div>
@@ -409,14 +409,14 @@ export const AICompanionScreen: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleActionDecision(msg.id, act, 'approved')}
-                              className="min-h-[34px] px-3.5 rounded-lg bg-[#7C5CFC] text-white font-medium inline-flex items-center gap-1"
+                              className="min-h-[34px] px-3.5 rounded-lg bg-accent text-white font-semibold inline-flex items-center gap-1"
                             >
                               <Check className="w-3.5 h-3.5" /> Approve & Save
                             </button>
                           </div>
                         ) : (
                           <p
-                            className={`text-[11px] font-medium ${
+                            className={`text-[12px] font-semibold ${
                               act.status === 'approved' ? 'text-emerald-600' : 'text-zinc-400'
                             }`}
                           >
@@ -432,14 +432,14 @@ export const AICompanionScreen: React.FC = () => {
           )}
 
           {sending && (
-            <div className="flex items-center gap-2 text-xs text-zinc-500">
-              <Loader2 className="w-4 h-4 text-[#7C5CFC] animate-spin" />
+            <div className="flex items-center gap-2 text-[13px] text-zinc-500">
+              <Loader2 className="w-4 h-4 text-accent animate-spin" />
               <span>Thinking with your MindSpace records...</span>
             </div>
           )}
 
           {error && (
-            <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-3 text-xs text-red-700 dark:text-red-300 flex items-center gap-2">
+            <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-3 text-[13px] text-red-700 dark:text-red-300 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
@@ -454,20 +454,20 @@ export const AICompanionScreen: React.FC = () => {
             e.preventDefault();
             handleSend();
           }}
-          className="p-3 md:p-4 border-t border-[#E6E3DC] dark:border-[#2A2D36] bg-[#FAF9F6] dark:bg-[#15171B] flex items-center gap-2"
+          className="p-3 md:p-4 border-t border-hairline bg-canvas dark:bg-surface flex items-center gap-2"
         >
           <input
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask about your tasks, plan today, or break down an idea..."
-            className="flex-1 min-w-0 min-h-[46px] px-4 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm focus:outline-none focus:border-[#7C5CFC]"
+            className="flex-1 min-w-0 min-h-[46px] px-4 rounded-xl bg-white dark:bg-surface border border-hairline text-sm focus:outline-none focus:border-accent"
           />
           <button
             type="submit"
             disabled={!input.trim() || sending}
             aria-label="Send message"
-            className="min-h-[46px] min-w-[46px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] disabled:opacity-45 text-white flex items-center justify-center transition-colors shrink-0"
+            className="min-h-[46px] min-w-[46px] px-4 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-45 text-white flex items-center justify-center transition-colors shrink-0 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
           >
             <Send className="w-4 h-4" />
           </button>
@@ -486,8 +486,8 @@ export const AICompanionScreen: React.FC = () => {
               key={c.id}
               className={`rounded-xl border flex items-center justify-between gap-2 px-3 py-2 ${
                 c.id === activeConvId
-                  ? 'border-[#7C5CFC] bg-[#F2EEFF]/50 dark:bg-[#7C5CFC]/15'
-                  : 'border-[#E6E3DC] dark:border-[#2A2D36]'
+                  ? 'border-accent bg-accent-soft/50 dark:bg-accent/15'
+                  : 'border-hairline'
               }`}
             >
               <button
@@ -498,8 +498,8 @@ export const AICompanionScreen: React.FC = () => {
                 }}
                 className="flex-1 min-w-0 text-left py-1"
               >
-                <p className="text-sm font-medium truncate">{c.title}</p>
-                <p className="text-xs text-zinc-400 font-mono-tabular">{formatRelativeTime(c.updatedAt)}</p>
+                <p className="text-sm font-semibold truncate">{c.title}</p>
+                <p className="text-[13px] text-zinc-400 font-mono-tabular">{formatRelativeTime(c.updatedAt)}</p>
               </button>
               <button
                 type="button"

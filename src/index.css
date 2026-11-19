@@ -1,36 +1,67 @@
 @import "tailwindcss";
+@import "@fontsource-variable/nunito";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  /* Warm sanctuary: soft warm ground, deep plum ink, friendly sky-blue action,
+     and one colour per life area. Depth comes from soft shadows on rounded surfaces. */
   :root {
     color-scheme: light;
-    --bg-canvas: #FAF9F6;
+    --bg-canvas: #FAF6F1;
     --bg-surface: #FFFFFF;
-    --bg-subtle: #F3F1EC;
-    --border-hairline: #E6E3DC;
-    --text-primary: #18181B;
-    --text-secondary: #52525B;
-    --text-muted: #71717A;
-    --accent-primary: #7C5CFC;
-    --accent-hover: #6A48F5;
-    --accent-soft: #F2EEFF;
-    --font-display: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-sans: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --bg-subtle: #F4EEE7;
+    --border-hairline: #ECE3D9;
+    --text-primary: #2B2340;
+    --text-secondary: #554C6B;
+    --text-muted: #736A86;
+    --accent-primary: #3D63E8;
+    --accent-hover: #2F52D1;
+    --accent-soft: #E7ECFF;
+    --accent-ink: #2C47B3;
+    /* Life areas: strong + soft pairs */
+    --area-tasks: #3D63E8;   --area-tasks-soft: #E7ECFF;
+    --area-health: #1F9D6C;  --area-health-soft: #DDF5EA;
+    --area-goals: #E2583D;   --area-goals-soft: #FFE7E0;
+    --area-mood: #7B5CE6;    --area-mood-soft: #EEE8FF;
+    --area-learn: #C98A0E;   --area-learn-soft: #FFF1D3;
+    /* Text/icon colours that stay readable on the soft tints */
+    --area-tasks-ink: #2C47B3; --area-health-ink: #12704C; --area-goals-ink: #A8361F;
+    --area-mood-ink: #5536B8;  --area-learn-ink: #6E4A00;
+    --scale-cool: #2FB380;
+    --scale-mild: #F5B53D;
+    --scale-warm: #E2583D;
+    --shadow-card: 0 1px 2px rgba(43, 35, 64, 0.05), 0 10px 28px -14px rgba(43, 35, 64, 0.22);
+    --shadow-lift: 0 2px 4px rgba(43, 35, 64, 0.06), 0 18px 40px -16px rgba(43, 35, 64, 0.30);
+    --font-display: 'Nunito Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-sans: 'Nunito Variable', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Consolas, monospace;
   }
 
   .dark {
     color-scheme: dark;
-    --bg-canvas: #121316;
-    --bg-surface: #1A1C21;
-    --bg-subtle: #22252C;
-    --border-hairline: #2A2D36;
-    --text-primary: #F4F4F5;
-    --text-secondary: #A1A1AA;
-    --text-muted: #71717A;
-    --accent-primary: #8B6DFF;
-    --accent-hover: #9E85FF;
-    --accent-soft: rgba(139, 109, 255, 0.14);
+    --bg-canvas: #16132A;
+    --bg-surface: #211D38;
+    --bg-subtle: #2A2545;
+    --border-hairline: #363050;
+    --text-primary: #F5F2FB;
+    --text-secondary: #CBC4DD;
+    --text-muted: #A098B6;
+    --accent-primary: #7D98FF;
+    --accent-hover: #98AEFF;
+    --accent-soft: rgba(125, 152, 255, 0.16);
+    --accent-ink: #B4C4FF;
+    --area-tasks: #7D98FF;   --area-tasks-soft: rgba(125, 152, 255, 0.16);
+    --area-health: #4FD39E;  --area-health-soft: rgba(79, 211, 158, 0.15);
+    --area-goals: #FF8A70;   --area-goals-soft: rgba(255, 138, 112, 0.15);
+    --area-mood: #A88CFF;    --area-mood-soft: rgba(168, 140, 255, 0.16);
+    --area-learn: #FFC95C;   --area-learn-soft: rgba(255, 201, 92, 0.14);
+    --area-tasks-ink: #A9BAFF; --area-health-ink: #7BE3B8; --area-goals-ink: #FFAA96;
+    --area-mood-ink: #C4B1FF;  --area-learn-ink: #FFD98A;
+    --scale-cool: #4FD39E;
+    --scale-mild: #FFC95C;
+    --scale-warm: #FF8A70;
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -16px rgba(0, 0, 0, 0.6);
+    --shadow-lift: 0 2px 4px rgba(0, 0, 0, 0.35), 0 20px 44px -18px rgba(0, 0, 0, 0.7);
   }
 
   html, body {
@@ -43,12 +74,91 @@
 
   h1, h2, h3, h4, .font-display {
     font-family: var(--font-display);
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent-primary) 24%, transparent);
+    color: var(--text-primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
+  }
+
+  input, textarea {
+    caret-color: var(--accent-primary);
+  }
+
+  a {
+    text-underline-offset: 3px;
   }
 
   .font-mono-tabular {
-    font-family: var(--font-mono);
+    font-family: var(--font-sans);
     font-variant-numeric: tabular-nums;
   }
+}
+
+/* A soft, rounded surface with depth. */
+@utility card {
+  background-color: var(--bg-surface);
+  border-radius: 24px;
+  box-shadow: var(--shadow-card);
+}
+
+@theme inline {
+  --color-canvas: var(--bg-canvas);
+  --color-surface: var(--bg-surface);
+  --color-subtle: var(--bg-subtle);
+  --color-hairline: var(--border-hairline);
+  --color-ink: var(--text-primary);
+  --color-ink-2: var(--text-secondary);
+  --color-muted: var(--text-muted);
+  --color-accent: var(--accent-primary);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-scale-cool: var(--scale-cool);
+  --color-scale-mild: var(--scale-mild);
+  --color-scale-warm: var(--scale-warm);
+  --color-tasks: var(--area-tasks);
+  --color-tasks-soft: var(--area-tasks-soft);
+  --color-health: var(--area-health);
+  --color-health-soft: var(--area-health-soft);
+  --color-goals: var(--area-goals);
+  --color-goals-soft: var(--area-goals-soft);
+  --color-mood: var(--area-mood);
+  --color-mood-soft: var(--area-mood-soft);
+  --color-learn: var(--area-learn);
+  --color-learn-soft: var(--area-learn-soft);
+  --color-tasks-ink: var(--area-tasks-ink);
+  --color-health-ink: var(--area-health-ink);
+  --color-goals-ink: var(--area-goals-ink);
+  --color-mood-ink: var(--area-mood-ink);
+  --color-learn-ink: var(--area-learn-ink);
+  --shadow-card: var(--shadow-card);
+  --shadow-lift: var(--shadow-lift);
+}
+
+@theme {
+  --color-zinc-50: #FAF8FC;
+  --color-zinc-100: #F3F0F7;
+  --color-zinc-200: #E6E1EE;
+  --color-zinc-300: #CFC8DB;
+  --color-zinc-400: #A39BB5;
+  --color-zinc-500: #736A86;
+  --color-zinc-600: #5F5773;
+  --color-zinc-700: #4A435C;
+  --color-zinc-800: #2F2A42;
+  --color-zinc-900: #2B2340;
+  --color-zinc-950: #16132A;
+  /* Legacy warning / success hues join the life-area colours. */
+  --color-orange-50: #FFF4EF; --color-orange-100: #FFE7E0; --color-orange-200: #FFCDBF; --color-orange-300: #FFA993; --color-orange-400: #FF8A70; --color-orange-500: #F26B4F; --color-orange-600: #C9452B; --color-orange-700: #A33722; --color-orange-800: #7E2B1B; --color-orange-900: #5C2014; --color-orange-950: #33110A;
+  --color-amber-50: #FFF9EC; --color-amber-100: #FFF1D3; --color-amber-200: #FFE2A6; --color-amber-300: #FFD073; --color-amber-400: #FFC95C; --color-amber-500: #F5B53D; --color-amber-600: #A8700A; --color-amber-700: #875A08; --color-amber-800: #664407; --color-amber-900: #4A3105; --color-amber-950: #2B1C02;
+  --color-emerald-50: #EFFAF5; --color-emerald-100: #DDF5EA; --color-emerald-200: #B8EAD3; --color-emerald-300: #86DAB5; --color-emerald-400: #4FD39E; --color-emerald-500: #2FB380; --color-emerald-600: #1F8A5E; --color-emerald-700: #196F4C; --color-emerald-800: #14573C; --color-emerald-900: #0F412D; --color-emerald-950: #08261A;
 }
 
 .tabular-nums {
@@ -79,12 +189,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(113, 113, 122, 0.25);
+  background: color-mix(in srgb, var(--text-muted) 30%, transparent);
   border-radius: 9999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(113, 113, 122, 0.45);
+  background: color-mix(in srgb, var(--text-muted) 55%, transparent);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -108,7 +218,7 @@
   box-sizing: border-box;
   color: #1F1F1F;
   cursor: pointer;
-  font-family: 'DM Sans', Roboto, arial, sans-serif;
+  font-family: var(--font-sans);
   font-size: 14px;
   height: 44px;
   letter-spacing: 0.25px;
@@ -190,4 +300,78 @@
 .dark .gsi-material-button:not(:disabled):hover .gsi-material-button-state {
   background-color: #ffffff;
   opacity: 0.08;
+}
+
+/* Motion tokens (strong ease-out for UI) */
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Sky: the sun rises into place on the first Home visit of a session. */
+@keyframes ms-sun-rise {
+  from { transform: translateY(26px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+.ms-sun-rise {
+  animation: ms-sun-rise 900ms var(--ease-out) both;
+}
+
+/* Task tick: box fills, check pops from 0.6 scale. */
+.ms-check {
+  transition: background-color 160ms var(--ease-out), border-color 160ms var(--ease-out), transform 160ms var(--ease-out);
+}
+.ms-check[data-done='true'] {
+  transform: scale(1.06);
+}
+.ms-check-mark {
+  transition: transform 160ms var(--ease-out), opacity 160ms var(--ease-out);
+  transform: scale(0.6);
+  opacity: 0;
+}
+.ms-check[data-done='true'] .ms-check-mark {
+  transform: scale(1);
+  opacity: 1;
+}
+.ms-row-done {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+  opacity: 0.45;
+  transform: translateX(4px);
+}
+
+/* All done: a rare moment, so it gets a small celebration. */
+@keyframes ms-pop-in {
+  from { transform: scale(0.95); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes ms-burst {
+  from { transform: translate(0, 0) scale(0.6); opacity: 1; }
+  to { transform: translate(var(--bx), var(--by)) scale(1); opacity: 0; }
+}
+.ms-celebrate {
+  animation: ms-pop-in 400ms var(--ease-out) both;
+}
+.ms-burst-dot {
+  animation: ms-burst 700ms var(--ease-out) 120ms both;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ms-lift {
+    transition: transform 200ms var(--ease-out), box-shadow 200ms var(--ease-out);
+  }
+  .ms-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ms-sun-rise { animation: ms-fade 300ms ease both; }
+  .ms-celebrate { animation: ms-fade 300ms ease both; }
+  .ms-burst-dot { display: none; }
+  .ms-row-done { transform: none; }
+  .ms-check[data-done='true'] { transform: none; }
+}
+@keyframes ms-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }

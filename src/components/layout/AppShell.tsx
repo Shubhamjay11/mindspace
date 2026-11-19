@@ -2,25 +2,26 @@ import React, { useMemo, useState } from 'react';
 import {
   Bell,
   BookOpen,
-  Brain,
   CalendarClock,
+  CalendarDays,
+  CalendarRange,
   CheckSquare,
   Compass,
   FileText,
   FolderKanban,
+  Gauge,
+  Goal,
   Home,
-  Map,
-  Menu,
+  LayoutGrid,
+  MessageCircle,
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
-  Plus,
+  PenLine,
   Search,
   Settings as SettingsIcon,
-  Sparkles,
   Sun,
-  CalendarDays,
-  CalendarRange,
+  Sunrise,
   WifiOff,
   AlertCircle,
   Clock,
@@ -31,22 +32,26 @@ import { ScreenId } from '../../types/mindspace';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { BottomSheet } from '../ui/BottomSheet';
 import { PWAInstallButton } from '../ui/PWAInstallButton';
+import { Logo, LogoMark } from '../ui/Logo';
 import { getLocalDateKey, isOverdueDateKey, formatReadableDate } from '../../utils/date';
 
 const SCREEN_TITLES: Record<ScreenId, string> = {
-  home: 'MindSpace',
-  'brain-dump': 'Brain Dump',
-  'ai-organise': 'AI Organise',
+  home: 'Home',
+  'my-day': 'My Day',
+  goals: 'Goals',
+  insights: 'Insights',
+  'brain-dump': 'Capture',
+  'ai-organise': 'Review',
   tasks: 'Tasks',
-  journal: 'Daily Journal',
+  journal: 'Journal',
   'notes-ideas': 'Notes & Ideas',
   projects: 'Projects',
-  'ai-companion': 'AI Companion',
+  'ai-companion': 'Companion',
   planner: 'Daily Planner',
   'daily-review': 'Daily Review',
   'weekly-review': 'Weekly Review',
-  'journey-map': 'App Mind Map',
-  search: 'Global Search',
+  'journey-map': 'App Map',
+  search: 'Search',
   settings: 'Settings',
 };
 
@@ -56,24 +61,57 @@ interface NavItem {
   icon: React.FC<{ className?: string }>;
 }
 
-const DESKTOP_PRIMARY_NAV: NavItem[] = [
+// The few places people go every day.
+const PRIMARY_NAV: NavItem[] = [
   { id: 'home', label: 'Home', icon: Home },
-  { id: 'brain-dump', label: 'Brain Dump', icon: Brain },
+  { id: 'my-day', label: 'My Day', icon: Sunrise },
+  { id: 'goals', label: 'Goals', icon: Goal },
   { id: 'tasks', label: 'Tasks', icon: CheckSquare },
-  { id: 'journal', label: 'Journal', icon: BookOpen },
-  { id: 'notes-ideas', label: 'Notes & Ideas', icon: FileText },
-  { id: 'projects', label: 'Projects', icon: FolderKanban },
-  { id: 'ai-companion', label: 'AI Companion', icon: Sparkles },
+  { id: 'insights', label: 'Insights', icon: Gauge },
+  { id: 'ai-companion', label: 'Companion', icon: MessageCircle },
 ];
 
-const DESKTOP_SECONDARY_NAV: NavItem[] = [
-  { id: 'journey-map', label: 'App Mind Map', icon: Map },
-  { id: 'planner', label: 'Daily Planner', icon: CalendarClock },
-  { id: 'daily-review', label: 'Daily Review', icon: CalendarDays },
-  { id: 'weekly-review', label: 'Weekly Review', icon: CalendarRange },
-  { id: 'search', label: 'Global Search', icon: Search },
-  { id: 'settings', label: 'Settings', icon: SettingsIcon },
+// Everything else, one tap away.
+const MORE_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
+  {
+    heading: 'Your records',
+    items: [
+      { id: 'projects', label: 'Projects', icon: FolderKanban },
+      { id: 'notes-ideas', label: 'Notes & Ideas', icon: FileText },
+      { id: 'journal', label: 'Journal', icon: BookOpen },
+    ],
+  },
+  {
+    heading: 'Plan and review',
+    items: [
+      { id: 'planner', label: 'Daily Planner', icon: CalendarClock },
+      { id: 'daily-review', label: 'Daily Review', icon: CalendarDays },
+      { id: 'weekly-review', label: 'Weekly Review', icon: CalendarRange },
+    ],
+  },
+  {
+    heading: 'App',
+    items: [
+      { id: 'search', label: 'Search', icon: Search },
+      { id: 'settings', label: 'Settings', icon: SettingsIcon },
+    ],
+  },
 ];
+
+const MOBILE_TABS: NavItem[] = PRIMARY_NAV.slice(0, 4);
+
+const MORE_IDS = new Set<ScreenId>([
+  ...MORE_GROUPS.flatMap((g) => g.items.map((i) => i.id)),
+  'insights',
+  'ai-companion',
+  'journey-map',
+]);
+
+function navClass(active: boolean, collapsed: boolean) {
+  return `w-full min-h-[42px] flex items-center gap-3 rounded-2xl px-3 text-[15px] transition-colors whitespace-nowrap ${
+    active ? 'bg-accent-soft text-accent-ink font-extrabold' : 'font-semibold text-ink-2 hover:bg-subtle hover:text-ink'
+  } ${collapsed ? 'justify-center px-0' : ''}`;
+}
 
 export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
@@ -115,76 +153,60 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     [db.tasks, todayKey]
   );
 
-  const isSecondaryActive =
-    screen === 'journal' ||
-    screen === 'journey-map' ||
-    screen === 'notes-ideas' ||
-    screen === 'planner' ||
-    screen === 'daily-review' ||
-    screen === 'weekly-review' ||
-    screen === 'settings' ||
-    screen === 'search';
+
+  const isCapture = screen === 'brain-dump' || screen === 'ai-organise';
 
   return (
-    <div className="min-h-dvh flex flex-col md:flex-row bg-[#FAF9F6] dark:bg-[#121316] text-zinc-900 dark:text-zinc-100">
-      {/* Desktop Collapsible Sidebar */}
+    <div className="min-h-dvh flex flex-col md:flex-row bg-canvas text-ink">
+      {/* Desktop sidebar */}
       <aside
-        className={`hidden md:flex flex-col shrink-0 border-r border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#16181D] sticky top-0 h-dvh transition-[width] duration-200 ${
-          sidebarCollapsed ? 'w-[72px]' : 'w-[248px]'
+        className={`hidden md:flex flex-col shrink-0 border-r border-hairline bg-surface sticky top-0 h-dvh transition-[width] duration-200 ${
+          sidebarCollapsed ? 'w-[72px]' : 'w-[240px]'
         }`}
       >
-        <div className="h-14 px-4 flex items-center justify-between border-b border-[#E6E3DC] dark:border-[#2A2D36]">
+        <div className={`h-14 px-4 flex items-center border-b border-hairline ${sidebarCollapsed ? 'justify-center' : 'justify-between'}`}>
           {!sidebarCollapsed && (
-            <button
-              type="button"
-              onClick={() => navigateTo('home')}
-              className="text-left focus:outline-none whitespace-nowrap shrink-0"
-            >
-              <span className="font-display text-lg font-bold tracking-tight text-zinc-900 dark:text-zinc-100">
-                MindSpace
-              </span>
+            <button type="button" onClick={() => navigateTo('home')} aria-label="MindSpace home" className="shrink-0 rounded-lg">
+              <Logo size={26} />
             </button>
           )}
           <button
             type="button"
             onClick={() => setSidebarCollapsed((c) => !c)}
             aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+            className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-muted hover:text-ink hover:bg-subtle transition-colors"
           >
             {sidebarCollapsed ? <PanelLeftOpen className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
           </button>
         </div>
 
-        <div className="p-3 flex-1 overflow-y-auto space-y-5">
-          {/* Brain Dump Canvas CTA */}
+        <div className="p-3 flex-1 overflow-y-auto">
+          {screen !== 'home' && (
           <button
             type="button"
             onClick={() => navigateTo('brain-dump')}
-            className={`w-full min-h-[44px] flex items-center justify-center gap-2 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white font-medium text-sm transition-colors ${
+            title="Capture a thought"
+            className={`mb-4 w-full min-h-[46px] flex items-center justify-center gap-2 rounded-2xl bg-accent hover:bg-accent-hover text-white font-extrabold text-[15px] shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none transition-[background-color,transform,box-shadow] duration-150 ${
               sidebarCollapsed ? 'px-0' : 'px-3.5'
             }`}
-            title="Empty your mind in Brain Dump"
           >
-            <Plus className="w-4 h-4 shrink-0" />
-            {!sidebarCollapsed && <span className="whitespace-nowrap">New Brain Dump</span>}
+            <PenLine className="w-4 h-4 shrink-0" />
+            {!sidebarCollapsed && <span>Capture</span>}
           </button>
+          )}
 
-          {/* Primary Nav */}
-          <nav aria-label="Primary navigation" className="space-y-1">
-            {DESKTOP_PRIMARY_NAV.map((item) => {
+          <nav aria-label="Main" className="space-y-1">
+            {PRIMARY_NAV.map((item) => {
               const Icon = item.icon;
-              const active = screen === item.id || (item.id === 'brain-dump' && screen === 'ai-organise');
+              const active = screen === item.id;
               return (
                 <button
                   key={item.id}
                   type="button"
                   onClick={() => navigateTo(item.id)}
                   title={item.label}
-                  className={`w-full min-h-[42px] flex items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors whitespace-nowrap ${
-                    active
-                      ? 'bg-[#F2EEFF] text-[#5B3CE0] dark:bg-[#7C5CFC]/20 dark:text-[#C4B5FD]'
-                      : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100'
-                  } ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
+                  aria-current={active ? 'page' : undefined}
+                  className={navClass(active, sidebarCollapsed)}
                 >
                   <Icon className="w-[18px] h-[18px] shrink-0" />
                   {!sidebarCollapsed && <span>{item.label}</span>}
@@ -193,64 +215,47 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             })}
           </nav>
 
-          <div className="border-t border-[#E6E3DC] dark:border-[#2A2D36] pt-4">
-            {!sidebarCollapsed && (
-              <p className="px-3 mb-2 text-xs font-medium text-zinc-400 dark:text-zinc-500">
-                Workspace
-              </p>
-            )}
-            <nav aria-label="Secondary navigation" className="space-y-1">
-              {DESKTOP_SECONDARY_NAV.map((item) => {
-                const Icon = item.icon;
-                const active = screen === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => navigateTo(item.id)}
-                    title={item.label}
-                    className={`w-full min-h-[40px] flex items-center gap-3 rounded-xl px-3 text-sm font-medium transition-colors whitespace-nowrap ${
-                      active
-                        ? 'bg-[#F2EEFF] text-[#5B3CE0] dark:bg-[#7C5CFC]/20 dark:text-[#C4B5FD]'
-                        : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100'
-                    } ${sidebarCollapsed ? 'justify-center px-0' : ''}`}
-                  >
-                    <Icon className="w-[18px] h-[18px] shrink-0" />
-                    {!sidebarCollapsed && <span>{item.label}</span>}
-                  </button>
-                );
-              })}
-            </nav>
-          </div>
+          {MORE_GROUPS.map((group) => (
+            <div key={group.heading} className="mt-5 pt-4 border-t border-hairline">
+              {!sidebarCollapsed && <h2 className="px-3 mb-1.5 text-[13px] font-extrabold text-muted">{group.heading}</h2>}
+              <nav aria-label={group.heading} className="space-y-0.5">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = screen === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigateTo(item.id)}
+                      title={item.label}
+                      aria-current={active ? 'page' : undefined}
+                      className={navClass(active, sidebarCollapsed)}
+                    >
+                      <Icon className="w-[18px] h-[18px] shrink-0" />
+                      {!sidebarCollapsed && <span>{item.label}</span>}
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
+          ))}
         </div>
 
-        {/* Sidebar Footer */}
-        <div className="p-3 border-t border-[#E6E3DC] dark:border-[#2A2D36] space-y-2">
+        <div className="p-3 border-t border-hairline space-y-2">
           {!sidebarCollapsed && (
             <button
               type="button"
-              onClick={() =>
-                navigateTo('settings', {
-                  focusSection:
-                    db.settings.storageMode === 'cloud'
-                      ? 'cloud-sync'
-                      : db.settings.storageMode === 'sheets'
-                      ? 'apps-script'
-                      : 'cloud-sync',
-                })
-              }
-              className="w-full text-left px-3 py-2 rounded-xl bg-[#FAF9F6] dark:bg-[#1E2026] border border-[#E6E3DC] dark:border-[#2A2D36] hover:border-[#7C5CFC]/50 transition-colors"
+              onClick={() => navigateTo('settings', { focusSection: db.settings.storageMode === 'sheets' ? 'apps-script' : 'cloud-sync' })}
+              className="w-full text-left px-3 py-2 rounded-lg border border-hairline hover:border-accent/50 transition-colors"
             >
-              <p className="text-xs font-medium text-zinc-800 dark:text-zinc-200 truncate">
+              <p className="text-[12px] font-semibold text-ink truncate">
                 {db.settings.storageMode === 'cloud'
-                  ? 'MindSpace Cloud Sync'
-                  : db.settings.storageMode === 'google-oauth'
-                  ? 'Google Sheets (OAuth)'
-                  : db.settings.storageMode === 'sheets'
-                  ? 'Google Sheets Sync'
-                  : 'Connect Cloud / Sheets'}
+                  ? 'Cloud sync'
+                  : db.settings.storageMode === 'google-oauth' || db.settings.storageMode === 'sheets'
+                  ? 'Google Sheets'
+                  : 'Saved on this device'}
               </p>
-              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">
+              <p className="text-[12px] text-muted truncate mt-0.5">
                 {db.settings.storageMode === 'cloud'
                   ? !cloudUser
                     ? 'Sign in to resume sync'
@@ -258,20 +263,20 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     ? 'Verify email to unlock sync'
                     : pendingCloudChanges > 0
                     ? isSyncing
-                      ? 'Syncing changes to cloud...'
-                      : `${pendingCloudChanges} change(s) syncing`
-                    : `Synced (${cloudUser.email})`
+                      ? 'Syncing…'
+                      : `${pendingCloudChanges} change(s) waiting`
+                    : 'Up to date'
                   : db.settings.storageMode === 'google-oauth'
                   ? !hasGoogleToken
                     ? 'Sign in to resume sync'
                     : pendingSheetsChanges > 0
-                    ? `${pendingSheetsChanges} change(s) ready to sync`
-                    : db.settings.googleSpreadsheetName || 'Connected to Drive'
+                    ? `${pendingSheetsChanges} change(s) ready`
+                    : db.settings.googleSpreadsheetName || 'Connected'
                   : db.settings.storageMode === 'sheets'
                   ? syncError
-                    ? 'Sync error — check Settings'
+                    ? 'Sync problem: open Settings'
                     : 'Connected via Apps Script'
-                  : 'Saved on this device'}
+                  : 'Turn on sync in Settings'}
               </p>
             </button>
           )}
@@ -279,9 +284,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             <button
               type="button"
               onClick={toggleTheme}
-              aria-label="Toggle theme"
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-              title={db.settings.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              aria-label={db.settings.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-ink-2 hover:bg-subtle transition-colors"
             >
               {db.settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -290,55 +294,37 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         </div>
       </aside>
 
-      {/* Main Column */}
+      {/* Main column */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top App Bar (Mobile compact 52px + Desktop clean bar) */}
-        <header className="sticky top-0 z-30 h-[52px] md:h-14 px-4 md:px-6 flex items-center justify-between gap-4 bg-[#FAF9F6]/90 dark:bg-[#121316]/90 backdrop-blur-md border-b border-[#E6E3DC] dark:border-[#2A2D36]">
-          <div className="flex items-center gap-2 min-w-0">
-            <button
-              type="button"
-              onClick={() => setMoreOpen(true)}
-              aria-label="Open workspace menu"
-              className="md:hidden min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center rounded-xl text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-            >
-              <Menu className="w-5 h-5" />
-            </button>
-            <h1 className="font-display text-base md:text-lg font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+        <header className="sticky top-0 z-30 h-[52px] md:h-14 px-4 md:px-8 flex items-center justify-between gap-4 bg-canvas border-b border-hairline">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <span className="md:hidden">{screen === 'home' ? <Logo size={26} /> : <LogoMark size={24} />}</span>
+            <h1 className={`font-display text-[18px] font-extrabold text-ink truncate ${screen === 'home' ? 'hidden md:block' : ''}`}>
               {SCREEN_TITLES[screen]}
             </h1>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-0.5 shrink-0">
             <button
               type="button"
               onClick={() => navigateTo('search')}
-              aria-label="Global Search"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              aria-label="Search"
+              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-ink-2 hover:bg-subtle transition-colors"
             >
               <Search className="w-5 h-5" />
             </button>
-
             <button
               type="button"
               onClick={() => setRemindersOpen(true)}
-              aria-label="Reminders and due items"
-              className="relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
+              aria-label={overdueCount > 0 ? `Reminders, ${overdueCount} overdue` : 'Reminders'}
+              className="relative min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-ink-2 hover:bg-subtle transition-colors"
             >
               <Bell className="w-5 h-5" />
               {overdueCount > 0 && (
-                <span className="absolute top-2 right-2 text-[10px] font-mono-tabular font-semibold leading-none px-1 py-0.5 rounded bg-orange-600 text-white">
+                <span className="absolute top-2 right-1.5 min-w-[18px] text-center text-[12px] tabular-nums font-bold leading-[18px] px-1 rounded-full bg-ink text-canvas">
                   {overdueCount}
                 </span>
               )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => navigateTo('settings')}
-              aria-label="Settings"
-              className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors"
-            >
-              <SettingsIcon className="w-5 h-5" />
             </button>
           </div>
         </header>
@@ -352,7 +338,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         )}
 
         {db.settings.storageMode === 'google-oauth' && !hasGoogleToken && !oauthBannerDismissed && (
-          <div className="px-4 py-2 bg-[#F2EEFF] dark:bg-[#7C5CFC]/15 border-b border-[#7C5CFC]/25 flex items-center justify-between gap-2 text-xs text-[#5B3CE0] dark:text-[#C4B5FD]">
+          <div className="px-4 py-2 bg-accent-soft dark:bg-accent/15 border-b border-accent/25 flex items-center justify-between gap-2 text-xs text-accent-ink">
             <span className="truncate">
               {pendingSheetsChanges > 0
                 ? `${pendingSheetsChanges} change${pendingSheetsChanges === 1 ? '' : 's'} saved on this device. Sign in to sync with “${db.settings.googleSpreadsheetName || 'your spreadsheet'}”.`
@@ -370,7 +356,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 type="button"
                 onClick={() => setOauthBannerDismissed(true)}
                 aria-label="Dismiss sync reminder"
-                className="p-1 rounded-md hover:bg-[#7C5CFC]/15"
+                className="p-1 rounded-md hover:bg-accent/15"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -379,7 +365,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         )}
 
         {db.settings.storageMode === 'cloud' && (!cloudUser || !cloudEmailVerified) && !oauthBannerDismissed && (
-          <div className="px-4 py-2 bg-[#F2EEFF] dark:bg-[#7C5CFC]/15 border-b border-[#7C5CFC]/25 flex items-center justify-between gap-2 text-xs text-[#5B3CE0] dark:text-[#C4B5FD]">
+          <div className="px-4 py-2 bg-accent-soft dark:bg-accent/15 border-b border-accent/25 flex items-center justify-between gap-2 text-xs text-accent-ink">
             <span className="truncate">
               {!cloudUser
                 ? 'Saved on this device · Sign in to your MindSpace Cloud Account in Settings to resume multi-device sync.'
@@ -397,7 +383,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 type="button"
                 onClick={() => setOauthBannerDismissed(true)}
                 aria-label="Dismiss sync reminder"
-                className="p-1 rounded-md hover:bg-[#7C5CFC]/15"
+                className="p-1 rounded-md hover:bg-accent/15"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -406,7 +392,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         )}
 
         {db.settings.storageMode === 'cloud' && cloudUser && cloudEmailVerified && pendingCloudChanges > 0 && (
-          <div className="px-4 py-2 bg-[#F2EEFF]/70 dark:bg-[#7C5CFC]/10 border-b border-[#7C5CFC]/20 flex items-center justify-between gap-2 text-xs text-zinc-700 dark:text-zinc-200">
+          <div className="px-4 py-2 bg-accent-soft/70 dark:bg-accent/10 border-b border-accent/20 flex items-center justify-between gap-2 text-xs text-zinc-700 dark:text-zinc-200">
             <span className="truncate">
               {isSyncing
                 ? 'Syncing recent changes to Cloud Firestore...'
@@ -416,7 +402,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               type="button"
               disabled={isSyncing}
               onClick={() => syncNowToCloud(false).catch(() => {})}
-              className="font-semibold text-[#5B3CE0] dark:text-[#C4B5FD] underline whitespace-nowrap shrink-0"
+              className="font-semibold text-accent-ink underline whitespace-nowrap shrink-0"
             >
               {isSyncing ? 'Syncing...' : 'Sync Now'}
             </button>
@@ -424,7 +410,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         )}
 
         {db.settings.storageMode === 'google-oauth' && hasGoogleToken && pendingSheetsChanges > 0 && (
-          <div className="px-4 py-2 bg-[#F2EEFF]/70 dark:bg-[#7C5CFC]/10 border-b border-[#7C5CFC]/20 flex items-center justify-between gap-2 text-xs text-zinc-700 dark:text-zinc-200">
+          <div className="px-4 py-2 bg-accent-soft/70 dark:bg-accent/10 border-b border-accent/20 flex items-center justify-between gap-2 text-xs text-zinc-700 dark:text-zinc-200">
             <span className="truncate">
               {pendingSheetsChanges} local change{pendingSheetsChanges === 1 ? '' : 's'} ready to sync to &ldquo;{db.settings.googleSpreadsheetName || 'Google Sheet'}&rdquo;.
             </span>
@@ -445,7 +431,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                   },
                 })
               }
-              className="font-semibold text-[#5B3CE0] dark:text-[#C4B5FD] underline whitespace-nowrap shrink-0"
+              className="font-semibold text-accent-ink underline whitespace-nowrap shrink-0"
             >
               {isSyncing ? 'Syncing...' : 'Sync Now'}
             </button>
@@ -468,152 +454,103 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           </div>
         )}
 
-        {/* Main Viewport */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 md:px-8 py-5 pb-24 md:pb-10">
+
+        <main className="flex-1 w-full max-w-5xl mx-auto px-4 md:px-8 py-5 md:py-8 pb-28 md:pb-12">
           {children}
         </main>
       </div>
 
-      {/* Mobile Fixed Bottom Navigation (Home, Tasks, Capture +, Projects, AI) */}
-      <nav
-        aria-label="Mobile bottom navigation"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-[#16181D]/95 backdrop-blur-md border-t border-[#E6E3DC] dark:border-[#2A2D36] pb-safe"
-      >
-        <div className="grid grid-cols-5 items-center h-[60px] px-1">
-          <button
-            type="button"
-            onClick={() => navigateTo('home')}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              screen === 'home' ? 'text-[#7C5CFC] dark:text-[#A78BFA]' : 'text-zinc-500 dark:text-zinc-400'
-            }`}
-          >
-            <Home className="w-5 h-5" />
-            <span className="text-[10px] font-medium">Home</span>
-          </button>
+      {/* Capture stays one tap away; Home carries the full capture box instead */}
+      {screen !== 'home' && !isCapture && (
+        <button
+          type="button"
+          onClick={() => navigateTo('brain-dump')}
+          aria-label="Capture a thought"
+          className="md:hidden fixed right-4 bottom-[calc(82px+env(safe-area-inset-bottom,0px))] z-40 h-14 w-14 rounded-full bg-accent text-white flex items-center justify-center shadow-[0_6px_16px_rgba(43,35,64,0.26)] active:scale-95 transition-transform"
+        >
+          <PenLine className="w-6 h-6" />
+        </button>
+      )}
 
-          <button
-            type="button"
-            onClick={() => navigateTo('tasks')}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              screen === 'tasks' ? 'text-[#7C5CFC] dark:text-[#A78BFA]' : 'text-zinc-500 dark:text-zinc-400'
-            }`}
-          >
-            <CheckSquare className="w-5 h-5" />
-            <span className="text-[10px] font-medium">Tasks</span>
-          </button>
-
-          <div className="flex items-center justify-center">
-            <button
-              type="button"
-              onClick={() => navigateTo('brain-dump')}
-              aria-label="Capture thought"
-              className={`min-h-[46px] min-w-[54px] -mt-3 rounded-2xl flex flex-col items-center justify-center shadow-md transition-transform active:scale-95 ${
-                screen === 'brain-dump' || screen === 'ai-organise'
-                  ? 'bg-[#5B3CE0] text-white'
-                  : 'bg-[#7C5CFC] text-white'
-              }`}
-            >
-              <Plus className="w-6 h-6" />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('projects')}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              screen === 'projects' ? 'text-[#7C5CFC] dark:text-[#A78BFA]' : 'text-zinc-500 dark:text-zinc-400'
-            }`}
-          >
-            <FolderKanban className="w-5 h-5" />
-            <span className="text-[10px] font-medium">Projects</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => navigateTo('ai-companion')}
-            className={`min-h-[44px] flex flex-col items-center justify-center gap-0.5 rounded-xl transition-colors ${
-              screen === 'ai-companion' ? 'text-[#7C5CFC] dark:text-[#A78BFA]' : 'text-zinc-500 dark:text-zinc-400'
-            }`}
-          >
-            <Sparkles className="w-5 h-5" />
-            <span className="text-[10px] font-medium">AI</span>
-          </button>
-        </div>
-      </nav>
-
-      {/* Mobile Secondary Navigation Sheet */}
-      <BottomSheet
-        open={moreOpen}
-        onClose={() => setMoreOpen(false)}
-        title="MindSpace Navigation"
-        subtitle={
-          db.settings.storageMode === 'cloud'
-            ? `Cloud Sync · ${cloudUser?.email || 'MindSpace Cloud'}`
-            : db.settings.storageMode === 'google-oauth'
-            ? `Google Sheets · ${db.settings.googleSpreadsheetName || 'OAuth'}`
-            : db.settings.storageMode === 'sheets'
-            ? 'Google Sheets · Apps Script'
-            : 'Local Device Storage'
-        }
-      >
-        <div className="space-y-2">
-          {[
-            { id: 'journal' as ScreenId, label: 'Daily Journal', desc: 'Mindfulness prompts, mood check-in & past entries', icon: BookOpen },
-            { id: 'journey-map' as ScreenId, label: 'App Mind Map', desc: 'Visual screen-by-screen user journey & actions', icon: Map },
-            { id: 'notes-ideas' as ScreenId, label: 'Notes & Ideas', desc: 'Rich notes, learnings, and idea pipeline', icon: FileText },
-            { id: 'planner' as ScreenId, label: 'Daily Planner', desc: 'Time-block tasks and generate a daily plan', icon: CalendarClock },
-            { id: 'daily-review' as ScreenId, label: 'Daily Review', desc: 'Wrap up today and carry priorities forward', icon: CalendarDays },
-            { id: 'weekly-review' as ScreenId, label: 'Weekly Review', desc: 'Spot postponed tasks and project momentum', icon: CalendarRange },
-            { id: 'brain-dump' as ScreenId, label: 'Brain Dump', desc: 'Empty messy thoughts and convert to tasks with AI', icon: Brain },
-            { id: 'search' as ScreenId, label: 'Global Search', desc: 'Keyword and AI semantic search across records', icon: Search },
-            { id: 'settings' as ScreenId, label: 'Settings & Sync', desc: 'Theme, Cloud Account, Google Sheets, backup', icon: SettingsIcon },
-          ].map((item) => {
+      <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface rounded-t-[24px] shadow-[0_-8px_24px_-12px_rgba(43,35,64,0.25)] pb-safe">
+        <div className="grid grid-cols-5 h-[66px]">
+          {MOBILE_TABS.map((item) => {
             const Icon = item.icon;
             const active = screen === item.id;
             return (
               <button
                 key={item.id}
                 type="button"
-                onClick={() => {
-                  navigateTo(item.id);
-                  setMoreOpen(false);
-                }}
-                className={`w-full min-h-[52px] flex items-center gap-3.5 px-3.5 py-2.5 rounded-2xl text-left transition-colors ${
-                  active
-                    ? 'bg-[#F2EEFF] text-[#5B3CE0] dark:bg-[#7C5CFC]/20 dark:text-[#C4B5FD]'
-                    : 'hover:bg-zinc-100 dark:hover:bg-zinc-800/70'
-                }`}
+                onClick={() => navigateTo(item.id)}
+                aria-current={active ? 'page' : undefined}
+                className={`relative flex flex-col items-center justify-center gap-1 transition-colors ${active ? 'text-accent-ink' : 'text-muted'}`}
               >
-                <div className="w-9 h-9 rounded-xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center shrink-0">
-                  <Icon className="w-4 h-4" />
-                </div>
-                <div className="min-w-0">
-                  <div className="text-sm font-medium">{item.label}</div>
-                  <div className="text-xs text-zinc-500 dark:text-zinc-400 truncate">{item.desc}</div>
-                </div>
+                <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${active ? 'bg-accent-soft' : ''}`}>
+                  <Icon className="w-[22px] h-[22px]" />
+                </span>
+                <span className={`text-[12px] ${active ? 'font-extrabold' : 'font-semibold'}`}>{item.label}</span>
               </button>
             );
           })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            aria-label="More destinations"
+            className={`relative flex flex-col items-center justify-center gap-1 transition-colors ${MORE_IDS.has(screen) ? 'text-accent-ink' : 'text-muted'}`}
+          >
+            <span className={`flex h-8 w-14 items-center justify-center rounded-full transition-colors ${MORE_IDS.has(screen) ? 'bg-accent-soft' : ''}`}>
+              <LayoutGrid className="w-[22px] h-[22px]" />
+            </span>
+            <span className={`text-[12px] ${MORE_IDS.has(screen) ? 'font-extrabold' : 'font-semibold'}`}>More</span>
+          </button>
+        </div>
+      </nav>
 
-          <div className="pt-3 border-t border-[#E6E3DC] dark:border-[#2A2D36] flex items-center justify-between gap-3">
+      <BottomSheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
+        <div>
+          {[{ heading: 'Daily', items: PRIMARY_NAV.slice(4) }, ...MORE_GROUPS].map((group) => (
+            <section key={group.heading} className="py-2 first:pt-0">
+              <h3 className="px-1 pb-1.5 text-[12px] font-semibold text-muted">{group.heading}</h3>
+              <div className="grid grid-cols-3 gap-2">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const active = screen === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        navigateTo(item.id);
+                        setMoreOpen(false);
+                      }}
+                      aria-current={active ? 'page' : undefined}
+                      className={`min-h-[80px] flex flex-col items-center justify-center gap-1.5 rounded-[20px] px-2 text-center transition-colors ${
+                        active ? 'bg-accent-soft text-accent-ink' : 'bg-subtle text-ink hover:brightness-95'
+                      }`}
+                    >
+                      <Icon className="w-5 h-5" />
+                      <span className="text-[13px] font-bold leading-tight">{item.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+
+          <div className="mt-3 pt-3 border-t border-hairline flex items-center gap-3">
             <button
               type="button"
               onClick={toggleTheme}
-              className="min-h-[44px] flex-1 flex items-center justify-center gap-2 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-sm font-medium"
+              className="min-h-[44px] flex-1 flex items-center justify-center gap-2 rounded-xl border border-hairline text-[14px] font-medium"
             >
               {db.settings.theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-              {db.settings.theme === 'dark' ? 'Light Mode' : 'Dark Mode'}
+              {db.settings.theme === 'dark' ? 'Light mode' : 'Dark mode'}
             </button>
             <PWAInstallButton />
           </div>
-
-          {isSecondaryActive && (
-            <p className="text-[11px] text-center text-zinc-400 pt-1">
-              Viewing {SCREEN_TITLES[screen]}
-            </p>
-          )}
         </div>
       </BottomSheet>
+
 
       {/* Reminders & Due Items Sheet */}
       <BottomSheet
@@ -631,7 +568,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             </p>
           </div>
         ) : (
-          <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
+          <div className="divide-y divide-hairline dark:divide-hairline">
             {reminderItems.map((task) => {
               const overdue = isOverdueDateKey(task.dueDate, todayKey);
               return (
@@ -667,7 +604,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                       )}
                     </p>
                   </div>
-                  <span className="text-xs font-medium text-[#7C5CFC] shrink-0">Open</span>
+                  <span className="text-xs font-medium text-accent shrink-0">Open</span>
                 </button>
               );
             })}

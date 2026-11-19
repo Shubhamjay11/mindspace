@@ -4,6 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI, Type } from '@google/genai';
+import { createRemoteJWKSet, jwtVerify } from 'jose';
+import firebaseConfig from './firebase-applet-config.json' with { type: 'json' };
 
 dotenv.config();
 
@@ -16,6 +18,56 @@ const MODEL_ID = 'gemini-4-hydrogen';
 const FALLBACK_MODEL_ID = 'gemini-3.1-flash-lite';
 
 app.use(express.json({ limit: '2mb' }));
+
+app.get('/api/health', (_req, res) => {
+  const key = process.env.GEMINI_API_KEY;
+  res.json({
+    ok: true,
+    geminiConfigured: Boolean(key && key !== 'MY_GEMINI_API_KEY'),
+    model: MODEL_ID,
+  });
+});
+
+// Every other /api route needs a verified Firebase sign-in, so a public URL
+// can't be used to spend the Gemini quota. Firebase's documented third-party
+// JWT verification: Google-signed RS256, issuer/audience = our project.
+const FIREBASE_PROJECT_ID = firebaseConfig.projectId;
+const firebaseJwks = createRemoteJWKSet(
+  new URL('https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com')
+);
+// Comma-separated emails allowed to use the API. Unset = any verified account.
+const ALLOWED_EMAILS = (process.env.ALLOWED_EMAILS || '')
+  .split(',')
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+
+app.use('/api', async (req, res, next) => {
+  const token = req.headers.authorization?.match(/^Bearer (.+)$/)?.[1];
+  if (!token) {
+    res.status(401).json({ error: 'Sign in to use AI features.' });
+    return;
+  }
+  try {
+    const { payload } = await jwtVerify(token, firebaseJwks, {
+      issuer: `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`,
+      audience: FIREBASE_PROJECT_ID,
+      algorithms: ['RS256'],
+    });
+    const email = String(payload.email || '').toLowerCase();
+    if (!payload.sub || payload.email_verified !== true) {
+      res.status(403).json({ error: 'Verify your email address to use AI features.' });
+      return;
+    }
+    if (ALLOWED_EMAILS.length > 0 && !ALLOWED_EMAILS.includes(email)) {
+      res.status(403).json({ error: 'This account is not allowed to use AI features.' });
+      return;
+    }
+    // ponytail: no per-user rate limit yet; the allowlist covers personal use. Add one before opening sign-ups.
+    next();
+  } catch {
+    res.status(401).json({ error: 'Your session expired. Sign in again.' });
+  }
+});
 
 function getGeminiClient(): GoogleGenAI {
   const apiKey = process.env.GEMINI_API_KEY;
@@ -98,15 +150,6 @@ function handleGeminiError(res: express.Response, err: unknown) {
     : 500;
   res.status(status).json({ error: message });
 }
-
-app.get('/api/health', (_req, res) => {
-  const key = process.env.GEMINI_API_KEY;
-  res.json({
-    ok: true,
-    geminiConfigured: Boolean(key && key !== 'MY_GEMINI_API_KEY'),
-    model: MODEL_ID,
-  });
-});
 
 // Screen 3: Organise Brain Dump into structured actionable cards
 app.post('/api/ai/organise', async (req, res) => {
@@ -570,7 +613,8 @@ async function startServer() {
         middlewareMode: true,
         allowedHosts: true,
         ws: { server: httpServer },
-        hmr: process.env.DISABLE_HMR === 'true' ? false : { server: httpServer },
+        // The socket is shared via `ws` above; passing it to hmr too attached it twice and crashed on restart.
+        hmr: process.env.DISABLE_HMR !== 'true',
       },
       appType: 'spa',
     });
@@ -588,4 +632,7 @@ async function startServer() {
   });
 }
 
-startServer();
+// On Vercel, api/index.ts imports this app and Vercel serves dist/ itself.
+if (!process.env.VERCEL) startServer();
+
+export default app;

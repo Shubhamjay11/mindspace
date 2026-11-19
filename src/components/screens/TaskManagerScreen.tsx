@@ -174,10 +174,10 @@ export const TaskManagerScreen: React.FC = () => {
               key={tab}
               type="button"
               onClick={() => setViewFilter(tab)}
-              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-xs font-medium transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
+              className={`min-h-[40px] px-3.5 py-1.5 rounded-xl text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 ${
                 viewFilter === tab
-                  ? 'bg-[#7C5CFC] text-white'
-                  : 'bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
+                  ? 'bg-accent text-white'
+                  : 'bg-white dark:bg-surface border border-hairline text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800'
               }`}
             >
               <span>{tab}</span>
@@ -187,7 +187,7 @@ export const TaskManagerScreen: React.FC = () => {
         </div>
 
         {/* Display mode switcher */}
-        <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] shrink-0">
+        <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-surface border border-hairline shrink-0">
           {[
             { id: 'list' as DisplayMode, label: 'List', icon: List },
             { id: 'kanban' as DisplayMode, label: 'Kanban', icon: Columns3 },
@@ -199,9 +199,9 @@ export const TaskManagerScreen: React.FC = () => {
                 key={m.id}
                 type="button"
                 onClick={() => setDisplayMode(m.id)}
-                className={`min-h-[36px] px-2.5 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
+                className={`min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                   displayMode === m.id
-                    ? 'bg-[#F2EEFF] text-[#5B3CE0] dark:bg-[#7C5CFC]/20 dark:text-[#C4B5FD]'
+                    ? 'bg-accent-soft text-accent-ink dark:bg-accent/20'
                     : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
                 }`}
               >
@@ -221,12 +221,12 @@ export const TaskManagerScreen: React.FC = () => {
             value={quickTitle}
             onChange={(e) => setQuickTitle(e.target.value)}
             placeholder={`Add task to ${viewFilter}...`}
-            className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm focus:outline-none focus:border-[#7C5CFC]"
+            className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline text-sm focus:outline-none focus:border-accent"
           />
           <button
             type="submit"
             disabled={!quickTitle.trim()}
-            className="min-h-[44px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] disabled:opacity-40 text-white text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-4 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-40 text-white text-[13px] font-bold inline-flex items-center gap-1 whitespace-nowrap shrink-0 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
           >
             <Plus className="w-4 h-4" /> Add
           </button>
@@ -236,7 +236,7 @@ export const TaskManagerScreen: React.FC = () => {
               setEditingTask(null);
               setEditorOpen(true);
             }}
-            className="min-h-[44px] px-3.5 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] text-xs font-medium text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-3.5 rounded-2xl border border-hairline bg-white dark:bg-surface text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 whitespace-nowrap shrink-0"
           >
             Detailed
           </button>
@@ -250,7 +250,7 @@ export const TaskManagerScreen: React.FC = () => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Filter tasks..."
-              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs focus:outline-none focus:border-[#7C5CFC]"
+              className="w-full min-h-[44px] pl-9 pr-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] focus:outline-none focus:border-accent"
             />
           </div>
 
@@ -258,7 +258,7 @@ export const TaskManagerScreen: React.FC = () => {
             value={priorityFilter}
             onChange={(e) => setPriorityFilter(e.target.value as 'All' | TaskPriority)}
             aria-label="Filter by priority"
-            className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+            className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px]"
           >
             <option value="All">All priorities</option>
             <option value="High">High</option>
@@ -270,7 +270,7 @@ export const TaskManagerScreen: React.FC = () => {
             value={projectFilter}
             onChange={(e) => setProjectFilter(e.target.value)}
             aria-label="Filter by project"
-            className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs max-w-[150px]"
+            className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] max-w-[150px]"
           >
             <option value="All">All projects</option>
             <option value="none">No project</option>
@@ -288,7 +288,7 @@ export const TaskManagerScreen: React.FC = () => {
             onClick={() =>
               setSortMode((s) => (s === 'priority' ? 'dueDate' : s === 'dueDate' ? 'updated' : 'priority'))
             }
-            className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs inline-flex items-center gap-1.5 whitespace-nowrap"
+            className="min-h-[44px] px-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] inline-flex items-center gap-1.5 whitespace-nowrap"
           >
             <SlidersHorizontal className="w-3.5 h-3.5" />
             {sortMode === 'priority' ? 'Priority' : sortMode === 'dueDate' ? 'Due date' : 'Recent'}
@@ -297,10 +297,10 @@ export const TaskManagerScreen: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowArchived((v) => !v)}
-            className={`min-h-[44px] px-3 rounded-xl border text-xs whitespace-nowrap ${
+            className={`min-h-[44px] px-3 rounded-xl border text-[13px] whitespace-nowrap ${
               showArchived
                 ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 border-transparent'
-                : 'bg-white dark:bg-[#1A1C21] border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-600 dark:text-zinc-300'
+                : 'bg-white dark:bg-surface border-hairline text-zinc-600 dark:text-zinc-300'
             }`}
           >
             {showArchived ? 'Archived' : 'Archive'}
@@ -310,18 +310,18 @@ export const TaskManagerScreen: React.FC = () => {
 
       {/* LIST VIEW */}
       {displayMode === 'list' && (
-        <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] overflow-hidden">
+        <section className="card overflow-hidden">
           {filteredTasks.length === 0 ? (
             <div className="p-10 text-center space-y-2">
-              <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">
+              <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
                 No tasks in {viewFilter}
               </p>
-              <p className="text-xs text-zinc-500">
+              <p className="text-[13px] text-zinc-500">
                 Use the quick input above or organise a Brain Dump to populate tasks.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
+            <div className="divide-y divide-hairline dark:divide-hairline">
               {filteredTasks.map((task) => {
                 const done = task.status === 'Done';
                 const overdue = !done && isOverdueDateKey(task.dueDate, todayKey);
@@ -357,7 +357,7 @@ export const TaskManagerScreen: React.FC = () => {
                       setSwipeDelta(0);
                     }}
                     style={{ transform: offset ? `translateX(${offset}px)` : undefined }}
-                    className="px-4 py-3 flex items-center gap-3 hover:bg-[#FAF9F6] dark:hover:bg-[#1E2026] transition-transform"
+                    className="px-4 py-3 flex items-center gap-3 hover:bg-canvas dark:hover:bg-surface transition-transform"
                   >
                     <button
                       type="button"
@@ -369,7 +369,7 @@ export const TaskManagerScreen: React.FC = () => {
                         className={`w-5 h-5 rounded-md border flex items-center justify-center transition-colors ${
                           done
                             ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : 'border-zinc-300 dark:border-zinc-600 hover:border-[#7C5CFC]'
+                            : 'border-zinc-300 dark:border-zinc-600 hover:border-accent'
                         }`}
                       >
                         {done && <Check className="w-3.5 h-3.5" />}
@@ -385,19 +385,19 @@ export const TaskManagerScreen: React.FC = () => {
                       className="flex-1 min-w-0 text-left py-1"
                     >
                       <p
-                        className={`text-sm font-medium truncate ${
+                        className={`text-sm font-semibold truncate ${
                           done ? 'line-through text-zinc-400' : 'text-zinc-900 dark:text-zinc-100'
                         }`}
                       >
                         {task.title}
                       </p>
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                         <span
                           className={
                             task.priority === 'High'
                               ? 'text-orange-600 dark:text-orange-400 font-medium'
                               : task.priority === 'Medium'
-                              ? 'text-[#7C5CFC] font-medium'
+                              ? 'text-accent font-medium'
                               : ''
                           }
                         >
@@ -470,20 +470,20 @@ export const TaskManagerScreen: React.FC = () => {
             return (
               <div
                 key={col}
-                className="rounded-2xl bg-[#F3F1EC]/70 dark:bg-[#16181D] border border-[#E6E3DC] dark:border-[#2A2D36] p-3 flex flex-col gap-2.5"
+                className="rounded-2xl bg-subtle/70 dark:bg-surface border border-hairline p-3 flex flex-col gap-2.5"
               >
                 <div className="flex items-center justify-between px-1">
-                  <h3 className="text-xs font-semibold text-zinc-700 dark:text-zinc-300">{col}</h3>
-                  <span className="font-mono-tabular text-xs text-zinc-500">{colTasks.length}</span>
+                  <h3 className="text-[13px] font-semibold text-zinc-700 dark:text-zinc-300">{col}</h3>
+                  <span className="font-mono-tabular text-[13px] text-zinc-500">{colTasks.length}</span>
                 </div>
                 <div className="space-y-2">
                   {colTasks.length === 0 ? (
-                    <p className="text-xs text-zinc-400 py-4 text-center">Empty</p>
+                    <p className="text-[13px] text-zinc-400 py-4 text-center">Empty</p>
                   ) : (
                     colTasks.map((task) => (
                       <div
                         key={task.id}
-                        className="rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-3 space-y-2"
+                        className="rounded-xl bg-white dark:bg-surface border border-hairline p-3 space-y-2"
                       >
                         <button
                           type="button"
@@ -493,19 +493,19 @@ export const TaskManagerScreen: React.FC = () => {
                           }}
                           className="w-full text-left"
                         >
-                          <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 line-clamp-2">
+                          <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 line-clamp-2">
                             {task.title}
                           </p>
-                          <p className="text-xs text-zinc-500 mt-1">
+                          <p className="text-[13px] text-zinc-500 mt-1">
                             {task.priority}
                             {task.dueDate ? ` · ${formatReadableDate(task.dueDate)}` : ''}
                           </p>
                         </button>
-                        <div className="flex items-center justify-between gap-1 pt-1 border-t border-[#E6E3DC] dark:border-[#2A2D36]">
+                        <div className="flex items-center justify-between gap-1 pt-1 border-t border-hairline">
                           <select
                             value={task.status}
                             onChange={(e) => updateTask(task.id, { status: e.target.value as TaskStatus })}
-                            className="text-[11px] bg-transparent text-zinc-600 dark:text-zinc-400 focus:outline-none"
+                            className="text-[12px] bg-transparent text-zinc-600 dark:text-zinc-400 focus:outline-none"
                           >
                             <option value="To Do">To Do</option>
                             <option value="In Progress">In Progress</option>
@@ -544,20 +544,20 @@ export const TaskManagerScreen: React.FC = () => {
             return (
               <div
                 key={dayKey}
-                className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4"
+                className="card p-4"
               >
                 <div className="flex items-center justify-between mb-2">
                   <h4 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                     {isToday ? `Today · ${formatReadableDate(dayKey)}` : formatReadableDate(dayKey)}
                   </h4>
-                  <span className="font-mono-tabular text-xs text-zinc-500">
+                  <span className="font-mono-tabular text-[13px] text-zinc-500">
                     {dayTasks.length} task{dayTasks.length === 1 ? '' : 's'}
                   </span>
                 </div>
                 {dayTasks.length === 0 ? (
-                  <p className="text-xs text-zinc-400">Clear schedule</p>
+                  <p className="text-[13px] text-zinc-400">Clear schedule</p>
                 ) : (
-                  <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
+                  <div className="divide-y divide-hairline dark:divide-hairline">
                     {dayTasks.map((task) => (
                       <div key={task.id} className="py-1 flex items-center justify-between gap-2">
                         <button
@@ -566,7 +566,7 @@ export const TaskManagerScreen: React.FC = () => {
                           className="min-w-[44px] min-h-[44px] -ml-2 flex items-center justify-center shrink-0"
                           aria-label={`Complete ${task.title}`}
                         >
-                          <span className="w-5 h-5 rounded border border-zinc-300 dark:border-zinc-600 flex items-center justify-center hover:border-[#7C5CFC]" />
+                          <span className="w-5 h-5 rounded border border-zinc-300 dark:border-zinc-600 flex items-center justify-center hover:border-accent" />
                         </button>
                         <button
                           type="button"
@@ -574,11 +574,11 @@ export const TaskManagerScreen: React.FC = () => {
                             setEditingTask(task);
                             setEditorOpen(true);
                           }}
-                          className="flex-1 text-left text-sm font-medium truncate"
+                          className="flex-1 text-left text-sm font-semibold truncate"
                         >
                           {task.title}
                         </button>
-                        <span className="text-xs text-zinc-500">{task.priority}</span>
+                        <span className="text-[13px] text-zinc-500">{task.priority}</span>
                       </div>
                     ))}
                   </div>

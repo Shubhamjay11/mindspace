@@ -13,11 +13,12 @@ import {
   TaskPriority,
 } from '../types/mindspace';
 import { createId } from '../utils/id';
+import { apiHeaders } from './firebaseClient';
 
 async function postAI<T>(endpoint: string, body: unknown): Promise<T> {
   const res = await fetch(endpoint, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await apiHeaders(),
     body: JSON.stringify(body),
   });
   const data = await res.json();

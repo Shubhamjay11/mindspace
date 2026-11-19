@@ -14,6 +14,8 @@ import { SettingsScreen } from './components/screens/SettingsScreen';
 import { WelcomeAuthScreen } from './components/screens/WelcomeAuthScreen';
 import { JournalScreen } from './components/screens/JournalScreen';
 import { JourneyMapScreen } from './components/screens/JourneyMapScreen';
+import { PlannedScreen } from './components/screens/PlannedScreen';
+import { MyDayScreen } from './components/screens/MyDayScreen';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
 const ScreenRouter: React.FC = () => {
@@ -22,6 +24,11 @@ const ScreenRouter: React.FC = () => {
   switch (screen) {
     case 'home':
       return <HomeDashboard />;
+    case 'my-day':
+      return <MyDayScreen />;
+    case 'goals':
+    case 'insights':
+      return <PlannedScreen key={screen} id={screen} />;
     case 'brain-dump':
       return <BrainDumpScreen />;
     case 'ai-organise':
@@ -58,8 +65,8 @@ const RootGate: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-dvh bg-[#FAF9F6] dark:bg-[#121316] flex items-center justify-center p-6">
-        <span className="font-display text-lg font-semibold text-zinc-500">Loading MindSpace...</span>
+      <div className="min-h-dvh bg-canvas flex items-center justify-center p-6">
+        <span className="font-display text-lg font-semibold text-muted">Loading MindSpace…</span>
       </div>
     );
   }

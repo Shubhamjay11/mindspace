@@ -31,13 +31,13 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 shadow-xl">
+      <div className="w-full max-w-sm card p-5 shadow-xl">
         <div className="flex items-start gap-3">
           <div
             className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
               destructive
                 ? 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400'
-                : 'bg-[#F2EEFF] text-[#7C5CFC] dark:bg-[#7C5CFC]/20 dark:text-[#A78BFA]'
+                : 'bg-accent-soft text-accent dark:bg-accent/20 dark:text-accent-ink'
             }`}
           >
             <AlertTriangle className="w-5 h-5" />
@@ -56,7 +56,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             disabled={loading}
             onClick={onCancel}
-            className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
+            className="min-h-[44px] px-4 py-2 rounded-xl text-sm font-semibold text-zinc-700 dark:text-zinc-300 bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
           >
             Cancel
           </button>
@@ -64,11 +64,11 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
             type="button"
             disabled={loading}
             onClick={onConfirm}
-            className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-medium text-white disabled:opacity-75 transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-2 ${
+            className={`min-h-[44px] px-4 py-2 rounded-2xl text-sm font-bold text-white disabled:opacity-75 transition-colors whitespace-nowrap shrink-0 inline-flex items-center gap-2 ${
               destructive
                 ? 'bg-red-600 hover:bg-red-700'
-                : 'bg-[#7C5CFC] hover:bg-[#6A48F5]'
-            }`}
+                : 'bg-accent hover:bg-accent-hover'
+            } shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none`}
           >
             {loading && <Loader2 className="w-4 h-4 animate-spin" />}
             {loading ? 'Working...' : confirmLabel}

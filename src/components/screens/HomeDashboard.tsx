@@ -1,740 +1,487 @@
 import React, { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  BookOpen,
-  Brain,
-  Check,
-  CheckSquare,
-  ChevronRight,
-  FileSpreadsheet,
-  FolderKanban,
-  Map,
-  Mic,
-  MicOff,
-  SlidersHorizontal,
-  Sparkles,
-  Plus,
-} from 'lucide-react';
+import { AlarmClock, ArrowRight, Check, CheckCircle2, Inbox, ListTodo, Mic, MicOff, SlidersHorizontal } from 'lucide-react';
+import { ProgressRing, SkyHero, isLightSlot, timeSlot } from '../ui/SkyHero';
 import { useApp } from '../../context/AppContext';
 import {
+  addDaysToDateKey,
   formatFullHeaderDate,
   formatReadableDate,
   formatRelativeTime,
-  getGreetingByHour,
   getLocalDateKey,
   isOverdueDateKey,
-  isUpcomingDateKey,
 } from '../../utils/date';
 import { useVoiceCapture } from '../../hooks/useVoiceCapture';
 import { Task, TaskPriority } from '../../types/mindspace';
 import { TaskEditorSheet } from '../tasks/TaskEditorSheet';
 import { BottomSheet } from '../ui/BottomSheet';
 
-export const HomeDashboard: React.FC = () => {
-  const {
-    db,
-    loading,
-    loadError,
-    navigateTo,
-    createTask,
-    createNote,
-    updateNote,
-    saveBrainDump,
-    toggleTaskDone,
-    updateTask,
-    updateSettings,
-    showToast,
-  } = useApp();
+const WINDOW_DAYS = 14;
 
-  const [quickMode, setQuickMode] = useState<'task' | 'dump' | 'journal'>('task');
-  const [quickText, setQuickText] = useState('');
-  const [savingQuick, setSavingQuick] = useState(false);
+// Local YYYY-MM-DD for an ISO timestamp.
+function dateKeyOf(iso: string | null): string | null {
+  return iso ? getLocalDateKey(new Date(iso)) : null;
+}
+
+const HATCH: React.CSSProperties = {
+  backgroundImage:
+    'repeating-linear-gradient(135deg, var(--border-hairline) 0 2px, transparent 2px 6px)',
+};
+
+export const HomeDashboard: React.FC = () => {
+  const { db, loading, loadError, navigateTo, saveBrainDump, toggleTaskDone, updateTask, updateSettings, showToast } = useApp();
+
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
-  const [widgetsSheetOpen, setWidgetsSheetOpen] = useState(false);
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+  const [ticking, setTicking] = useState<Set<string>>(new Set());
 
-  const voice = useVoiceCapture((chunk) => {
-    setQuickText((prev) => (prev ? `${prev} ${chunk}` : chunk));
-  });
+  const voice = useVoiceCapture((chunk) => setText((prev) => (prev ? `${prev} ${chunk}` : chunk)));
 
   const todayKey = getLocalDateKey();
   const widgets = db.settings.dashboardWidgets;
 
-  // Derived real metrics (zero random stats)
-  const activeTasks = useMemo(() => db.tasks.filter((t) => !t.archived), [db.tasks]);
-  const pendingTasks = useMemo(() => activeTasks.filter((t) => t.status !== 'Done'), [activeTasks]);
-  const completedTasks = useMemo(() => activeTasks.filter((t) => t.status === 'Done'), [activeTasks]);
-  const overdueTasks = useMemo(
-    () => pendingTasks.filter((t) => isOverdueDateKey(t.dueDate, todayKey)),
-    [pendingTasks, todayKey]
-  );
-  const upcomingDeadlines = useMemo(
-    () =>
-      pendingTasks
-        .filter((t) => isUpcomingDateKey(t.dueDate, todayKey))
-        .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || ''))
-        .slice(0, 3),
-    [pendingTasks, todayKey]
-  );
+  const tasks = useMemo(() => db.tasks.filter((t) => !t.archived), [db.tasks]);
+  const pending = useMemo(() => tasks.filter((t) => t.status !== 'Done'), [tasks]);
+  const dueToday = useMemo(() => pending.filter((t) => t.dueDate === todayKey || t.isFocusToday), [pending, todayKey]);
+  const overdue = useMemo(() => pending.filter((t) => isOverdueDateKey(t.dueDate, todayKey)), [pending, todayKey]);
+  const doneToday = useMemo(() => tasks.filter((t) => t.status === 'Done' && dateKeyOf(t.completedAt) === todayKey), [tasks, todayKey]);
+  const toReview = useMemo(() => db.brainDumps.filter((b) => !b.archived && !b.organised).length, [db.brainDumps]);
 
-  // Today's Focus: up to 3 pinned focus tasks or highest-priority today/overdue tasks
   const focusTasks = useMemo(() => {
-    const pinned = activeTasks.filter((t) => t.isFocusToday);
-    if (pinned.length >= 3) return pinned.slice(0, 3);
+    const score: Record<TaskPriority, number> = { High: 3, Medium: 2, Low: 1 };
+    const urgency = (t: Task) => (isOverdueDateKey(t.dueDate, todayKey) ? 3 : t.dueDate === todayKey ? 2 : 0);
+    return pending
+      .filter((t) => t.status !== 'Someday')
+      .sort((a, b) => Number(!!b.isFocusToday) - Number(!!a.isFocusToday) || urgency(b) - urgency(a) || score[b.priority] - score[a.priority])
+      .slice(0, 4);
+  }, [pending, todayKey]);
 
-    const priorityScore: Record<TaskPriority, number> = { High: 3, Medium: 2, Low: 1 };
-    const rest = activeTasks
-      .filter((t) => !t.isFocusToday && t.status !== 'Done' && t.status !== 'Someday')
-      .sort((a, b) => {
-        const aDue = a.dueDate === todayKey ? 2 : isOverdueDateKey(a.dueDate, todayKey) ? 3 : 0;
-        const bDue = b.dueDate === todayKey ? 2 : isOverdueDateKey(b.dueDate, todayKey) ? 3 : 0;
-        if (bDue !== aDue) return bDue - aDue;
-        return priorityScore[b.priority] - priorityScore[a.priority];
+  // Project outlook: real completions per day over the last 14 days vs the 14 before.
+  const windowStart = addDaysToDateKey(todayKey, -(WINDOW_DAYS - 1));
+  const outlook = useMemo(() => {
+    const days = Array.from({ length: WINDOW_DAYS }, (_, i) => addDaysToDateKey(windowStart, i));
+    const prevStart = addDaysToDateKey(windowStart, -WINDOW_DAYS);
+    return db.projects
+      .filter((p) => !p.archived && p.status === 'Active')
+      .map((project) => {
+        const done = tasks.filter((t) => t.projectId === project.id && t.status === 'Done' && t.completedAt);
+        const keys = done.map((t) => dateKeyOf(t.completedAt)!);
+        const perDay = days.map((d) => keys.filter((k) => k === d).length);
+        const recent = perDay.reduce((a, b) => a + b, 0);
+        const before = keys.filter((k) => k >= prevStart && k < windowStart).length;
+        const status =
+          recent + before < 2 ? 'Not enough data' : recent > before ? 'Picking up' : recent === before ? 'Steady' : 'Slowing';
+        return { project, perDay, recent, before, status };
       });
+  }, [db.projects, tasks, windowStart]);
 
-    return [...pinned, ...rest].slice(0, 3);
-  }, [activeTasks, todayKey]);
-
-  const activeProjects = useMemo(
-    () => db.projects.filter((p) => !p.archived && p.status === 'Active'),
-    [db.projects]
-  );
-
-  // Real data-driven AI Insights
-  const realInsights = useMemo(() => {
-    const list: Array<{ text: string; actionLabel: string; onAction: () => void }> = [];
-
-    if (overdueTasks.length > 0) {
+  const worthALook = useMemo(() => {
+    const list: Array<{ text: string; action: string; go: () => void }> = [];
+    if (overdue.length > 0) {
       list.push({
-        text: `You have ${overdueTasks.length} overdue task${overdueTasks.length === 1 ? '' : 's'} waiting for triage or rescheduling.`,
-        actionLabel: 'Review overdue',
-        onAction: () => navigateTo('tasks'),
+        text: `${overdue.length} task${overdue.length === 1 ? ' is' : 's are'} past due.`,
+        action: 'Reschedule or finish',
+        go: () => navigateTo('tasks'),
       });
     }
-
-    const staleProject = activeProjects.find((p) => {
-      if (!p.lastReviewedAt) return true;
-      const diffDays = (Date.now() - new Date(p.lastReviewedAt).getTime()) / 86400000;
-      return diffDays >= 7;
-    });
-    if (staleProject) {
+    const stale = db.projects.find(
+      (p) => !p.archived && p.status === 'Active' && (!p.lastReviewedAt || Date.now() - new Date(p.lastReviewedAt).getTime() >= 7 * 86400000)
+    );
+    if (stale) {
       list.push({
-        text: `You haven't reviewed "${staleProject.name}" in over a week.`,
-        actionLabel: 'Open project',
-        onAction: () => navigateTo('projects', { projectId: staleProject.id }),
+        text: `"${stale.name}" hasn't been reviewed for over a week.`,
+        action: 'Open project',
+        go: () => navigateTo('projects', { projectId: stale.id }),
       });
     }
-
-    const lowPriorityToday = pendingTasks.find((t) => t.priority === 'Low' && t.dueDate === todayKey);
-    if (lowPriorityToday) {
+    const postponed = pending.filter((t) => t.postponeCount >= 3);
+    if (postponed.length > 0) {
       list.push({
-        text: `Consider moving low-priority "${lowPriorityToday.title}" to tomorrow to protect focus.`,
-        actionLabel: 'Ask AI Companion',
-        onAction: () => navigateTo('ai-companion', { aiPrompt: 'What should I focus on today?' }),
+        text: `${postponed.length} task${postponed.length === 1 ? ' has' : 's have'} been postponed three or more times.`,
+        action: 'See which',
+        go: () => navigateTo('tasks'),
       });
     }
-
-    const unorganisedCount = db.brainDumps.filter((b) => !b.archived && !b.organised).length;
-    if (unorganisedCount > 0) {
-      list.push({
-        text: `${unorganisedCount} Brain Dump entr${unorganisedCount === 1 ? 'y has' : 'ies have'} not been organised yet.`,
-        actionLabel: 'Organise now',
-        onAction: () => navigateTo('brain-dump'),
-      });
-    }
-
-    if (list.length === 0) {
-      list.push({
-        text: 'Your workspace looks calm and up to date. Start a Daily Review when ready to wrap up.',
-        actionLabel: 'Daily Review',
-        onAction: () => navigateTo('daily-review'),
-      });
-    }
-
     return list.slice(0, 3);
-  }, [activeProjects, db.brainDumps, navigateTo, overdueTasks.length, pendingTasks, todayKey]);
+  }, [db.projects, navigateTo, overdue.length, pending]);
 
-  const handleQuickCapture = async (organiseAfter: boolean) => {
-    const clean = quickText.trim();
-    if (!clean || savingQuick) return;
-    setSavingQuick(true);
+  const latest = db.activityLogs[0];
+
+  const capture = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const clean = text.trim();
+    if (!clean || saving) return;
+    setSaving(true);
     try {
-      if (organiseAfter) {
-        const saved = await saveBrainDump({
-          content: clean,
-          sourceVoice: voice.isListening,
-        });
-        setQuickText('');
-        if (voice.isListening) voice.stop();
-        navigateTo('ai-organise', { aiOrganiseDumpId: saved.id });
-        return;
-      }
-
-      if (quickMode === 'task') {
-        await createTask({
-          title: clean,
-          status: 'To Do',
-          dueDate: todayKey,
-          priority: 'Medium',
-        });
-      } else if (quickMode === 'journal') {
-        const existingJournal = db.notes.find(
-          (n) => !n.archived && n.isJournalEntry && n.journalDate === todayKey
-        );
-        if (existingJournal) {
-          const nextContent = existingJournal.content
-            ? `${existingJournal.content.trim()}\n\n${clean}`
-            : clean;
-          await updateNote(existingJournal.id, { content: nextContent });
-          showToast('Added to Today’s Journal', 'success');
-        } else {
-          await createNote({
-            title: `Daily Reflection · ${formatReadableDate(todayKey)}`,
-            content: clean,
-            tags: ['journal'],
-            isJournalEntry: true,
-            journalDate: todayKey,
-          });
-        }
-      } else {
-        await saveBrainDump({
-          content: clean,
-          sourceVoice: voice.isListening,
-        });
-      }
-
-      setQuickText('');
+      // Always keep the original words first; AI organising works from this saved capture.
+      const saved = await saveBrainDump({ content: clean, sourceVoice: voice.isListening });
       if (voice.isListening) voice.stop();
+      setText('');
+      navigateTo('ai-organise', { aiOrganiseDumpId: saved.id });
+    } catch {
+      showToast('Could not save that. Your text is still here.', 'error');
     } finally {
-      setSavingQuick(false);
+      setSaving(false);
     }
-  };
-
-  const handleQuickSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await handleQuickCapture(false);
-  };
-
-  const cyclePriority = async (task: Task) => {
-    const order: TaskPriority[] = ['High', 'Medium', 'Low'];
-    const next = order[(order.indexOf(task.priority) + 1) % order.length];
-    await updateTask(task.id, { priority: next }, true);
-    showToast(`Priority set to ${next}`, 'info');
   };
 
   if (loading) {
     return (
-      <div className="space-y-5 animate-pulse">
-        <div className="h-16 rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/60" />
-        <div className="h-32 rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/60" />
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          <div className="h-52 rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/60" />
-          <div className="h-52 rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/60" />
-        </div>
+      <div className="space-y-4 animate-pulse" aria-busy="true">
+        <div className="h-14 w-2/3 rounded-lg bg-subtle" />
+        <div className="h-40 rounded-xl bg-subtle" />
+        <div className="h-20 rounded-xl bg-subtle" />
       </div>
     );
   }
 
   if (loadError) {
-    return (
-      <div className="rounded-2xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-6 text-sm text-red-700 dark:text-red-300">
-        {loadError}
-      </div>
-    );
+    return <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 p-5 text-[16px] text-red-700 dark:text-red-300">{loadError}</div>;
   }
 
+  const slot = timeSlot();
+  const light = isLightSlot(slot);
+  const totalToday = dueToday.length + doneToday.length;
+  const isExampleData = db.projects.some((p) => p.id === 'proj_studio_os');
+  const latestTask = latest?.entityType === 'task' ? db.tasks.find((t) => t.id === latest.entityId) : undefined;
+  const canUndoLatest = latest?.action === 'completed' && latestTask?.status === 'Done';
+  const allDone = focusTasks.length === 0 && doneToday.length > 0;
+
+  // Tick: fill the box first, then let the row leave once the user has seen it land.
+  const tick = (id: string) => {
+    setTicking((prev) => new Set(prev).add(id));
+    window.setTimeout(() => {
+      toggleTaskDone(id);
+      setTicking((prev) => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
+    }, 380);
+  };
+
+  const tiles = [
+    { value: dueToday.length, label: 'Left today', icon: ListTodo, tone: 'bg-tasks-soft text-tasks-ink', go: () => navigateTo('tasks') },
+    { value: doneToday.length, label: 'Done', icon: CheckCircle2, tone: 'bg-health-soft text-health-ink', go: () => navigateTo('tasks') },
+    { value: overdue.length, label: 'Overdue', icon: AlarmClock, tone: 'bg-goals-soft text-goals-ink', go: () => navigateTo('tasks') },
+    { value: toReview, label: 'To review', icon: Inbox, tone: 'bg-mood-soft text-mood-ink', go: () => navigateTo('brain-dump') },
+  ];
+
+  const starters = ['I finished ', 'Remind me to ', 'Idea: ', 'Today I felt '];
+  const sectionTitle = 'font-display text-[18px] font-extrabold text-ink';
+
   return (
-    <div className="space-y-6">
-      {/* Greeting Header */}
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {formatFullHeaderDate()}
-          </p>
-          <h2 className="font-display text-2xl md:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-0.5 text-balance">
-            {getGreetingByHour()}, {db.settings.userName || 'there'}.
-          </h2>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {db.settings.storageMode === 'demo' && (
-            <button
-              type="button"
-              onClick={() => navigateTo('settings', { focusSection: 'cloud-sync' })}
-              className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#7C5CFC]/40 bg-[#F2EEFF]/70 dark:bg-[#7C5CFC]/15 text-xs font-medium text-[#5B3CE0] dark:text-[#C4B5FD] hover:bg-[#F2EEFF] dark:hover:bg-[#7C5CFC]/25 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-            >
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              Cloud &amp; Sync
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => navigateTo('journal')}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <BookOpen className="w-3.5 h-3.5 text-[#7C5CFC]" />
-            Daily Journal
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateTo('planner')}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 transition-colors whitespace-nowrap"
-          >
-            Daily Planner
-          </button>
-          <button
-            type="button"
-            onClick={() => navigateTo('journey-map')}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-zinc-50 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
-          >
-            <Map className="w-3.5 h-3.5" />
-            App Map
-          </button>
-          <button
-            type="button"
-            onClick={() => setWidgetsSheetOpen(true)}
-            aria-label="Customize dashboard widgets"
-            className="min-h-[40px] min-w-[40px] px-3 py-2 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-white dark:bg-[#1A1C21] text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 whitespace-nowrap"
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Customize</span>
-          </button>
-        </div>
-      </section>
-
-      {/* A. Quick Capture (Instant Task, Brain Dump, or Journal) */}
-      {widgets.showQuickCapture && (
-        <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5">
-          <form onSubmit={handleQuickSave} className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="dashboard-quick-capture" className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  Quick Capture
-                </label>
-                <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36]">
-                  {[
-                    { id: 'task' as const, label: 'Quick Task', icon: CheckSquare },
-                    { id: 'dump' as const, label: 'Brain Dump', icon: Brain },
-                    { id: 'journal' as const, label: 'Journal', icon: BookOpen },
-                  ].map((m) => {
-                    const Icon = m.icon;
-                    const active = quickMode === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setQuickMode(m.id)}
-                        className={`min-h-[30px] px-2.5 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors whitespace-nowrap ${
-                          active
-                            ? 'bg-[#7C5CFC] text-white'
-                            : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-                        }`}
-                      >
-                        <Icon className="w-3 h-3" />
-                        {m.label}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
+    <div className="space-y-6 md:space-y-8">
+      {/* Sky: the day at a glance */}
+      <SkyHero slot={slot}>
+        <div className="flex items-start justify-between gap-4 p-5 pb-24 sm:p-7 sm:pb-24">
+          <div className="min-w-0">
+            <p className="text-[14px] font-bold opacity-80">{formatFullHeaderDate()}</p>
+            <h2 className="mt-1 font-display text-[28px] sm:text-[34px] leading-[1.1] font-extrabold">
+              {({ morning: 'Good morning', afternoon: 'Good afternoon', evening: 'Good evening', night: 'Hello' } as const)[slot]}, {db.settings.userName || 'there'}
+            </h2>
+            <p className="mt-2 text-[15px] font-semibold opacity-85">
+              {totalToday === 0
+                ? 'Nothing planned yet. Tell me what today looks like.'
+                : doneToday.length === totalToday
+                ? 'Everything for today is done.'
+                : `${totalToday - doneToday.length} thing${totalToday - doneToday.length === 1 ? '' : 's'} left for today.`}
+            </p>
+            {isExampleData && (
               <button
                 type="button"
-                onClick={() =>
-                  navigateTo(
-                    quickMode === 'task' ? 'tasks' : quickMode === 'journal' ? 'journal' : 'brain-dump'
-                  )
-                }
-                className="inline-flex items-center gap-1 text-xs font-medium text-[#7C5CFC] hover:underline whitespace-nowrap"
+                onClick={() => navigateTo('settings')}
+                className={`mt-3 inline-flex min-h-[32px] items-center rounded-full px-3 text-[13px] font-bold ${light ? 'bg-white/60' : 'bg-white/15'}`}
               >
-                {quickMode === 'task'
-                  ? 'Open Tasks'
-                  : quickMode === 'journal'
-                  ? 'Open Daily Journal'
-                  : 'Open Full Brain Dump'}
+                Example data
               </button>
-            </div>
+            )}
+          </div>
+          <div className="flex flex-col items-end gap-2">
+            <button
+              type="button"
+              onClick={() => setCustomizeOpen(true)}
+              aria-label="Choose what Home shows"
+              className={`min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full ${light ? 'bg-white/55 hover:bg-white/80' : 'bg-white/15 hover:bg-white/25'} transition-colors`}
+            >
+              <SlidersHorizontal className="w-[18px] h-[18px]" />
+            </button>
+            {totalToday > 0 && <ProgressRing done={doneToday.length} total={totalToday} light={light} />}
+          </div>
+        </div>
+      </SkyHero>
 
-            <div className="flex flex-col sm:flex-row gap-2.5">
-              <div className="relative flex-1 min-w-0">
-                <input
-                  id="dashboard-quick-capture"
-                  type="text"
-                  value={quickText}
-                  onChange={(e) => setQuickText(e.target.value)}
-                  placeholder={
-                    quickMode === 'task'
-                      ? 'Add a task for today (e.g. Call dentist at 4pm)...'
-                      : quickMode === 'journal'
-                      ? 'Write a quick reflection line for today’s journal...'
-                      : 'Drop a raw thought or messy note to sort later...'
-                  }
-                  className="w-full min-h-[46px] pl-4 pr-12 py-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 focus:outline-none focus:border-[#7C5CFC]"
-                />
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:gap-8">
+        {widgets.showQuickCapture && (
+          <section aria-labelledby="capture-label" className="card p-4 sm:p-5 lg:col-span-7 lg:col-start-1 lg:row-start-1">
+            <form onSubmit={capture}>
+              <label id="capture-label" htmlFor="home-capture" className={sectionTitle}>
+                What's on your mind?
+              </label>
+              <textarea
+                id="home-capture"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) capture();
+                }}
+                rows={3}
+                placeholder="Write, speak or share anything. Several thoughts at once is fine."
+                className="mt-3 block w-full resize-none rounded-2xl bg-subtle px-4 py-3 text-[16px] leading-relaxed text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/40"
+              />
+              {voice.interimText && <p className="mt-2 text-[13px] text-muted italic">Hearing: {voice.interimText}</p>}
+              {!text && (
+                <div className="mt-3 flex flex-wrap gap-2" aria-label="Ways to start">
+                  {starters.map((st) => (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => {
+                        setText(st);
+                        document.getElementById('home-capture')?.focus();
+                      }}
+                      className="min-h-[36px] rounded-full border border-hairline px-3.5 text-[14px] font-semibold text-ink-2 hover:border-accent hover:text-accent-ink transition-colors"
+                    >
+                      {st.trim()}…
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="mt-4 flex items-center justify-between gap-3">
                 <button
                   type="button"
                   onClick={voice.toggle}
-                  aria-label={voice.isListening ? 'Stop voice input' : 'Start voice input'}
-                  className={`absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[38px] min-w-[38px] flex items-center justify-center rounded-lg transition-colors ${
-                    voice.isListening
-                      ? 'bg-orange-600 text-white'
-                      : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100'
+                  aria-label={voice.isListening ? 'Stop voice input' : 'Speak instead'}
+                  aria-pressed={voice.isListening}
+                  className={`min-h-[48px] min-w-[48px] flex items-center justify-center rounded-full transition-colors ${
+                    voice.isListening ? 'bg-goals text-white' : 'bg-mood-soft text-mood-ink hover:brightness-95'
                   }`}
                 >
-                  {voice.isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  {voice.isListening ? <MicOff className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
                 </button>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
                 <button
                   type="submit"
-                  disabled={!quickText.trim() || savingQuick}
-                  className="flex-1 sm:flex-initial min-h-[46px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] disabled:opacity-45 text-white text-sm font-medium transition-colors whitespace-nowrap shrink-0"
+                  disabled={!text.trim() || saving}
+                  className="min-h-[48px] px-6 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-40 text-white text-[16px] font-extrabold shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none transition-[background-color,transform,box-shadow] duration-150"
                 >
-                  {savingQuick
-                    ? 'Saving...'
-                    : quickMode === 'task'
-                    ? 'Add Task'
-                    : quickMode === 'journal'
-                    ? 'Add to Journal'
-                    : 'Save Dump'}
-                </button>
-                <button
-                  type="button"
-                  disabled={!quickText.trim() || savingQuick}
-                  onClick={() => handleQuickCapture(true)}
-                  title="Split messy text into Tasks, Notes & Ideas with AI"
-                  className="flex-1 sm:flex-initial min-h-[46px] px-4 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] bg-[#FAF9F6] dark:bg-[#121316] hover:bg-zinc-100 dark:hover:bg-zinc-800 disabled:opacity-45 text-zinc-800 dark:text-zinc-100 text-sm font-medium inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap shrink-0"
-                >
-                  <Sparkles className="w-4 h-4 text-[#7C5CFC]" />
-                  AI Split
+                  {saving ? 'Saving…' : 'Capture'}
                 </button>
               </div>
-            </div>
-            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              {quickMode === 'task'
-                ? 'Destination: Saves directly into Tasks (due Today). Have multiple mixed thoughts? Click AI Split.'
-                : quickMode === 'journal'
-                ? 'Destination: Appends directly to Today’s Daily Journal entry.'
-                : 'Destination: Saves raw text to Brain Dump. Use AI Split to auto-convert thoughts into Tasks & Notes.'}
-            </p>
-            {voice.interimText && (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 italic">Listening: {voice.interimText}</p>
-            )}
-            {voice.error && <p className="text-xs text-orange-600 dark:text-orange-400">{voice.error}</p>}
-          </form>
-        </section>
-      )}
+            </form>
+            {voice.error && <p className="mt-2 text-[13px] text-ink-2">{voice.error}</p>}
+            <p className="mt-3 text-[13px] text-muted">Your words are saved first, then AI suggests where each one goes.</p>
+          </section>
+        )}
 
-      {/* B & C: Today's Focus + Task Overview */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {widgets.showTodaysFocus && (
-          <section className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5 flex flex-col">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <div>
-                <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Today’s Focus
+        <div className="contents lg:block lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-4 lg:space-y-6">
+          {widgets.showTaskOverview && (
+            <section aria-label={`Today, ${formatReadableDate(todayKey)}`} className="grid grid-cols-2 gap-3">
+              {tiles.map((t) => {
+                const Icon = t.icon;
+                return (
+                  <button key={t.label} type="button" onClick={t.go} className={`ms-lift rounded-[20px] p-4 text-left ${t.tone}`}>
+                    <Icon className="w-5 h-5" />
+                    <span className="mt-3 block font-display text-[30px] leading-none font-extrabold tabular-nums">{t.value}</span>
+                    <span className="mt-1 block text-[14px] font-bold opacity-90">{t.label}</span>
+                  </button>
+                );
+              })}
+            </section>
+          )}
+
+          {widgets.showActiveProjects && (
+            <section aria-labelledby="outlook-heading" className="card p-5">
+              <div className="flex items-baseline justify-between gap-3">
+                <h3 id="outlook-heading" className={sectionTitle}>
+                  Project outlook
                 </h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                  Three priority tasks that deserve your attention
-                </p>
+                <span className="text-[13px] font-semibold tabular-nums text-muted">
+                  {formatReadableDate(windowStart, false)} – {formatReadableDate(todayKey, false)}
+                </span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingTask(null);
-                  setEditorOpen(true);
-                }}
-                className="min-h-[38px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-medium inline-flex items-center gap-1 whitespace-nowrap"
-              >
-                <Plus className="w-3.5 h-3.5" /> Add Task
+              {outlook.length === 0 ? (
+                <p className="mt-3 text-[15px] text-ink-2">
+                  No active projects.{' '}
+                  <button type="button" onClick={() => navigateTo('projects')} className="font-bold text-accent-ink hover:underline">
+                    Start one
+                  </button>
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-4">
+                  {outlook.map(({ project, perDay, recent, before, status }) => (
+                    <li key={project.id}>
+                      <button type="button" onClick={() => navigateTo('projects', { projectId: project.id })} className="w-full text-left group">
+                        <span className="flex items-center justify-between gap-3">
+                          <span className="text-[16px] font-bold text-ink truncate group-hover:text-accent-ink">{project.name}</span>
+                          <span
+                            className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-extrabold ${
+                              status === 'Picking up'
+                                ? 'bg-health-soft text-health-ink'
+                                : status === 'Slowing'
+                                ? 'bg-learn-soft text-learn-ink'
+                                : status === 'Steady'
+                                ? 'bg-tasks-soft text-tasks-ink'
+                                : 'bg-subtle text-muted'
+                            }`}
+                          >
+                            {status}
+                          </span>
+                        </span>
+                        <span className="mt-2.5 flex items-end gap-[3px] h-8" aria-hidden="true">
+                          {perDay.map((n, i) => (
+                            <span
+                              key={i}
+                              className="flex-1 rounded-full"
+                              style={
+                                status === 'Not enough data'
+                                  ? { ...HATCH, height: '30%' }
+                                  : {
+                                      height: n === 0 ? '18%' : n === 1 ? '60%' : '100%',
+                                      backgroundColor: n === 0 ? 'var(--bg-subtle)' : n === 1 ? 'var(--scale-cool)' : 'var(--scale-mild)',
+                                    }
+                              }
+                            />
+                          ))}
+                        </span>
+                        <span className="mt-1.5 block text-[13px] tabular-nums text-muted">
+                          {status === 'Not enough data'
+                            ? 'Finish a few tasks in this project to see a trend.'
+                            : `${recent} done in 14 days · ${before} the 14 days before`}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <p className="mt-4 text-[13px] text-muted">Goals are coming next. Once you set one, this becomes your goal outlook.</p>
+            </section>
+          )}
+        </div>
+
+        {widgets.showRecentActivity && latest && (
+          <div className="lg:col-span-7 lg:col-start-1 lg:row-start-2 flex items-center gap-3 rounded-2xl bg-health-soft px-4 py-2.5 text-[14px] text-ink" role="status">
+            <CheckCircle2 className="w-5 h-5 shrink-0 text-health-ink" />
+            <span className="truncate first-letter:uppercase">
+              {latest.action} {latest.entityType === 'brainDump' ? 'capture' : latest.entityType}: <b>{latest.entityTitle}</b>
+            </span>
+            <span className="ml-auto shrink-0 tabular-nums text-muted text-[13px]">{formatRelativeTime(latest.timestamp)}</span>
+            {canUndoLatest && latestTask && (
+              <button type="button" onClick={() => toggleTaskDone(latestTask.id)} className="min-h-[36px] shrink-0 px-1 font-extrabold text-accent-ink hover:underline">
+                Undo
+              </button>
+            )}
+          </div>
+        )}
+
+        {widgets.showTodaysFocus && (
+          <section aria-labelledby="focus-heading" className="card p-5 lg:col-span-7 lg:col-start-1 lg:row-start-3">
+            <div className="flex items-baseline justify-between gap-3">
+              <h3 id="focus-heading" className={sectionTitle}>
+                Today's focus
+              </h3>
+              <button type="button" onClick={() => navigateTo('tasks')} className="text-[14px] font-bold text-accent-ink hover:underline">
+                All tasks
               </button>
             </div>
-
-            {focusTasks.length === 0 ? (
-              <div className="flex-1 py-8 text-center flex flex-col items-center justify-center">
-                <p className="text-sm font-medium text-zinc-700 dark:text-zinc-300">No priority tasks queued</p>
-                <p className="text-xs text-zinc-500 mt-1">Create a task or capture thoughts in Brain Dump.</p>
+            {allDone ? (
+              <div className="ms-celebrate relative mt-4 overflow-hidden rounded-2xl bg-learn-soft px-5 py-6 text-center">
+                <span className="relative mx-auto block h-12 w-12">
+                  {[
+                    ['-34px', '-22px', 'var(--area-goals)'],
+                    ['34px', '-22px', 'var(--area-tasks)'],
+                    ['-28px', '24px', 'var(--area-health)'],
+                    ['30px', '22px', 'var(--area-mood)'],
+                    ['0px', '-38px', 'var(--area-learn)'],
+                  ].map(([bx, by, c]) => (
+                    <span
+                      key={bx + by}
+                      className="ms-burst-dot absolute left-1/2 top-1/2 -ml-1 -mt-1 h-2 w-2 rounded-full"
+                      style={{ backgroundColor: c, '--bx': bx, '--by': by } as React.CSSProperties}
+                    />
+                  ))}
+                  <span className="absolute inset-0 flex items-center justify-center rounded-full bg-learn text-white">
+                    <Check className="w-6 h-6" strokeWidth={3} />
+                  </span>
+                </span>
+                <p className="mt-3 font-display text-[18px] font-extrabold text-ink">All done for today</p>
+                <p className="mt-1 text-[14px] text-ink-2">
+                  You finished {doneToday.length} task{doneToday.length === 1 ? '' : 's'}. Enjoy the rest of your day.
+                </p>
               </div>
+            ) : focusTasks.length === 0 ? (
+              <p className="mt-3 text-[15px] text-ink-2">Nothing due. Capture what you plan to do and it lands here.</p>
             ) : (
-              <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
+              <ul className="mt-3 space-y-1">
                 {focusTasks.map((task) => {
-                  const done = task.status === 'Done';
                   const project = db.projects.find((p) => p.id === task.projectId);
+                  const late = isOverdueDateKey(task.dueDate, todayKey);
+                  const done = ticking.has(task.id);
                   return (
-                    <div key={task.id} className="py-3 first:pt-1 last:pb-1 flex items-start gap-3">
+                    <li key={task.id} className={`flex items-center gap-2 rounded-2xl px-1 ${done ? 'ms-row-done' : ''}`}>
                       <button
                         type="button"
-                        onClick={() => toggleTaskDone(task.id)}
-                        aria-label={done ? `Mark ${task.title} incomplete` : `Complete ${task.title}`}
-                        className={`mt-0.5 w-6 h-6 min-w-[24px] rounded-lg border flex items-center justify-center transition-colors ${
-                          done
-                            ? 'bg-emerald-600 border-emerald-600 text-white'
-                            : 'border-zinc-300 dark:border-zinc-600 hover:border-[#7C5CFC]'
-                        }`}
+                        onClick={() => !done && tick(task.id)}
+                        aria-label={`Mark "${task.title}" done`}
+                        className="group min-h-[48px] min-w-[44px] flex items-center justify-center"
                       >
-                        {done && <Check className="w-3.5 h-3.5" />}
+                        <span
+                          data-done={done}
+                          className={`ms-check w-[26px] h-[26px] rounded-full border-[2.5px] flex items-center justify-center ${
+                            done ? 'bg-health border-health' : 'border-zinc-300 dark:border-zinc-600 group-hover:border-health'
+                          }`}
+                        >
+                          <Check className="ms-check-mark w-4 h-4 text-white" strokeWidth={3.5} />
+                        </span>
                       </button>
-
                       <button
                         type="button"
                         onClick={() => {
                           setEditingTask(task);
                           setEditorOpen(true);
                         }}
-                        className="flex-1 min-w-0 text-left"
+                        className="flex-1 min-w-0 py-2 text-left"
                       >
-                        <p
-                          className={`text-sm font-medium truncate ${
-                            done ? 'line-through text-zinc-400' : 'text-zinc-900 dark:text-zinc-100'
-                          }`}
-                        >
-                          {task.title}
-                        </p>
-                        <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
-                          {project ? project.name : 'Inbox'}
-                          {task.dueDate ? ` · ${formatReadableDate(task.dueDate)}` : ''}
-                          {task.estimatedMinutes ? ` · ${task.estimatedMinutes}m` : ''}
-                        </p>
+                        <span className={`block text-[16px] font-bold text-ink truncate ${done ? 'line-through' : ''}`}>{task.title}</span>
+                        <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted">
+                          {project && <span className="rounded-full bg-tasks-soft px-2 py-px font-bold text-tasks-ink">{project.name}</span>}
+                          {task.dueDate && (
+                            <span className={late ? 'font-bold text-goals-ink' : ''}>
+                              {late ? `Overdue · ${formatReadableDate(task.dueDate)}` : task.dueDate === todayKey ? 'Today' : formatReadableDate(task.dueDate)}
+                            </span>
+                          )}
+                        </span>
                       </button>
-
-                      <button
-                        type="button"
-                        onClick={() => cyclePriority(task)}
-                        title="Click to cycle priority"
-                        className={`min-h-[32px] px-2.5 py-1 rounded-lg text-xs font-medium shrink-0 transition-colors ${
-                          task.priority === 'High'
-                            ? 'text-orange-700 bg-orange-50 dark:text-orange-300 dark:bg-orange-950/40'
-                            : task.priority === 'Medium'
-                            ? 'text-[#5B3CE0] bg-[#F2EEFF] dark:text-[#C4B5FD] dark:bg-[#7C5CFC]/20'
-                            : 'text-zinc-600 bg-zinc-100 dark:text-zinc-400 dark:bg-zinc-800'
-                        }`}
-                      >
-                        {task.priority}
-                      </button>
-                    </div>
+                      {task.priority === 'High' && (
+                        <span className="shrink-0 rounded-full bg-goals-soft px-2.5 py-0.5 text-[12px] font-extrabold text-goals-ink">High</span>
+                      )}
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
           </section>
         )}
 
-        {/* C. Task Overview */}
-        {widgets.showTaskOverview && (
-          <section className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                  Task Overview
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('tasks')}
-                  className="text-xs font-medium text-[#7C5CFC] hover:underline inline-flex items-center gap-0.5"
-                >
-                  All tasks <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3 pb-4 border-b border-[#E6E3DC] dark:border-[#2A2D36]">
-                <div>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Pending</p>
-                  <p className="font-mono-tabular text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
-                    {pendingTasks.length}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Completed</p>
-                  <p className="font-mono-tabular text-2xl font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
-                    {completedTasks.length}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Overdue</p>
-                  <p
-                    className={`font-mono-tabular text-2xl font-semibold mt-0.5 ${
-                      overdueTasks.length > 0 ? 'text-orange-600 dark:text-orange-400' : 'text-zinc-900 dark:text-zinc-100'
-                    }`}
-                  >
-                    {overdueTasks.length}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-3.5">
-              <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-2">
-                Upcoming Deadlines
-              </p>
-              {upcomingDeadlines.length === 0 ? (
-                <p className="text-xs text-zinc-500">No upcoming dated deadlines.</p>
-              ) : (
-                <div className="space-y-2">
-                  {upcomingDeadlines.map((t) => (
-                    <button
-                      key={t.id}
-                      type="button"
-                      onClick={() => {
-                        setEditingTask(t);
-                        setEditorOpen(true);
-                      }}
-                      className="w-full flex items-center justify-between gap-3 text-left text-xs hover:text-[#7C5CFC] transition-colors"
-                    >
-                      <span className="truncate text-zinc-800 dark:text-zinc-200">{t.title}</span>
-                      <span className="font-mono-tabular text-zinc-500 shrink-0">
-                        {formatReadableDate(t.dueDate!)}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        )}
-      </div>
-
-      {/* D & E: Active Projects + AI Insights */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        {widgets.showActiveProjects && (
-          <section className="lg:col-span-7 rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5">
-            <div className="flex items-center justify-between gap-2 mb-4">
-              <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                Active Projects
-              </h3>
-              <button
-                type="button"
-                onClick={() => navigateTo('projects')}
-                className="text-xs font-medium text-[#7C5CFC] hover:underline inline-flex items-center gap-0.5"
-              >
-                All projects <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            {activeProjects.length === 0 ? (
-              <div className="py-6 text-center">
-                <FolderKanban className="w-7 h-7 mx-auto text-zinc-400 mb-2" />
-                <p className="text-sm text-zinc-600 dark:text-zinc-400">No active projects yet.</p>
-                <button
-                  type="button"
-                  onClick={() => navigateTo('projects')}
-                  className="mt-2 text-xs font-medium text-[#7C5CFC] hover:underline"
-                >
-                  Create your first project
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {activeProjects.map((project) => {
-                  const linked = activeTasks.filter((t) => t.projectId === project.id);
-                  const doneCount = linked.filter((t) => t.status === 'Done').length;
-                  const pendingCount = linked.length - doneCount;
-                  const pct = linked.length > 0 ? Math.round((doneCount / linked.length) * 100) : 0;
-
-                  return (
-                    <button
-                      key={project.id}
-                      type="button"
-                      onClick={() => navigateTo('projects', { projectId: project.id })}
-                      className="w-full text-left group"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100 group-hover:text-[#7C5CFC] transition-colors truncate">
-                          {project.name}
-                        </span>
-                        <span className="text-xs font-mono-tabular text-zinc-500 shrink-0">
-                          {pendingCount} pending · {pct}%
-                        </span>
-                      </div>
-                      <div className="mt-2 h-1.5 w-full rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-[#7C5CFC] transition-all duration-300"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        )}
-
-        {widgets.showAIInsights && (
-          <section className="lg:col-span-5 rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5">
-            <div className="flex items-center justify-between gap-2 mb-3">
-              <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#7C5CFC]" />
-                Insights
-              </h3>
-              <button
-                type="button"
-                onClick={() => navigateTo('ai-companion')}
-                className="text-xs font-medium text-[#7C5CFC] hover:underline"
-              >
-                Ask AI
-              </button>
-            </div>
-
-            <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
-              {realInsights.map((ins, i) => (
-                <div key={i} className="py-3 first:pt-1 last:pb-1 space-y-1.5">
-                  <p className="text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed">{ins.text}</p>
-                  <button
-                    type="button"
-                    onClick={ins.onAction}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#7C5CFC] hover:underline"
-                  >
-                    {ins.actionLabel} <ArrowRight className="w-3 h-3" />
+        {widgets.showAIInsights && worthALook.length > 0 && (
+          <section aria-labelledby="look-heading" className="rounded-[24px] bg-mood-soft p-5 lg:col-span-7 lg:col-start-1 lg:row-start-4">
+            <h3 id="look-heading" className={sectionTitle}>
+              Worth a look
+            </h3>
+            <ul className="mt-3 space-y-3">
+              {worthALook.map((item) => (
+                <li key={item.text} className="rounded-2xl bg-surface/70 px-4 py-3">
+                  <p className="text-[15px] font-semibold text-ink">{item.text}</p>
+                  <button type="button" onClick={item.go} className="mt-1 inline-flex items-center gap-1 text-[14px] font-bold text-mood-ink hover:underline">
+                    {item.action} <ArrowRight className="w-4 h-4" />
                   </button>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </section>
         )}
       </div>
-
-      {/* F. Recent Activity */}
-      {widgets.showRecentActivity && (
-        <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 md:p-5">
-          <div className="flex items-center justify-between gap-2 mb-3">
-            <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">Recent Activity</h3>
-            <span className="text-xs text-zinc-500">Tasks · Notes · Ideas</span>
-          </div>
-
-          {db.activityLogs.length === 0 ? (
-            <p className="text-xs text-zinc-500 py-4">Activity will appear here as you capture and complete items.</p>
-          ) : (
-            <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
-              {db.activityLogs.slice(0, 6).map((act) => (
-                <button
-                  key={act.id}
-                  type="button"
-                  onClick={() => {
-                    if (act.entityType === 'task') navigateTo('tasks', { taskId: act.entityId });
-                    else if (act.entityType === 'note') navigateTo('notes-ideas', { noteId: act.entityId, notesIdeasTab: 'notes' });
-                    else if (act.entityType === 'idea') navigateTo('notes-ideas', { ideaId: act.entityId, notesIdeasTab: 'ideas' });
-                    else if (act.entityType === 'project') navigateTo('projects', { projectId: act.entityId });
-                    else if (act.entityType === 'brainDump') navigateTo('brain-dump', { brainDumpId: act.entityId });
-                    else if (act.entityType === 'dailyReview') navigateTo('daily-review');
-                    else if (act.entityType === 'weeklyReview') navigateTo('weekly-review');
-                  }}
-                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-zinc-50 dark:hover:bg-zinc-800/40 rounded-lg px-1.5 transition-colors"
-                >
-                  <div className="min-w-0">
-                    <p className="text-sm text-zinc-800 dark:text-zinc-200 truncate">{act.entityTitle}</p>
-                    <p className="text-xs text-zinc-500 capitalize">
-                      {act.action} · {act.entityType}
-                    </p>
-                  </div>
-                  <span className="text-xs font-mono-tabular text-zinc-400 shrink-0">
-                    {formatRelativeTime(act.timestamp)}
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
 
       <TaskEditorSheet
         open={editorOpen}
@@ -745,45 +492,28 @@ export const HomeDashboard: React.FC = () => {
         }}
       />
 
-      {/* Customize Dashboard Widgets Sheet */}
-      <BottomSheet
-        open={widgetsSheetOpen}
-        onClose={() => setWidgetsSheetOpen(false)}
-        title="Customize Dashboard"
-        subtitle="Show or hide optional home sections"
-      >
-        <div className="space-y-2">
-          {[
-            { key: 'showQuickCapture', label: 'Quick Capture' },
-            { key: 'showTodaysFocus', label: 'Today’s Focus' },
-            { key: 'showTaskOverview', label: 'Task Overview' },
-            { key: 'showActiveProjects', label: 'Active Projects' },
-            { key: 'showAIInsights', label: 'Insights' },
-            { key: 'showRecentActivity', label: 'Recent Activity' },
-          ].map((item) => {
-            const k = item.key as keyof typeof widgets;
-            const enabled = widgets[k];
-            return (
-              <button
-                key={item.key}
-                type="button"
-                onClick={() =>
-                  updateSettings({
-                    dashboardWidgets: {
-                      ...widgets,
-                      [k]: !enabled,
-                    },
-                  })
-                }
-                className="w-full min-h-[48px] px-3.5 py-2.5 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] flex items-center justify-between text-sm font-medium"
-              >
-                <span>{item.label}</span>
-                <span className={enabled ? 'text-[#7C5CFC]' : 'text-zinc-400'}>
-                  {enabled ? 'Visible' : 'Hidden'}
-                </span>
-              </button>
-            );
-          })}
+      <BottomSheet open={customizeOpen} onClose={() => setCustomizeOpen(false)} title="Choose what Home shows">
+        <div className="divide-y divide-hairline">
+          {(
+            [
+              ['showQuickCapture', 'Capture'],
+              ['showTaskOverview', 'Today tiles'],
+              ['showActiveProjects', 'Project outlook'],
+              ['showRecentActivity', 'Latest activity'],
+              ['showTodaysFocus', "Today's focus"],
+              ['showAIInsights', 'Worth a look'],
+            ] as const
+          ).map(([key, label]) => (
+            <label key={key} className="flex min-h-[52px] items-center justify-between gap-3 text-[16px] font-semibold text-ink cursor-pointer">
+              {label}
+              <input
+                type="checkbox"
+                checked={widgets[key]}
+                onChange={() => updateSettings({ dashboardWidgets: { ...widgets, [key]: !widgets[key] } })}
+                className="h-5 w-5 accent-[var(--accent-primary)]"
+              />
+            </label>
+          ))}
         </div>
       </BottomSheet>
     </div>

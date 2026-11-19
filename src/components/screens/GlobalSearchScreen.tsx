@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Loader2, Search, Sparkles } from 'lucide-react';
+import { Loader2, Search, Lightbulb } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { GlobalSearchResult, RecordType } from '../../types/mindspace';
 import { semanticSearchWithAI } from '../../services/aiService';
@@ -154,7 +154,7 @@ export const GlobalSearchScreen: React.FC = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search brain dumps, tasks, notes, ideas, projects, reviews..."
-            className="w-full min-h-[48px] pl-10 pr-4 rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm focus:outline-none focus:border-[#7C5CFC]"
+            className="w-full min-h-[48px] pl-10 pr-4 card text-sm focus:outline-none focus:border-accent"
           />
         </div>
 
@@ -165,13 +165,13 @@ export const GlobalSearchScreen: React.FC = () => {
             setSemanticMode(next);
             if (next && query.trim()) runSemantic();
           }}
-          className={`min-h-[48px] px-4 rounded-2xl border text-xs font-medium inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
+          className={`min-h-[48px] px-4 rounded-2xl border text-[13px] font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors ${
             semanticMode
-              ? 'bg-[#7C5CFC] border-[#7C5CFC] text-white'
-              : 'bg-white dark:bg-[#1A1C21] border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-700 dark:text-zinc-200'
+              ? 'bg-accent border-accent text-white'
+              : 'bg-white dark:bg-surface border-hairline text-zinc-700 dark:text-zinc-200'
           }`}
         >
-          <Sparkles className="w-4 h-4" />
+          <Lightbulb className="w-4 h-4" />
           AI Semantic Search
         </button>
       </form>
@@ -184,10 +184,10 @@ export const GlobalSearchScreen: React.FC = () => {
               key={c.id}
               type="button"
               onClick={() => setCategory(c.id)}
-              className={`min-h-[36px] px-3 rounded-xl text-xs font-medium whitespace-nowrap ${
+              className={`min-h-[36px] px-3 rounded-xl text-[13px] font-semibold whitespace-nowrap ${
                 category === c.id
                   ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900'
-                  : 'bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-600 dark:text-zinc-300'
+                  : 'bg-white dark:bg-surface border border-hairline text-zinc-600 dark:text-zinc-300'
               }`}
             >
               {c.label}
@@ -198,7 +198,7 @@ export const GlobalSearchScreen: React.FC = () => {
         <select
           value={projectFilter}
           onChange={(e) => setProjectFilter(e.target.value)}
-          className="min-h-[36px] px-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+          className="min-h-[36px] px-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px]"
         >
           <option value="all">All projects</option>
           {db.projects.map((p) => (
@@ -211,7 +211,7 @@ export const GlobalSearchScreen: React.FC = () => {
         <select
           value={dateFilter}
           onChange={(e) => setDateFilter(e.target.value as 'all' | '7d' | '30d')}
-          className="min-h-[36px] px-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+          className="min-h-[36px] px-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px]"
         >
           <option value="all">Any time</option>
           <option value="7d">Last 7 days</option>
@@ -222,10 +222,10 @@ export const GlobalSearchScreen: React.FC = () => {
       {/* Empty query: Recent searches & suggestions */}
       {!query.trim() && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-2.5">
-            <h3 className="text-xs font-semibold text-zinc-500">Recent Searches</h3>
+          <div className="card p-4 space-y-2.5">
+            <h3 className="text-[13px] font-semibold text-zinc-500">Recent Searches</h3>
             {recentSearches.length === 0 ? (
-              <p className="text-xs text-zinc-400">Your recent searches will appear here.</p>
+              <p className="text-[13px] text-zinc-400">Your recent searches will appear here.</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {recentSearches.map((rs) => (
@@ -233,7 +233,7 @@ export const GlobalSearchScreen: React.FC = () => {
                     key={rs}
                     type="button"
                     onClick={() => setQuery(rs)}
-                    className="px-3 py-1.5 rounded-lg bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs hover:border-[#7C5CFC]"
+                    className="px-3 py-1.5 rounded-lg bg-canvas border border-hairline text-[13px] hover:border-accent"
                   >
                     {rs}
                   </button>
@@ -242,15 +242,15 @@ export const GlobalSearchScreen: React.FC = () => {
             )}
           </div>
 
-          <div className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-4 space-y-2.5">
-            <h3 className="text-xs font-semibold text-zinc-500">Try Searching For</h3>
+          <div className="card p-4 space-y-2.5">
+            <h3 className="text-[13px] font-semibold text-zinc-500">Try Searching For</h3>
             <div className="flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setQuery(s)}
-                  className="px-3 py-1.5 rounded-lg bg-[#F2EEFF]/60 dark:bg-[#7C5CFC]/15 text-[#5B3CE0] dark:text-[#C4B5FD] text-xs font-medium"
+                  className="px-3 py-1.5 rounded-lg bg-accent-soft/60 dark:bg-accent/15 text-accent-ink text-[13px] font-semibold"
                 >
                   {s}
                 </button>
@@ -261,42 +261,42 @@ export const GlobalSearchScreen: React.FC = () => {
       )}
 
       {searchingAI && (
-        <div className="py-8 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
-          <Loader2 className="w-4 h-4 text-[#7C5CFC] animate-spin" /> Running Gemini semantic search...
+        <div className="py-8 text-center text-[13px] text-zinc-500 flex items-center justify-center gap-2">
+          <Loader2 className="w-4 h-4 text-accent animate-spin" /> Running Gemini semantic search...
         </div>
       )}
 
-      {aiError && <p className="text-xs text-red-600">{aiError}</p>}
+      {aiError && <p className="text-[13px] text-red-600">{aiError}</p>}
 
       {/* Results */}
       {query.trim() && !searchingAI && (
-        <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] overflow-hidden">
+        <section className="card overflow-hidden">
           {displayedResults.length === 0 ? (
             <div className="p-8 text-center">
-              <p className="text-sm font-medium">No matching records found</p>
-              <p className="text-xs text-zinc-500 mt-1">
+              <p className="text-sm font-semibold">No matching records found</p>
+              <p className="text-[13px] text-zinc-500 mt-1">
                 Try another keyword, clear filters, or enable AI Semantic Search.
               </p>
             </div>
           ) : (
-            <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36]">
+            <div className="divide-y divide-hairline dark:divide-hairline">
               {displayedResults.map((res) => (
                 <button
                   key={`${res.type}_${res.id}`}
                   type="button"
                   onClick={() => openResult(res)}
-                  className="w-full text-left p-4 hover:bg-[#FAF9F6] dark:hover:bg-[#1E2026] transition-colors space-y-1"
+                  className="w-full text-left p-4 hover:bg-canvas dark:hover:bg-surface transition-colors space-y-1"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs text-zinc-500">
-                    <span className="font-medium text-[#7C5CFC] capitalize">{res.type}</span>
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-zinc-500">
+                    <span className="font-semibold text-accent capitalize">{res.type}</span>
                     <span className="font-mono-tabular">{formatReadableDate(res.date)}</span>
                   </div>
                   <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{res.title}</p>
                   {res.snippet && (
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2">{res.snippet}</p>
+                    <p className="text-[13px] text-zinc-500 dark:text-zinc-400 line-clamp-2">{res.snippet}</p>
                   )}
                   {res.matchReason && (
-                    <p className="text-[11px] text-[#7C5CFC]">AI match: {res.matchReason}</p>
+                    <p className="text-[12px] text-accent">AI match: {res.matchReason}</p>
                   )}
                 </button>
               ))}

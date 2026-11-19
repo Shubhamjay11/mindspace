@@ -40,7 +40,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     >
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
       <div
-        className={`relative z-10 w-full ${maxWidthClass} max-h-[90dvh] flex flex-col rounded-t-3xl md:rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] shadow-xl overflow-hidden`}
+        className={`relative z-10 w-full ${maxWidthClass} max-h-[90dvh] flex flex-col rounded-t-3xl md:card shadow-xl overflow-hidden`}
       >
         {/* Drag handle for mobile */}
         <div className="md:hidden pt-3 pb-1 flex justify-center">
@@ -48,13 +48,13 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         </div>
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 px-5 py-3.5 border-b border-[#E6E3DC] dark:border-[#2A2D36]">
+        <div className="flex items-start justify-between gap-4 px-5 py-3.5 border-b border-hairline">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 truncate">
               {title}
             </h2>
             {subtitle && (
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
+              <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">
                 {subtitle}
               </p>
             )}
@@ -74,7 +74,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
 
         {/* Optional Footer */}
         {footer && (
-          <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-[#E6E3DC] dark:border-[#2A2D36] bg-[#FAF9F6] dark:bg-[#15171B]">
+          <div className="px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] border-t border-hairline bg-canvas dark:bg-surface">
             {footer}
           </div>
         )}

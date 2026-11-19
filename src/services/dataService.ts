@@ -15,6 +15,7 @@ import {
 } from '../types/mindspace';
 import { addDaysToDateKey, getLocalDateKey, getWeekKey } from '../utils/date';
 import { createId } from '../utils/id';
+import { apiHeaders } from './firebaseClient';
 
 const STORAGE_KEY = 'mindspace_db_v1';
 const DRAFT_STORAGE_KEY = 'mindspace_offline_brain_dump_draft';
@@ -35,6 +36,39 @@ export function createSeedDatabase(): MindSpaceDatabase {
 
   const dump1Id = 'dump_seed_1';
   const dump2Id = 'dump_seed_2';
+
+  // Example completions spread over recent weeks so the project outlook has real readings.
+  const doneAgo = (n: number, id: string, title: string, projectId: string) => ({
+    id,
+    title,
+    description: '',
+    priority: 'Medium' as const,
+    status: 'Done' as const,
+    dueDate: addDaysToDateKey(today, -n),
+    reminderAt: null,
+    projectId,
+    tags: [],
+    estimatedMinutes: null,
+    scheduledBlock: null,
+    postponeCount: 0,
+    completedAt: new Date(now.getTime() - n * 86400000).toISOString(),
+    sourceBrainDumpId: null,
+    createdAt: new Date(now.getTime() - (n + 3) * 86400000).toISOString(),
+    updatedAt: isoNow,
+    archived: false,
+  });
+  const seedHistory = [
+    doneAgo(1, 'task_h1', 'Ship settings sync banner', projStudioId),
+    doneAgo(2, 'task_h2', 'Write release notes draft', projStudioId),
+    doneAgo(2, 'task_h3', 'Fix offline draft restore', projStudioId),
+    doneAgo(5, 'task_h4', 'Review onboarding copy', projStudioId),
+    doneAgo(8, 'task_h5', 'Prototype capture flow', projStudioId),
+    doneAgo(17, 'task_h6', 'Interview two early users', projStudioId),
+    doneAgo(3, 'task_h7', 'Morning walk, 20 minutes', projHealthId),
+    doneAgo(16, 'task_h8', 'Set up bedtime reminder', projHealthId),
+    doneAgo(20, 'task_h9', 'Buy a water bottle', projHealthId),
+    doneAgo(22, 'task_h10', 'Book a health check-up', projHealthId),
+  ];
 
   const projects: Project[] = [
     {
@@ -535,7 +569,7 @@ export function createSeedDatabase(): MindSpaceDatabase {
 
   return {
     brainDumps,
-    tasks,
+    tasks: [...tasks, ...seedHistory],
     subtasks,
     notes,
     ideas,
@@ -1252,7 +1286,7 @@ export class SheetsSyncError<T = unknown> extends Error {
 export async function callAppsScript(scriptUrl: string, payload: Record<string, unknown>) {
   const res = await fetch('/api/sheets/proxy', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: await apiHeaders(),
     body: JSON.stringify({ scriptUrl, payload }),
   });
   const data = await res.json();

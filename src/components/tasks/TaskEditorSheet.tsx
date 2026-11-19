@@ -1,3 +1,4 @@
+import { formatReadableDate } from '../../utils/date';
 import React, { useEffect, useState } from 'react';
 import {
   Calendar,
@@ -5,7 +6,7 @@ import {
   Clock,
   FolderKanban,
   Plus,
-  Sparkles,
+  Lightbulb,
   Trash2,
   X,
   Brain,
@@ -126,7 +127,7 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
       open={open}
       onClose={onClose}
       title={task ? 'Edit Task' : 'New Task'}
-      subtitle={task ? `Created ${new Date(task.createdAt).toLocaleDateString()}` : 'Add to your task list'}
+      subtitle={task ? `Created ${formatReadableDate(task.createdAt)}` : 'Add to your task list'}
       footer={
         <div className="flex items-center justify-between gap-3">
           {task ? (
@@ -144,7 +145,7 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
                   },
                 })
               }
-              className="min-h-[44px] px-3.5 rounded-xl text-sm font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1.5"
+              className="min-h-[44px] px-3.5 rounded-xl text-sm font-semibold text-ink-2 hover:text-ink hover:bg-subtle inline-flex items-center gap-1.5"
             >
               <Trash2 className="w-4 h-4" />
               Delete
@@ -157,7 +158,7 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[44px] px-4 rounded-xl text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-800"
+              className="min-h-[44px] px-4 rounded-xl text-sm font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-800"
             >
               Cancel
             </button>
@@ -165,7 +166,7 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
               type="submit"
               form="task-editor-form"
               disabled={!title.trim() || saving}
-              className="min-h-[44px] px-5 rounded-xl text-sm font-medium bg-[#7C5CFC] hover:bg-[#6A48F5] disabled:opacity-50 text-white transition-colors"
+              className="min-h-[44px] px-5 rounded-2xl text-sm font-bold bg-accent hover:bg-accent-hover disabled:opacity-50 text-white transition-colors shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
             >
               {saving ? 'Saving...' : task ? 'Save Changes' : 'Create Task'}
             </button>
@@ -175,7 +176,7 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
     >
       <form id="task-editor-form" onSubmit={handleSave} className="space-y-4">
         <div>
-          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+          <label className="block text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
             Title
           </label>
           <input
@@ -184,12 +185,12 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
             onChange={(e) => setTitle(e.target.value)}
             placeholder="What needs to be done?"
             required
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7C5CFC]"
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl bg-subtle border border-transparent text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-accent"
           />
         </div>
 
         <div>
-          <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+          <label className="block text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
             Notes & details
           </label>
           <textarea
@@ -197,28 +198,28 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
             onChange={(e) => setDescription(e.target.value)}
             rows={3}
             placeholder="Context, links, or definition of done..."
-            className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7C5CFC] resize-y"
+            className="w-full px-3.5 py-2.5 rounded-2xl bg-subtle border border-transparent text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-accent resize-y"
           />
         </div>
 
         {/* Priority & Status */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+            <label className="block text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
               Priority
             </label>
-            <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36]">
+            <div className="grid grid-cols-3 gap-1 p-1 rounded-2xl bg-subtle border border-transparent">
               {(['High', 'Medium', 'Low'] as TaskPriority[]).map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={() => setPriority(p)}
-                  className={`min-h-[38px] rounded-lg text-xs font-medium transition-colors ${
+                  className={`min-h-[38px] rounded-lg text-[13px] font-semibold transition-colors ${
                     priority === p
                       ? p === 'High'
-                        ? 'bg-orange-600 text-white'
+                        ? 'bg-ink text-canvas'
                         : p === 'Medium'
-                        ? 'bg-[#7C5CFC] text-white'
+                        ? 'bg-accent text-white'
                         : 'bg-zinc-700 text-white dark:bg-zinc-200 dark:text-zinc-900'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
                   }`}
@@ -230,13 +231,13 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+            <label className="block text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
               Status
             </label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value as TaskStatus)}
-              className="w-full min-h-[46px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7C5CFC]"
+              className="w-full min-h-[46px] px-3 rounded-2xl bg-subtle border border-transparent text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-accent"
             >
               <option value="To Do">To Do</option>
               <option value="In Progress">In Progress</option>
@@ -250,26 +251,26 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
         {/* Due Date & Reminder */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+            <label className="flex items-center gap-1.5 text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
               <Calendar className="w-3.5 h-3.5" /> Due Date
             </label>
             <input
               type="date"
               value={dueDate}
               onChange={(e) => setDueDate(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7C5CFC]"
+              className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-accent"
             />
           </div>
 
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+            <label className="flex items-center gap-1.5 text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
               <Clock className="w-3.5 h-3.5" /> Reminder Time
             </label>
             <input
               type="time"
               value={reminderAt}
               onChange={(e) => setReminderAt(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7C5CFC]"
+              className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-accent"
             />
           </div>
         </div>
@@ -277,13 +278,13 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
         {/* Project & Estimated Duration */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+            <label className="flex items-center gap-1.5 text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
               <FolderKanban className="w-3.5 h-3.5" /> Project
             </label>
             <select
               value={projectId}
               onChange={(e) => setProjectId(e.target.value)}
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7C5CFC]"
+              className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-accent"
             >
               <option value="">No project</option>
               {db.projects
@@ -297,7 +298,7 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+            <label className="block text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
               Estimated Duration (minutes)
             </label>
             <input
@@ -307,7 +308,7 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
               value={estimatedMinutes}
               onChange={(e) => setEstimatedMinutes(e.target.value)}
               placeholder="e.g. 30"
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7C5CFC]"
+              className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-accent"
             />
           </div>
         </div>
@@ -315,7 +316,7 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
         {/* Tags & Focus Toggle */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
           <div>
-            <label className="block text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-1">
+            <label className="block text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-1">
               Tags (comma separated)
             </label>
             <input
@@ -323,35 +324,35 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
               value={tagsInput}
               onChange={(e) => setTagsInput(e.target.value)}
               placeholder="focus, admin, design"
-              className="w-full min-h-[44px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#7C5CFC]"
+              className="w-full min-h-[44px] px-3 rounded-2xl bg-subtle border border-transparent text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-accent"
             />
           </div>
 
           <button
             type="button"
             onClick={() => setIsFocusToday((v) => !v)}
-            className={`min-h-[44px] px-3.5 rounded-xl border text-sm font-medium flex items-center justify-center gap-2 transition-colors ${
+            className={`min-h-[44px] px-3.5 rounded-xl border text-sm font-semibold flex items-center justify-center gap-2 transition-colors ${
               isFocusToday
-                ? 'bg-[#F2EEFF] border-[#7C5CFC] text-[#5B3CE0] dark:bg-[#7C5CFC]/20 dark:border-[#8B6DFF] dark:text-[#C4B5FD]'
-                : 'border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-600 dark:text-zinc-300'
+                ? 'bg-accent-soft border-accent text-accent-ink dark:bg-accent/20'
+                : 'border-hairline text-zinc-600 dark:text-zinc-300'
             }`}
           >
-            <Sparkles className="w-4 h-4" />
+            <Lightbulb className="w-4 h-4" />
             {isFocusToday ? 'In Today’s Focus' : 'Pin to Today’s Focus'}
           </button>
         </div>
 
         {/* Subtasks (when editing an existing task) */}
         {task && (
-          <div className="pt-2 border-t border-[#E6E3DC] dark:border-[#2A2D36]">
-            <p className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">
+          <div className="pt-2 border-t border-hairline">
+            <p className="text-[13px] font-semibold text-zinc-600 dark:text-zinc-400 mb-2">
               Subtasks ({taskSubtasks.filter((s) => s.completed).length}/{taskSubtasks.length})
             </p>
             <div className="space-y-1.5 mb-2.5">
               {taskSubtasks.map((sub) => (
                 <div
                   key={sub.id}
-                  className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36]"
+                  className="flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-2xl bg-subtle border border-transparent"
                 >
                   <button
                     type="button"
@@ -398,13 +399,13 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
                   }
                 }}
                 placeholder="Add a subtask..."
-                className="flex-1 min-h-[42px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+                className="flex-1 min-h-[42px] px-3 rounded-2xl bg-subtle border border-transparent text-sm"
               />
               <button
                 type="button"
                 onClick={handleAddSubtask}
                 disabled={!newSubtask.trim()}
-                className="min-h-[42px] px-3.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-sm font-medium disabled:opacity-40"
+                className="min-h-[42px] px-3.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-sm font-semibold disabled:opacity-40"
               >
                 <Plus className="w-4 h-4" />
               </button>
@@ -414,9 +415,9 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
 
         {/* Source Brain Dump Link */}
         {task?.sourceBrainDumpId && (
-          <div className="pt-2 border-t border-[#E6E3DC] dark:border-[#2A2D36] flex items-center justify-between text-xs text-zinc-500">
+          <div className="pt-2 border-t border-hairline flex items-center justify-between text-[13px] text-zinc-500">
             <span className="inline-flex items-center gap-1.5">
-              <Brain className="w-3.5 h-3.5 text-[#7C5CFC]" />
+              <Brain className="w-3.5 h-3.5 text-accent" />
               Created from Brain Dump
             </span>
             <button
@@ -425,7 +426,7 @@ export const TaskEditorSheet: React.FC<TaskEditorSheetProps> = ({
                 onClose();
                 navigateTo('brain-dump', { brainDumpId: task.sourceBrainDumpId! });
               }}
-              className="text-[#7C5CFC] font-medium hover:underline"
+              className="text-accent font-semibold hover:underline"
             >
               View original entry
             </button>

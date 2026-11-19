@@ -235,17 +235,17 @@ export const SettingsScreen: React.FC = () => {
   return (
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Profile & Theme */}
-      <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 space-y-4">
+      <section className="card p-5 space-y-4">
         <h2 className="text-base font-semibold">Profile & Appearance</h2>
 
         <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
           <div className="flex-1">
-            <label className="block text-xs font-medium text-zinc-500 mb-1">Display Name</label>
+            <label className="block text-[13px] font-semibold text-zinc-500 mb-1">Display Name</label>
             <input
               type="text"
               value={userName}
               onChange={(e) => setUserName(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-sm"
+              className="w-full min-h-[44px] px-3.5 rounded-2xl bg-subtle border border-transparent text-sm"
             />
           </div>
           <button
@@ -254,22 +254,22 @@ export const SettingsScreen: React.FC = () => {
               await updateSettings({ userName: userName.trim() || 'Alex' });
               showToast('Name updated', 'success');
             }}
-            className="min-h-[44px] px-4 rounded-xl bg-[#7C5CFC] text-white text-xs font-medium"
+            className="min-h-[44px] px-4 rounded-xl bg-accent text-white text-[13px] font-semibold"
           >
             Save Name
           </button>
         </div>
 
-        <div className="pt-2 border-t border-[#E6E3DC] dark:border-[#2A2D36] flex items-center justify-between gap-3">
+        <div className="pt-2 border-t border-hairline flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium">Theme</p>
-            <p className="text-xs text-zinc-500">Warm off-white in light mode, deep charcoal in dark mode</p>
+            <p className="text-sm font-semibold">Theme</p>
+            <p className="text-[13px] text-zinc-500">Warm and light by day, deep plum at night</p>
           </div>
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36]">
+          <div className="flex items-center gap-1 p-1 rounded-2xl bg-subtle border border-transparent">
             <button
               type="button"
               onClick={() => setTheme('light')}
-              className={`min-h-[38px] px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 ${
+              className={`min-h-[38px] px-3 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 ${
                 db.settings.theme === 'light' ? 'bg-white shadow-sm text-zinc-900' : 'text-zinc-500'
               }`}
             >
@@ -278,8 +278,8 @@ export const SettingsScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setTheme('dark')}
-              className={`min-h-[38px] px-3 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 ${
-                db.settings.theme === 'dark' ? 'bg-[#1A1C21] shadow-sm text-zinc-100' : 'text-zinc-500'
+              className={`min-h-[38px] px-3 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 ${
+                db.settings.theme === 'dark' ? 'bg-surface shadow-sm text-zinc-100' : 'text-zinc-500'
               }`}
             >
               <Moon className="w-3.5 h-3.5" /> Dark
@@ -287,29 +287,29 @@ export const SettingsScreen: React.FC = () => {
           </div>
         </div>
 
-        <div className="pt-2 border-t border-[#E6E3DC] dark:border-[#2A2D36] flex items-center justify-between gap-3">
+        <div className="pt-2 border-t border-hairline flex items-center justify-between gap-3">
           <div>
-            <p className="text-sm font-medium">Installable Web App (PWA)</p>
-            <p className="text-xs text-zinc-500">Install MindSpace on mobile or desktop for offline drafts</p>
+            <p className="text-sm font-semibold">Installable Web App (PWA)</p>
+            <p className="text-[13px] text-zinc-500">Install MindSpace on mobile or desktop for offline drafts</p>
           </div>
           <PWAInstallButton />
         </div>
       </section>
 
       {/* AI Connection Status (Server-Side Proxy) */}
-      <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 space-y-2">
+      <section className="card p-5 space-y-2">
         <h2 className="text-base font-semibold">Gemini AI Proxy Status</h2>
         {aiStatusError ? (
-          <p className="text-xs text-red-600">Unable to reach server AI health endpoint.</p>
+          <p className="text-[13px] text-red-600">Unable to reach server AI health endpoint.</p>
         ) : !aiStatus ? (
-          <p className="text-xs text-zinc-500">Checking server-side Gemini integration...</p>
+          <p className="text-[13px] text-zinc-500">Checking server-side Gemini integration...</p>
         ) : aiStatus.geminiConfigured ? (
-          <p className="text-xs text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-medium">
+          <p className="text-[13px] text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-semibold">
             <CheckCircle2 className="w-4 h-4" />
             Server-side Gemini proxy is active ({aiStatus.model}). API key stays protected on the server.
           </p>
         ) : (
-          <p className="text-xs text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
+          <p className="text-[13px] text-amber-700 dark:text-amber-300 flex items-center gap-1.5">
             <AlertCircle className="w-4 h-4 shrink-0" />
             GEMINI_API_KEY is not configured in environment secrets yet. Configure it in Settings &gt; Secrets to enable AI features.
           </p>
@@ -319,12 +319,12 @@ export const SettingsScreen: React.FC = () => {
       {/* Cloud Sync + Google Sheets Integration */}
       <section
         ref={sheetsSectionRef}
-        className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 space-y-4 scroll-mt-20"
+        className="card p-5 space-y-4 scroll-mt-20"
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h2 className="text-base font-semibold">Cloud Sync &amp; Google Sheets</h2>
-            <p className="text-xs text-zinc-500 mt-0.5">
+            <p className="text-[13px] text-zinc-500 mt-0.5">
               Currently using:{' '}
               <strong className="text-zinc-800 dark:text-zinc-200">
                 {db.settings.storageMode === 'cloud'
@@ -338,13 +338,13 @@ export const SettingsScreen: React.FC = () => {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36]">
+          <div className="flex flex-wrap items-center gap-1 p-1 rounded-2xl bg-subtle border border-transparent">
             <button
               type="button"
               onClick={() => setStorageTab('cloud')}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[36px] px-3 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${
                 storageTab === 'cloud'
-                  ? 'bg-white dark:bg-[#1A1C21] shadow-sm text-zinc-900 dark:text-zinc-100'
+                  ? 'bg-white dark:bg-surface shadow-sm text-zinc-900 dark:text-zinc-100'
                   : 'text-zinc-500'
               }`}
             >
@@ -353,9 +353,9 @@ export const SettingsScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setStorageTab('apps-script')}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[36px] px-3 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${
                 storageTab === 'apps-script'
-                  ? 'bg-white dark:bg-[#1A1C21] shadow-sm text-zinc-900 dark:text-zinc-100'
+                  ? 'bg-white dark:bg-surface shadow-sm text-zinc-900 dark:text-zinc-100'
                   : 'text-zinc-500'
               }`}
             >
@@ -364,9 +364,9 @@ export const SettingsScreen: React.FC = () => {
             <button
               type="button"
               onClick={() => setStorageTab('oauth')}
-              className={`min-h-[36px] px-3 rounded-lg text-xs font-medium transition-colors whitespace-nowrap ${
+              className={`min-h-[36px] px-3 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap ${
                 storageTab === 'oauth'
-                  ? 'bg-white dark:bg-[#1A1C21] shadow-sm text-zinc-900 dark:text-zinc-100'
+                  ? 'bg-white dark:bg-surface shadow-sm text-zinc-900 dark:text-zinc-100'
                   : 'text-zinc-500'
               }`}
             >
@@ -397,15 +397,15 @@ export const SettingsScreen: React.FC = () => {
                     await signInCloudAccount(cloudEmail, cloudPassword);
                   }
                 }}
-                className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] space-y-3"
+                className="p-4 rounded-2xl bg-subtle border border-transparent space-y-3"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
-                      <Cloud className="w-4 h-4 text-[#7C5CFC]" />
+                    <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-1.5">
+                      <Cloud className="w-4 h-4 text-accent" />
                       {cloudMode === 'signup' ? 'Create a MindSpace Cloud Account' : 'Sign in to MindSpace Cloud'}
                     </p>
-                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">
                       Open to all users—sync tasks, notes, ideas, projects, and reviews across devices via Cloud Firestore.
                     </p>
                   </div>
@@ -415,7 +415,7 @@ export const SettingsScreen: React.FC = () => {
                       setCloudMode((m) => (m === 'signup' ? 'signin' : 'signup'));
                       setCloudFormError(null);
                     }}
-                    className="text-xs font-medium text-[#7C5CFC] hover:underline whitespace-nowrap"
+                    className="text-[13px] font-semibold text-accent hover:underline whitespace-nowrap"
                   >
                     {cloudMode === 'signup' ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
                   </button>
@@ -428,7 +428,7 @@ export const SettingsScreen: React.FC = () => {
                     onChange={(e) => setCloudEmail(e.target.value)}
                     placeholder="Email address"
                     autoComplete="email"
-                    className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs min-w-0"
+                    className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] min-w-0"
                   />
                   <input
                     type="password"
@@ -437,7 +437,7 @@ export const SettingsScreen: React.FC = () => {
                     placeholder="Password (min 6 characters)"
                     minLength={6}
                     autoComplete={cloudMode === 'signup' ? 'new-password' : 'current-password'}
-                    className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs min-w-0"
+                    className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] min-w-0"
                   />
                 </div>
 
@@ -445,7 +445,7 @@ export const SettingsScreen: React.FC = () => {
                   <button
                     type="submit"
                     disabled={cloudAuthLoading}
-                    className="min-h-[40px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                    className="min-h-[40px] px-4 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
                   >
                     {cloudAuthLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                     {cloudMode === 'signup' ? 'Create Account & Send Verification' : 'Sign In'}
@@ -455,7 +455,7 @@ export const SettingsScreen: React.FC = () => {
                       type="button"
                       disabled={cloudAuthLoading}
                       onClick={() => sendCloudPasswordReset(cloudEmail)}
-                      className="min-h-[40px] px-3 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-[#1A1C21]"
+                      className="min-h-[40px] px-3 rounded-2xl border border-hairline text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 hover:bg-white dark:hover:bg-surface"
                     >
                       Forgot password?
                     </button>
@@ -463,7 +463,7 @@ export const SettingsScreen: React.FC = () => {
                 </div>
 
                 {(cloudFormError || cloudAuthError) && (
-                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex items-start gap-2 text-xs text-red-700 dark:text-red-300">
+                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex items-start gap-2 text-[13px] text-red-700 dark:text-red-300">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span className="leading-relaxed">{cloudFormError || cloudAuthError}</span>
                   </div>
@@ -471,22 +471,22 @@ export const SettingsScreen: React.FC = () => {
               </form>
             ) : (
               <div className="space-y-4">
-                <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] flex flex-wrap items-center justify-between gap-3">
+                <div className="p-3.5 rounded-2xl bg-subtle border border-transparent flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-[#7C5CFC]/15 text-[#7C5CFC] flex items-center justify-center text-xs font-semibold shrink-0">
+                    <div className="w-9 h-9 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[13px] font-semibold shrink-0">
                       {(cloudUser.displayName || cloudUser.email || 'M')[0].toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                         {cloudUser.displayName || 'MindSpace Cloud Account'}
                       </p>
-                      <p className="text-xs text-zinc-500 truncate">{cloudUser.email}</p>
+                      <p className="text-[13px] text-zinc-500 truncate">{cloudUser.email}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => signOutGoogleAccount()}
-                    className="min-h-[38px] px-3 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5"
+                    className="min-h-[38px] px-3 rounded-2xl border border-hairline text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5"
                   >
                     <LogOut className="w-3.5 h-3.5" /> Sign out
                   </button>
@@ -494,7 +494,7 @@ export const SettingsScreen: React.FC = () => {
 
                 {!cloudEmailVerified ? (
                   <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-3">
-                    <div className="flex items-start gap-2.5 text-xs text-amber-900 dark:text-amber-200">
+                    <div className="flex items-start gap-2.5 text-[13px] text-amber-900 dark:text-amber-200">
                       <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
                       <div className="space-y-1">
                         <p className="font-semibold">Verify your email to activate Cloud Firestore sync</p>
@@ -508,7 +508,7 @@ export const SettingsScreen: React.FC = () => {
                         type="button"
                         disabled={cloudAuthLoading}
                         onClick={() => checkCloudVerification()}
-                        className="min-h-[38px] px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                        className="min-h-[38px] px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
                       >
                         <MailCheck className="w-3.5 h-3.5" />
                         I&apos;ve Verified — Check Now
@@ -517,16 +517,16 @@ export const SettingsScreen: React.FC = () => {
                         type="button"
                         disabled={cloudAuthLoading}
                         onClick={() => resendCloudVerification()}
-                        className="min-h-[38px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-medium"
+                        className="min-h-[38px] px-3.5 rounded-xl bg-white dark:bg-surface border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-[13px] font-semibold"
                       >
                         Resend Verification Email
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <div className="p-4 rounded-xl border border-[#7C5CFC]/30 bg-[#F2EEFF]/40 dark:bg-[#7C5CFC]/10 space-y-3">
+                  <div className="p-4 rounded-xl border border-accent/30 bg-accent-soft/40 dark:bg-accent/10 space-y-3">
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 text-xs font-medium text-[#5B3CE0] dark:text-[#C4B5FD]">
+                      <div className="flex items-center gap-2 text-[13px] font-semibold text-accent-ink">
                         <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
                         <span>
                           Email verified ·{' '}
@@ -536,7 +536,7 @@ export const SettingsScreen: React.FC = () => {
                         </span>
                       </div>
                       {pendingCloudChanges > 0 && (
-                        <span className="text-[11px] font-mono-tabular text-zinc-500">
+                        <span className="text-[12px] font-mono-tabular text-zinc-500">
                           {pendingCloudChanges} pending
                         </span>
                       )}
@@ -562,7 +562,7 @@ export const SettingsScreen: React.FC = () => {
                             },
                           });
                         }}
-                        className="min-h-[42px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] disabled:opacity-45 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                        className="min-h-[42px] px-4 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
                       >
                         {isSyncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
                         Push &amp; Enable Auto-Sync
@@ -588,7 +588,7 @@ export const SettingsScreen: React.FC = () => {
                             },
                           });
                         }}
-                        className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] disabled:opacity-45 text-xs font-medium inline-flex items-center gap-1.5"
+                        className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline disabled:opacity-45 text-[13px] font-semibold inline-flex items-center gap-1.5"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} /> Pull from Cloud
                       </button>
@@ -597,7 +597,7 @@ export const SettingsScreen: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => updateSettings({ storageMode: 'demo' })}
-                          className="min-h-[42px] px-3 rounded-xl text-xs text-zinc-500 hover:underline"
+                          className="min-h-[42px] px-3 rounded-xl text-[13px] text-zinc-500 hover:underline"
                         >
                           Use Local Only
                         </button>
@@ -607,7 +607,7 @@ export const SettingsScreen: React.FC = () => {
                 )}
 
                 {syncError && (
-                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex items-start gap-2 text-xs text-red-700 dark:text-red-300">
+                  <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex items-start gap-2 text-[13px] text-red-700 dark:text-red-300">
                     <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                     <span className="leading-relaxed">{syncError}</span>
                   </div>
@@ -618,22 +618,22 @@ export const SettingsScreen: React.FC = () => {
         ) : storageTab === 'oauth' ? (
           <div className="space-y-4">
             {!hasGoogleToken ? (
-              <div className="p-4 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] space-y-3">
+              <div className="p-4 rounded-2xl bg-subtle border border-transparent space-y-3">
                 <div className="space-y-1">
-                  <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100">
+                  <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
                     {db.settings.storageMode === 'google-oauth' && db.settings.googleSpreadsheetName
                       ? `Reconnect Google account to sync "${db.settings.googleSpreadsheetName}"`
                       : 'Connect your Google account'}
                   </p>
-                  <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                  <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
                     Sign in with Google to browse your Drive spreadsheets, create a dedicated MindSpace workbook, and sync your productivity records with confirmation.
                   </p>
-                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                  <p className="text-[12px] text-zinc-500 dark:text-zinc-400">
                     Seeing <strong>Error 403: access_denied</strong> on Google Sign-In? Publish the OAuth consent screen to <strong>In production</strong> in Google Cloud Console so every Google user can sign in, or switch to the{' '}
                     <button
                       type="button"
                       onClick={() => setStorageTab('apps-script')}
-                      className="text-[#7C5CFC] underline font-medium"
+                      className="text-accent underline font-semibold"
                     >
                       Apps Script URL tab
                     </button>{' '}
@@ -651,7 +651,7 @@ export const SettingsScreen: React.FC = () => {
             ) : (
               <div className="space-y-4">
                 {/* Connected Account Header */}
-                <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] flex flex-wrap items-center justify-between gap-3">
+                <div className="p-3.5 rounded-2xl bg-subtle border border-transparent flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
                     {googleUser?.photoURL ? (
                       <img
@@ -661,21 +661,21 @@ export const SettingsScreen: React.FC = () => {
                         referrerPolicy="no-referrer"
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded-full bg-[#7C5CFC]/15 text-[#7C5CFC] flex items-center justify-center text-xs font-semibold shrink-0">
+                      <div className="w-9 h-9 rounded-full bg-accent/15 text-accent flex items-center justify-center text-[13px] font-semibold shrink-0">
                         {(googleUser?.displayName || googleUser?.email || 'G')[0].toUpperCase()}
                       </div>
                     )}
                     <div className="min-w-0">
-                      <p className="text-sm font-medium text-zinc-900 dark:text-zinc-100 truncate">
+                      <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 truncate">
                         {googleUser?.displayName || 'Google Account Connected'}
                       </p>
-                      <p className="text-xs text-zinc-500 truncate">{googleUser?.email}</p>
+                      <p className="text-[13px] text-zinc-500 truncate">{googleUser?.email}</p>
                     </div>
                   </div>
                   <button
                     type="button"
                     onClick={() => signOutGoogleAccount()}
-                    className="min-h-[38px] px-3 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5"
+                    className="min-h-[38px] px-3 rounded-2xl border border-hairline text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5"
                   >
                     <LogOut className="w-3.5 h-3.5" /> Sign out
                   </button>
@@ -685,7 +685,7 @@ export const SettingsScreen: React.FC = () => {
                   <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-3">
                     <div className="flex items-start gap-2.5">
                       <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />
-                      <div className="space-y-1.5 text-xs text-amber-900 dark:text-amber-200">
+                      <div className="space-y-1.5 text-[13px] text-amber-900 dark:text-amber-200">
                         <p className="font-semibold">
                           Google Sheets &amp; Drive access not granted yet
                         </p>
@@ -695,7 +695,7 @@ export const SettingsScreen: React.FC = () => {
                           <li>On <em>Select what MindSpace can access</em>, checkboxes start unchecked — tick <strong>Select all</strong> (or both Google Sheets and Google Drive), then click <strong>Continue</strong>.</li>
                         </ol>
                         {grantedGoogleScopes.length > 0 && (
-                          <p className="text-[11px] opacity-80">
+                          <p className="text-[12px] opacity-80">
                             Granted so far:{' '}
                             {grantedGoogleScopes
                               .map((s) => s.replace('https://www.googleapis.com/auth/', ''))
@@ -712,7 +712,7 @@ export const SettingsScreen: React.FC = () => {
                           setSheetError(null);
                           await grantSheetsPermissions();
                         }}
-                        className="min-h-[38px] px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                        className="min-h-[38px] px-3.5 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
                       >
                         {googleAuthLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                         Grant Google Sheets &amp; Drive Access
@@ -723,7 +723,7 @@ export const SettingsScreen: React.FC = () => {
                           setSheetError(null);
                           setStorageTab('apps-script');
                         }}
-                        className="min-h-[38px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-xs font-medium hover:bg-amber-100/60 dark:hover:bg-amber-900/30"
+                        className="min-h-[38px] px-3.5 rounded-xl bg-white dark:bg-surface border border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200 text-[13px] font-semibold hover:bg-amber-100/60 dark:hover:bg-amber-900/30"
                       >
                         Or connect via Apps Script URL
                       </button>
@@ -733,7 +733,7 @@ export const SettingsScreen: React.FC = () => {
 
                 {(sheetError || syncError) && (
                   <div className="p-3.5 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex flex-col gap-2">
-                    <div className="flex items-start gap-2 text-xs text-red-700 dark:text-red-300">
+                    <div className="flex items-start gap-2 text-[13px] text-red-700 dark:text-red-300">
                       <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
                       <span className="leading-relaxed">{sheetError || syncError}</span>
                     </div>
@@ -746,7 +746,7 @@ export const SettingsScreen: React.FC = () => {
                             setSheetError(null);
                             await grantSheetsPermissions();
                           }}
-                          className="min-h-[34px] px-3 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-xs font-medium"
+                          className="min-h-[34px] px-3 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-[13px] font-semibold"
                         >
                           Re-authorize Google Permissions
                         </button>
@@ -757,10 +757,10 @@ export const SettingsScreen: React.FC = () => {
 
                 {/* Connected Spreadsheet Card */}
                 {db.settings.googleSpreadsheetId && (
-                  <div className="p-4 rounded-xl border border-[#7C5CFC]/30 bg-[#F2EEFF]/40 dark:bg-[#7C5CFC]/10 space-y-3">
+                  <div className="p-4 rounded-xl border border-accent/30 bg-accent-soft/40 dark:bg-accent/10 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0 space-y-0.5">
-                        <div className="flex items-center gap-1.5 text-xs font-medium text-[#5B3CE0] dark:text-[#C4B5FD]">
+                        <div className="flex items-center gap-1.5 text-[13px] font-semibold text-accent-ink">
                           <FileSpreadsheet className="w-4 h-4 shrink-0" />
                           <span>Linked Google Spreadsheet</span>
                         </div>
@@ -768,7 +768,7 @@ export const SettingsScreen: React.FC = () => {
                           {connectedMeta?.title || db.settings.googleSpreadsheetName || db.settings.googleSpreadsheetId}
                         </p>
                         {connectedMeta && (
-                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                          <p className="text-[12px] text-zinc-500 dark:text-zinc-400">
                             {connectedMeta.sheetTitles.length} sheet tab(s): {connectedMeta.sheetTitles.join(', ')}
                           </p>
                         )}
@@ -781,7 +781,7 @@ export const SettingsScreen: React.FC = () => {
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="min-h-[36px] px-3 rounded-lg bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5"
+                        className="min-h-[36px] px-3 rounded-lg bg-white dark:bg-surface border border-hairline text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5"
                       >
                         Open Sheet <ExternalLink className="w-3.5 h-3.5" />
                       </a>
@@ -811,7 +811,7 @@ export const SettingsScreen: React.FC = () => {
                             },
                           });
                         }}
-                        className="min-h-[42px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] disabled:opacity-45 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                        className="min-h-[42px] px-4 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
                       >
                         {isSyncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
                         {pendingSheetsChanges > 0
@@ -843,7 +843,7 @@ export const SettingsScreen: React.FC = () => {
                             },
                           });
                         }}
-                        className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] disabled:opacity-45 text-xs font-medium inline-flex items-center gap-1.5"
+                        className="min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline disabled:opacity-45 text-[13px] font-semibold inline-flex items-center gap-1.5"
                       >
                         <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} /> Pull from Sheet
                       </button>
@@ -858,7 +858,7 @@ export const SettingsScreen: React.FC = () => {
                               googleSpreadsheetName: '',
                             })
                           }
-                          className="min-h-[42px] px-3 rounded-xl text-xs text-zinc-500 hover:underline"
+                          className="min-h-[42px] px-3 rounded-xl text-[13px] text-zinc-500 hover:underline"
                         >
                           Disconnect Sheet
                         </button>
@@ -869,8 +869,8 @@ export const SettingsScreen: React.FC = () => {
 
                 {/* Create or Pick a Google Sheet */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] space-y-2.5">
-                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                  <div className="p-3.5 rounded-2xl bg-subtle border border-transparent space-y-2.5">
+                    <label className="block text-[13px] font-semibold text-zinc-700 dark:text-zinc-300">
                       Create New MindSpace Spreadsheet
                     </label>
                     <input
@@ -878,7 +878,7 @@ export const SettingsScreen: React.FC = () => {
                       value={newSheetTitle}
                       onChange={(e) => setNewSheetTitle(e.target.value)}
                       placeholder="MindSpace — Personal Productivity OS"
-                      className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs min-w-0"
+                      className="w-full min-h-[40px] px-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] min-w-0"
                     />
                     <button
                       type="button"
@@ -907,7 +907,7 @@ export const SettingsScreen: React.FC = () => {
                           },
                         });
                       }}
-                      className="w-full min-h-[40px] px-3.5 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] disabled:opacity-60 text-white text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                      className="w-full min-h-[40px] px-3.5 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-60 text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
                     >
                       {isSyncing ? (
                         <>
@@ -921,12 +921,12 @@ export const SettingsScreen: React.FC = () => {
                     </button>
                   </div>
 
-                  <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] flex flex-col justify-between gap-2.5">
+                  <div className="p-3.5 rounded-2xl bg-subtle border border-transparent flex flex-col justify-between gap-2.5">
                     <div className="space-y-1">
-                      <p className="text-xs font-medium text-zinc-700 dark:text-zinc-300">
+                      <p className="text-[13px] font-semibold text-zinc-700 dark:text-zinc-300">
                         Use an Existing Google Sheet
                       </p>
-                      <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <p className="text-[12px] text-zinc-500 dark:text-zinc-400">
                         Browse MindSpace spreadsheets in your Google Drive or paste any Google Sheet URL/ID to inspect and connect.
                       </p>
                     </div>
@@ -942,9 +942,9 @@ export const SettingsScreen: React.FC = () => {
                         setInspectedMeta(null);
                         loadDriveSpreadsheets();
                       }}
-                      className="w-full min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] hover:border-[#7C5CFC] text-xs font-medium inline-flex items-center justify-center gap-1.5"
+                      className="w-full min-h-[40px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline hover:border-accent text-[13px] font-semibold inline-flex items-center justify-center gap-1.5"
                     >
-                      <FolderOpen className="w-3.5 h-3.5 text-[#7C5CFC]" /> Browse Drive Spreadsheets
+                      <FolderOpen className="w-3.5 h-3.5 text-accent" /> Browse Drive Spreadsheets
                     </button>
                   </div>
                 </div>
@@ -953,9 +953,9 @@ export const SettingsScreen: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="p-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] space-y-2.5">
+            <div className="p-3.5 rounded-2xl bg-subtle border border-transparent space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs font-semibold text-zinc-800 dark:text-zinc-200">
+                <p className="text-[13px] font-semibold text-zinc-800 dark:text-zinc-200">
                   4-Step Direct Google Sheet Connection (No OAuth checkboxes needed)
                 </p>
                 <div className="flex items-center gap-2">
@@ -965,27 +965,27 @@ export const SettingsScreen: React.FC = () => {
                       navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_CODE);
                       showToast('Copied Code.gs to clipboard', 'success');
                     }}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#7C5CFC] text-white text-xs font-medium inline-flex items-center gap-1.5"
+                    className="min-h-[34px] px-3 rounded-lg bg-accent text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
                   >
                     <Copy className="w-3.5 h-3.5" /> Copy Code.gs
                   </button>
                   <button
                     type="button"
                     onClick={() => setScriptModalOpen(true)}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#F2EEFF] dark:bg-[#7C5CFC]/20 text-[#5B3CE0] dark:text-[#C4B5FD] text-xs font-medium inline-flex items-center gap-1.5"
+                    className="min-h-[34px] px-3 rounded-lg bg-accent-soft dark:bg-accent/20 text-accent-ink text-[13px] font-semibold inline-flex items-center gap-1.5"
                   >
                     <Code2 className="w-3.5 h-3.5" /> View Code
                   </button>
                 </div>
               </div>
-              <ol className="list-decimal list-inside text-[11px] text-zinc-600 dark:text-zinc-400 space-y-1 leading-relaxed">
+              <ol className="list-decimal list-inside text-[12px] text-zinc-600 dark:text-zinc-400 space-y-1 leading-relaxed">
                 <li>
                   Create or open any Google Sheet (for example at{' '}
                   <a
                     href="https://sheets.new"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-[#7C5CFC] underline font-medium"
+                    className="text-accent underline font-semibold"
                   >
                     sheets.new
                   </a>
@@ -1002,7 +1002,7 @@ export const SettingsScreen: React.FC = () => {
             </div>
 
             <div className="space-y-2">
-              <label className="block text-xs font-medium text-zinc-500">
+              <label className="block text-[13px] font-semibold text-zinc-500">
                 Google Apps Script Web App URL
               </label>
               <input
@@ -1010,14 +1010,14 @@ export const SettingsScreen: React.FC = () => {
                 value={scriptUrl}
                 onChange={(e) => setScriptUrl(e.target.value)}
                 placeholder="https://script.google.com/macros/s/.../exec"
-                className="w-full min-h-[44px] px-3.5 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-mono min-w-0"
+                className="w-full min-h-[44px] px-3.5 rounded-2xl bg-subtle border border-transparent text-[13px] font-mono min-w-0"
               />
               <div className="flex flex-wrap items-center gap-2 pt-1">
                 <button
                   type="button"
                   onClick={handleTestSheetsConnection}
                   disabled={testingSheet || !scriptUrl.trim()}
-                  className="min-h-[42px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] disabled:opacity-45 text-white text-xs font-medium inline-flex items-center gap-1.5"
+                  className="min-h-[42px] px-4 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-45 text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
                 >
                   {testingSheet ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5" />}
                   Connect & Test
@@ -1029,7 +1029,7 @@ export const SettingsScreen: React.FC = () => {
                       type="button"
                       disabled={isSyncing}
                       onClick={() => syncNowWithSheets().catch((e) => setSheetError(e.message))}
-                      className="min-h-[42px] px-3.5 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] disabled:opacity-45 text-xs font-medium inline-flex items-center gap-1.5"
+                      className="min-h-[42px] px-3.5 rounded-2xl border border-hairline disabled:opacity-45 text-[13px] font-semibold inline-flex items-center gap-1.5"
                     >
                       {isSyncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <UploadCloud className="w-3.5 h-3.5" />}
                       Push Local Snapshot
@@ -1038,14 +1038,14 @@ export const SettingsScreen: React.FC = () => {
                       type="button"
                       disabled={isSyncing}
                       onClick={() => pullFromSheets().catch((e) => setSheetError(e.message))}
-                      className="min-h-[42px] px-3.5 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] disabled:opacity-45 text-xs font-medium inline-flex items-center gap-1.5"
+                      className="min-h-[42px] px-3.5 rounded-2xl border border-hairline disabled:opacity-45 text-[13px] font-semibold inline-flex items-center gap-1.5"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} /> Pull from Sheet
                     </button>
                     <button
                       type="button"
                       onClick={() => updateSettings({ storageMode: 'demo' })}
-                      className="min-h-[42px] px-3 rounded-xl text-xs text-zinc-500 hover:underline"
+                      className="min-h-[42px] px-3 rounded-xl text-[13px] text-zinc-500 hover:underline"
                     >
                       Switch to Local Device Storage
                     </button>
@@ -1057,7 +1057,7 @@ export const SettingsScreen: React.FC = () => {
         )}
 
         {sheetStatus && (
-          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-300">
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 flex items-center gap-2 text-[13px] text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{sheetStatus}</span>
           </div>
@@ -1067,7 +1067,7 @@ export const SettingsScreen: React.FC = () => {
           : storageTab === 'oauth'
             ? !hasGoogleToken && Boolean(sheetError || syncError)
             : Boolean(sheetError)) && (
-          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex items-start gap-2 text-xs text-red-700 dark:text-red-300">
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex items-start gap-2 text-[13px] text-red-700 dark:text-red-300">
             <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span>
               {storageTab === 'cloud' ? sheetError : sheetError || syncError}
@@ -1075,27 +1075,27 @@ export const SettingsScreen: React.FC = () => {
           </div>
         )}
         {db.settings.lastSyncedAt && (
-          <p className="text-[11px] text-zinc-400 font-mono-tabular">
+          <p className="text-[12px] text-zinc-400 font-mono-tabular">
             Last synced: {new Date(db.settings.lastSyncedAt).toLocaleString()}
           </p>
         )}
       </section>
 
       {/* Export & Reset */}
-      <section className="rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 space-y-3">
+      <section className="card p-5 space-y-3">
         <h2 className="text-base font-semibold">Backup & Data Export</h2>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={handleExportJSON}
-            className="min-h-[42px] px-4 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium inline-flex items-center gap-1.5"
+            className="min-h-[42px] px-4 rounded-2xl border border-hairline text-[13px] font-semibold inline-flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" /> Export Full JSON Backup
           </button>
           <button
             type="button"
             onClick={handleExportTasksCSV}
-            className="min-h-[42px] px-4 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium inline-flex items-center gap-1.5"
+            className="min-h-[42px] px-4 rounded-2xl border border-hairline text-[13px] font-semibold inline-flex items-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" /> Export Tasks CSV
           </button>
@@ -1112,7 +1112,7 @@ export const SettingsScreen: React.FC = () => {
                   onConfirm: () => startFreshWorkspace({ onboardingCompleted: true }),
                 })
               }
-              className="min-h-[42px] px-4 rounded-xl text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[42px] px-4 rounded-xl text-[13px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <Trash2 className="w-3.5 h-3.5" /> Start Fresh
             </button>
@@ -1130,7 +1130,7 @@ export const SettingsScreen: React.FC = () => {
                   },
                 })
               }
-              className="min-h-[42px] px-4 rounded-xl text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 whitespace-nowrap"
+              className="min-h-[42px] px-4 rounded-xl text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1.5 whitespace-nowrap"
             >
               <RotateCcw className="w-3.5 h-3.5" /> Load Sample Data
             </button>
@@ -1173,12 +1173,12 @@ export const SettingsScreen: React.FC = () => {
               value={manualSheetInput}
               onChange={(e) => setManualSheetInput(e.target.value)}
               placeholder="Paste Google Sheet URL or ID to inspect..."
-              className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs min-w-0"
+              className="flex-1 min-h-[40px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px] min-w-0"
             />
             <button
               type="submit"
               disabled={inspectingManual || !manualSheetInput.trim()}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#7C5CFC] disabled:opacity-45 text-white text-xs font-medium shrink-0 inline-flex items-center gap-1.5"
+              className="min-h-[40px] px-3.5 rounded-xl bg-accent disabled:opacity-45 text-white text-[13px] font-semibold shrink-0 inline-flex items-center gap-1.5"
             >
               {inspectingManual && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Inspect URL
@@ -1193,14 +1193,14 @@ export const SettingsScreen: React.FC = () => {
                 value={driveSearch}
                 onChange={(e) => setDriveSearch(e.target.value)}
                 placeholder="Filter spreadsheets by name..."
-                className="w-full min-h-[40px] pl-9 pr-3 rounded-xl bg-[#FAF9F6] dark:bg-[#121316] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs"
+                className="w-full min-h-[40px] pl-9 pr-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
               />
             </div>
             <button
               type="button"
               disabled={loadingDrive}
               onClick={loadDriveSpreadsheets}
-              className="min-h-[40px] px-3 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium inline-flex items-center gap-1.5 shrink-0"
+              className="min-h-[40px] px-3 rounded-2xl border border-hairline text-[13px] font-semibold inline-flex items-center gap-1.5 shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingDrive ? 'animate-spin' : ''}`} />
               Refresh
@@ -1208,17 +1208,17 @@ export const SettingsScreen: React.FC = () => {
           </div>
 
           {sheetError && (
-            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex items-start gap-2 text-xs text-red-700 dark:text-red-300">
+            <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 flex items-start gap-2 text-[13px] text-red-700 dark:text-red-300">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{sheetError}</span>
             </div>
           )}
 
           {inspectedMeta && (
-            <div className="p-3.5 rounded-xl bg-[#F2EEFF]/60 dark:bg-[#7C5CFC]/15 border border-[#7C5CFC]/30 space-y-2.5">
+            <div className="p-3.5 rounded-xl bg-accent-soft/60 dark:bg-accent/15 border border-accent/30 space-y-2.5">
               <div>
-                <p className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{inspectedMeta.title}</p>
-                <p className="text-[11px] text-zinc-600 dark:text-zinc-300 mt-0.5">
+                <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100">{inspectedMeta.title}</p>
+                <p className="text-[12px] text-zinc-600 dark:text-zinc-300 mt-0.5">
                   Tabs found ({inspectedMeta.sheetTitles.length}): {inspectedMeta.sheetTitles.join(', ') || 'None'}
                 </p>
               </div>
@@ -1243,7 +1243,7 @@ export const SettingsScreen: React.FC = () => {
                       },
                     });
                   }}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-[#7C5CFC] text-white text-xs font-medium inline-flex items-center gap-1.5"
+                  className="min-h-[38px] px-3.5 rounded-xl bg-accent text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
                 >
                   <UploadCloud className="w-3.5 h-3.5" /> Initialize & Push Local Data
                 </button>
@@ -1268,7 +1268,7 @@ export const SettingsScreen: React.FC = () => {
                       },
                     });
                   }}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] text-xs font-medium inline-flex items-center gap-1.5"
+                  className="min-h-[38px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] font-semibold inline-flex items-center gap-1.5"
                 >
                   <Download className="w-3.5 h-3.5" /> Load Existing MindSpace Data
                 </button>
@@ -1277,11 +1277,11 @@ export const SettingsScreen: React.FC = () => {
           )}
 
           {loadingDrive ? (
-            <div className="py-10 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
-              <Loader2 className="w-4 h-4 animate-spin text-[#7C5CFC]" /> Loading your Google Drive spreadsheets...
+            <div className="py-10 text-center text-[13px] text-zinc-500 flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-accent" /> Loading your Google Drive spreadsheets...
             </div>
           ) : (
-            <div className="divide-y divide-[#E6E3DC] dark:divide-[#2A2D36] max-h-[320px] overflow-y-auto rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36]">
+            <div className="divide-y divide-hairline dark:divide-hairline max-h-[320px] overflow-y-auto rounded-2xl border border-hairline">
               {driveFiles
                 .filter((f) =>
                   driveSearch.trim() ? f.name.toLowerCase().includes(driveSearch.trim().toLowerCase()) : true
@@ -1298,26 +1298,26 @@ export const SettingsScreen: React.FC = () => {
                         setSheetError(err instanceof Error ? err.message : 'Failed to inspect spreadsheet');
                       }
                     }}
-                    className={`w-full text-left p-3 hover:bg-[#FAF9F6] dark:hover:bg-[#1E2026] flex items-center justify-between gap-2 transition-colors ${
-                      inspectedMeta?.spreadsheetId === file.id ? 'bg-[#F2EEFF]/50 dark:bg-[#7C5CFC]/10' : ''
+                    className={`w-full text-left p-3 hover:bg-canvas dark:hover:bg-surface flex items-center justify-between gap-2 transition-colors ${
+                      inspectedMeta?.spreadsheetId === file.id ? 'bg-accent-soft/50 dark:bg-accent/10' : ''
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <FileSpreadsheet className="w-4 h-4 text-emerald-600 shrink-0" />
                       <div className="min-w-0">
-                        <p className="text-xs font-medium text-zinc-900 dark:text-zinc-100 truncate">{file.name}</p>
+                        <p className="text-[13px] font-semibold text-zinc-900 dark:text-zinc-100 truncate">{file.name}</p>
                         {file.modifiedTime && (
-                          <p className="text-[11px] text-zinc-400">
+                          <p className="text-[12px] text-zinc-400">
                             Updated {new Date(file.modifiedTime).toLocaleDateString()}
                           </p>
                         )}
                       </div>
                     </div>
-                    <span className="text-[11px] font-medium text-[#7C5CFC] shrink-0">Inspect</span>
+                    <span className="text-[12px] font-semibold text-accent shrink-0">Inspect</span>
                   </button>
                 ))}
               {driveFiles.length === 0 && !loadingDrive && (
-                <p className="p-6 text-center text-xs text-zinc-500">
+                <p className="p-6 text-center text-[13px] text-zinc-500">
                   No spreadsheets found in your Google Drive. Create a new MindSpace spreadsheet instead.
                 </p>
               )}
@@ -1340,13 +1340,13 @@ export const SettingsScreen: React.FC = () => {
               navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_CODE);
               showToast('Copied Apps Script code', 'success');
             }}
-            className="w-full min-h-[44px] rounded-xl bg-[#7C5CFC] text-white text-sm font-medium inline-flex items-center justify-center gap-2"
+            className="w-full min-h-[44px] rounded-xl bg-accent text-white text-sm font-semibold inline-flex items-center justify-center gap-2"
           >
             <Copy className="w-4 h-4" /> Copy Code.gs to Clipboard
           </button>
         }
       >
-        <pre className="p-4 rounded-xl bg-[#121316] text-zinc-200 text-xs font-mono overflow-x-auto leading-relaxed">
+        <pre className="p-4 rounded-xl bg-canvas text-zinc-200 text-[13px] font-mono overflow-x-auto leading-relaxed">
           {GOOGLE_APPS_SCRIPT_CODE}
         </pre>
       </BottomSheet>

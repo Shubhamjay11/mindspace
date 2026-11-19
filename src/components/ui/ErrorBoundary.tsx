@@ -26,8 +26,8 @@ export class ErrorBoundary extends React.Component<
   render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-dvh bg-[#FAF9F6] dark:bg-[#121316] text-zinc-900 dark:text-zinc-100 flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-3xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-6 space-y-4">
+        <div className="min-h-dvh bg-canvas text-zinc-900 dark:text-zinc-100 flex items-center justify-center p-6">
+          <div className="max-w-md w-full card p-6 space-y-4">
             <div className="flex items-center gap-2.5 text-red-600 dark:text-red-400">
               <AlertCircle className="w-5 h-5 shrink-0" />
               <h1 className="font-display text-lg font-semibold">Something went wrong</h1>
@@ -41,7 +41,7 @@ export class ErrorBoundary extends React.Component<
                 this.setState({ hasError: false, errorMessage: '' });
                 window.location.reload();
               }}
-              className="min-h-[44px] px-4 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white text-sm font-medium inline-flex items-center gap-2"
+              className="min-h-[44px] px-4 rounded-2xl bg-accent hover:bg-accent-hover text-white text-sm font-bold inline-flex items-center gap-2 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
             >
               <RotateCcw className="w-4 h-4" />
               Reload MindSpace

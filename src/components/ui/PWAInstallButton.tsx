@@ -13,8 +13,8 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
       <button
         type="button"
         onClick={install}
-        className={`inline-flex items-center justify-center gap-2 rounded-xl bg-[#7C5CFC] hover:bg-[#6A48F5] text-white font-medium transition-colors whitespace-nowrap shrink-0 ${
-          compact ? 'min-h-[40px] px-3 py-1.5 text-xs' : 'min-h-[44px] px-4 py-2 text-sm'
+        className={`inline-flex items-center justify-center gap-2 rounded-lg border border-hairline text-ink-2 hover:text-ink hover:bg-subtle font-semibold transition-colors whitespace-nowrap shrink-0 ${
+          compact ? 'min-h-[40px] px-3 py-1.5 text-[13px]' : 'min-h-[44px] px-4 py-2 text-sm'
         }`}
       >
         <Download className="w-4 h-4" />
@@ -29,8 +29,8 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
         <button
           type="button"
           onClick={() => setShowIOSGuide(true)}
-          className={`inline-flex items-center justify-center gap-2 rounded-xl border border-[#E6E3DC] dark:border-[#2A2D36] text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-medium transition-colors whitespace-nowrap shrink-0 ${
-            compact ? 'min-h-[40px] px-3 py-1.5 text-xs' : 'min-h-[44px] px-4 py-2 text-sm'
+          className={`inline-flex items-center justify-center gap-2 rounded-2xl border border-hairline text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 font-semibold transition-colors whitespace-nowrap shrink-0 ${
+            compact ? 'min-h-[40px] px-3 py-1.5 text-[13px]' : 'min-h-[44px] px-4 py-2 text-sm'
           }`}
         >
           <Smartphone className="w-4 h-4" />
@@ -39,7 +39,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
 
         {showIOSGuide && (
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
-            <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#1A1C21] border border-[#E6E3DC] dark:border-[#2A2D36] p-5 shadow-xl">
+            <div className="w-full max-w-sm card p-5 shadow-xl">
               <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
                 Install MindSpace on iOS
               </h3>
@@ -51,7 +51,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
               <button
                 type="button"
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-4 w-full min-h-[44px] rounded-xl bg-zinc-100 dark:bg-zinc-800 text-sm font-medium text-zinc-900 dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
+                className="mt-4 w-full min-h-[44px] rounded-xl bg-zinc-100 dark:bg-zinc-800 text-sm font-semibold text-zinc-900 dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors"
               >
                 Close
               </button>
