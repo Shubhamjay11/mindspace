@@ -618,7 +618,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => insertFormatting('\n## ')}
                       title="Heading"
-                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-xl text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Heading2 className="w-3.5 h-3.5" /> Heading
                     </button>
@@ -626,7 +626,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => insertFormatting('\n- ')}
                       title="Bullet list"
-                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-xl text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <List className="w-3.5 h-3.5" /> Bullet
                     </button>
@@ -634,7 +634,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => insertFormatting('\n1. ')}
                       title="Numbered list"
-                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-xl text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <ListOrdered className="w-3.5 h-3.5" /> Numbered
                     </button>
@@ -642,7 +642,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => insertFormatting('\n- [ ] ')}
                       title="Checklist item"
-                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-xl text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <CheckSquare className="w-3.5 h-3.5" /> Checklist
                     </button>
@@ -650,7 +650,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       type="button"
                       onClick={() => insertFormatting('[Link title](https://)')}
                       title="Insert link"
-                      className="min-h-[34px] px-2.5 rounded-lg text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[34px] px-2.5 rounded-xl text-[13px] hover:bg-zinc-200/70 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Link2 className="w-3.5 h-3.5" /> Link
                     </button>
@@ -836,7 +836,7 @@ export const NotesIdeasScreen: React.FC = () => {
                                       });
                                       setAddedTaskKeys((prev) => new Set(prev).add(taskKey));
                                     }}
-                                    className="px-2.5 py-1 rounded-lg bg-accent disabled:bg-emerald-600 disabled:opacity-90 text-white font-semibold shrink-0"
+                                    className="px-2.5 py-1 rounded-xl bg-accent disabled:bg-emerald-600 disabled:opacity-90 text-white font-semibold shrink-0"
                                   >
                                     {alreadyAdded ? 'Added' : 'Add Task'}
                                   </button>
@@ -914,7 +914,7 @@ export const NotesIdeasScreen: React.FC = () => {
                         <span className="font-semibold text-accent">{idea.status}</span>
                         <span>{proj ? proj.name : 'Unassigned'}</span>
                       </div>
-                      <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                      <h3 className="font-display text-[18px] font-extrabold text-zinc-900 dark:text-zinc-100">
                         {idea.title}
                       </h3>
                       {idea.description && (
@@ -933,7 +933,7 @@ export const NotesIdeasScreen: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => openIdeaModal(idea)}
-                        className="min-h-[36px] px-3 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-[13px] font-semibold"
+                        className="min-h-[36px] px-3 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[13px] font-semibold"
                       >
                         Open & Expand
                       </button>
@@ -957,7 +957,7 @@ export const NotesIdeasScreen: React.FC = () => {
                               tags: idea.tags,
                             });
                           }}
-                          className="min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                          className="min-h-[36px] px-2.5 rounded-xl text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                         >
                           To Task <ArrowRight className="w-3 h-3" />
                         </button>
@@ -982,7 +982,7 @@ export const NotesIdeasScreen: React.FC = () => {
                             await updateIdea(idea.id, { projectId: projCreated.id, status: 'Building' });
                             navigateTo('projects', { projectId: projCreated.id });
                           }}
-                          className="min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold text-accent hover:bg-accent-soft dark:hover:bg-accent/20 inline-flex items-center gap-1"
+                          className="min-h-[36px] px-2.5 rounded-xl text-[13px] font-semibold text-accent hover:bg-accent-soft dark:hover:bg-accent/20 inline-flex items-center gap-1"
                         >
                           <FolderKanban className="w-3.5 h-3.5" /> {proj ? 'Open Project' : 'To Project'}
                         </button>
@@ -1194,7 +1194,7 @@ export const NotesIdeasScreen: React.FC = () => {
                             await createTask({ title: st, projectId: ideaProjectId || null });
                             setAddedTaskKeys((prev) => new Set(prev).add(key));
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-accent disabled:bg-emerald-600 disabled:opacity-90 text-white font-semibold shrink-0"
+                          className="px-2.5 py-1 rounded-xl bg-accent disabled:bg-emerald-600 disabled:opacity-90 text-white font-semibold shrink-0"
                         >
                           {added ? 'Added' : 'Add Task'}
                         </button>

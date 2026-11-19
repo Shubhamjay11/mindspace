@@ -40,7 +40,7 @@ export const PWAInstallButton: React.FC<{ compact?: boolean }> = ({ compact = fa
         {showIOSGuide && (
           <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-sm card p-5 shadow-xl">
-              <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+              <h3 className="font-display text-[18px] font-extrabold text-zinc-900 dark:text-zinc-100">
                 Install MindSpace on iOS
               </h3>
               <ol className="mt-3 space-y-2 text-sm text-zinc-600 dark:text-zinc-300 list-decimal list-inside">

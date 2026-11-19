@@ -233,7 +233,7 @@ export const ProjectsScreen: React.FC = () => {
                 {selectedProject.status}
                 {selectedProject.targetDate ? ` · Target ${formatReadableDate(selectedProject.targetDate)}` : ''}
               </p>
-              <h2 className="font-display text-2xl font-semibold text-zinc-900 dark:text-zinc-100 mt-0.5">
+              <h2 className="font-display text-[26px] font-extrabold text-zinc-900 dark:text-zinc-100 mt-0.5">
                 {selectedProject.name}
               </h2>
               {selectedProject.description && (
@@ -282,7 +282,7 @@ export const ProjectsScreen: React.FC = () => {
         {workspaceTab === 'Overview' && (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <section className="lg:col-span-6 card p-4 md:p-5 space-y-3">
-              <h3 className="text-base font-semibold">Milestones</h3>
+              <h3 className="font-display text-[18px] font-extrabold">Milestones</h3>
               <div className="space-y-2">
                 {selectedProject.milestones.length === 0 ? (
                   <p className="text-[13px] text-zinc-500">No milestones yet.</p>
@@ -364,7 +364,7 @@ export const ProjectsScreen: React.FC = () => {
 
             <section className="lg:col-span-6 card p-4 md:p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h3 className="text-base font-semibold flex items-center gap-1.5">
+                <h3 className="font-display text-[18px] font-extrabold flex items-center gap-1.5">
                   <Lightbulb className="w-4 h-4 text-accent" /> AI Project Summary
                 </h3>
                 <button
@@ -404,7 +404,7 @@ export const ProjectsScreen: React.FC = () => {
                                 projectId: selectedProject.id,
                               })
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-accent text-white font-semibold shrink-0"
+                            className="px-2.5 py-1.5 rounded-xl bg-accent text-white font-semibold shrink-0"
                           >
                             Add Task
                           </button>
@@ -811,7 +811,7 @@ export const ProjectsScreen: React.FC = () => {
                   {project.targetDate && <span>Target {formatReadableDate(project.targetDate)}</span>}
                 </div>
                 <div>
-                  <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+                  <h3 className="font-display text-[18px] font-extrabold text-zinc-900 dark:text-zinc-100">
                     {project.name}
                   </h3>
                   {project.description && (

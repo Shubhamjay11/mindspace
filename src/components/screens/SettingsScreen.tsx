@@ -236,7 +236,7 @@ export const SettingsScreen: React.FC = () => {
     <div className="max-w-3xl mx-auto space-y-6">
       {/* Profile & Theme */}
       <section className="card p-5 space-y-4">
-        <h2 className="text-base font-semibold">Profile & Appearance</h2>
+        <h2 className="font-display text-[18px] font-extrabold">Profile & Appearance</h2>
 
         <div className="flex flex-col sm:flex-row gap-3 sm:items-end">
           <div className="flex-1">
@@ -298,7 +298,7 @@ export const SettingsScreen: React.FC = () => {
 
       {/* AI Connection Status (Server-Side Proxy) */}
       <section className="card p-5 space-y-2">
-        <h2 className="text-base font-semibold">Gemini AI Proxy Status</h2>
+        <h2 className="font-display text-[18px] font-extrabold">Gemini AI Proxy Status</h2>
         {aiStatusError ? (
           <p className="text-[13px] text-red-600">Unable to reach server AI health endpoint.</p>
         ) : !aiStatus ? (
@@ -323,7 +323,7 @@ export const SettingsScreen: React.FC = () => {
       >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-semibold">Cloud Sync &amp; Google Sheets</h2>
+            <h2 className="font-display text-[18px] font-extrabold">Cloud Sync &amp; Google Sheets</h2>
             <p className="text-[13px] text-zinc-500 mt-0.5">
               Currently using:{' '}
               <strong className="text-zinc-800 dark:text-zinc-200">
@@ -746,7 +746,7 @@ export const SettingsScreen: React.FC = () => {
                             setSheetError(null);
                             await grantSheetsPermissions();
                           }}
-                          className="min-h-[34px] px-3 rounded-lg bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-[13px] font-semibold"
+                          className="min-h-[34px] px-3 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white text-[13px] font-semibold"
                         >
                           Re-authorize Google Permissions
                         </button>
@@ -781,7 +781,7 @@ export const SettingsScreen: React.FC = () => {
                         }
                         target="_blank"
                         rel="noreferrer"
-                        className="min-h-[36px] px-3 rounded-lg bg-white dark:bg-surface border border-hairline text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5"
+                        className="min-h-[36px] px-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 inline-flex items-center gap-1.5"
                       >
                         Open Sheet <ExternalLink className="w-3.5 h-3.5" />
                       </a>
@@ -965,14 +965,14 @@ export const SettingsScreen: React.FC = () => {
                       navigator.clipboard.writeText(GOOGLE_APPS_SCRIPT_CODE);
                       showToast('Copied Code.gs to clipboard', 'success');
                     }}
-                    className="min-h-[34px] px-3 rounded-lg bg-accent text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
+                    className="min-h-[34px] px-3 rounded-xl bg-accent text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
                   >
                     <Copy className="w-3.5 h-3.5" /> Copy Code.gs
                   </button>
                   <button
                     type="button"
                     onClick={() => setScriptModalOpen(true)}
-                    className="min-h-[34px] px-3 rounded-lg bg-accent-soft dark:bg-accent/20 text-accent-ink text-[13px] font-semibold inline-flex items-center gap-1.5"
+                    className="min-h-[34px] px-3 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink text-[13px] font-semibold inline-flex items-center gap-1.5"
                   >
                     <Code2 className="w-3.5 h-3.5" /> View Code
                   </button>
@@ -1083,7 +1083,7 @@ export const SettingsScreen: React.FC = () => {
 
       {/* Export & Reset */}
       <section className="card p-5 space-y-3">
-        <h2 className="text-base font-semibold">Backup & Data Export</h2>
+        <h2 className="font-display text-[18px] font-extrabold">Backup & Data Export</h2>
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"

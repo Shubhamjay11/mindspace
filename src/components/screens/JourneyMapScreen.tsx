@@ -313,16 +313,7 @@ export const JourneyMapScreen: React.FC = () => {
   return (
     <div className="space-y-8">
       {/* Header */}
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div className="max-w-2xl">
-          <p className="text-[13px] font-semibold text-accent">App Mind Map &amp; User Journey</p>
-          <h2 className="font-display text-2xl md:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-0.5 text-balance">
-            How every screen in MindSpace connects.
-          </h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1.5 leading-relaxed">
-            Pick what you want to do below to see the exact screen path from click to saved outcome, or click any screen node to jump straight there.
-          </p>
-        </div>
+      <section className="flex flex-wrap items-end justify-end gap-4">
 
         <button
           type="button"
@@ -336,7 +327,7 @@ export const JourneyMapScreen: React.FC = () => {
       {/* 1. Visual 4-Stage Mind Map Overview */}
       <section className="card p-5 space-y-4">
         <div>
-          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          <h3 className="font-display text-[18px] font-extrabold text-zinc-900 dark:text-zinc-100">
             Core MindSpace Flow (Capture → Organise → Execute → Reflect)
           </h3>
           <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -418,7 +409,7 @@ export const JourneyMapScreen: React.FC = () => {
 
       {/* 2. Quick Capture vs Brain Dump vs Journal Clarity Strip */}
       <section className="card p-5 space-y-3">
-        <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+        <h3 className="font-display text-[18px] font-extrabold text-zinc-900 dark:text-zinc-100">
           Quick Capture vs. Brain Dump vs. Journal — Which one should I use?
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1">
@@ -475,7 +466,7 @@ export const JourneyMapScreen: React.FC = () => {
       {/* 3. Interactive Client-to-Action Path Finder */}
       <section className="card p-5 space-y-4">
         <div>
-          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          <h3 className="font-display text-[18px] font-extrabold text-zinc-900 dark:text-zinc-100">
             Client-to-Action Journey Finder
           </h3>
           <p className="text-[13px] text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -559,7 +550,7 @@ export const JourneyMapScreen: React.FC = () => {
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+            <h3 className="font-display text-[18px] font-extrabold text-zinc-900 dark:text-zinc-100">
               All MindSpace Screens ({visibleScreens.length})
             </h3>
             <p className="text-[13px] text-zinc-500 dark:text-zinc-400">
@@ -624,7 +615,7 @@ export const JourneyMapScreen: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => navigateTo(item.id, item.options)}
-                    className="min-h-[34px] px-3 rounded-lg bg-accent-soft dark:bg-accent/20 text-accent-ink font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
+                    className="min-h-[34px] px-3 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink font-semibold inline-flex items-center gap-1 whitespace-nowrap shrink-0"
                   >
                     Open <ArrowRight className="w-3 h-3" />
                   </button>

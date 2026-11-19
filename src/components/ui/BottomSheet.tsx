@@ -40,7 +40,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
     >
       <div className="fixed inset-0" onClick={onClose} aria-hidden="true" />
       <div
-        className={`relative z-10 w-full ${maxWidthClass} max-h-[90dvh] flex flex-col rounded-t-3xl md:card shadow-xl overflow-hidden`}
+        className={`relative z-10 w-full ${maxWidthClass} max-h-[90dvh] flex flex-col bg-surface rounded-t-[28px] md:rounded-[24px] shadow-[var(--shadow-lift)] overflow-hidden`}
       >
         {/* Drag handle for mobile */}
         <div className="md:hidden pt-3 pb-1 flex justify-center">
@@ -50,7 +50,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between gap-4 px-5 py-3.5 border-b border-hairline">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-zinc-900 dark:text-zinc-100 truncate">
+            <h2 className="font-display text-[18px] font-extrabold text-zinc-900 dark:text-zinc-100 truncate">
               {title}
             </h2>
             {subtitle && (

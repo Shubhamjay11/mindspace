@@ -334,7 +334,7 @@ export const AIOrganisationReview: React.FC = () => {
                       value={item.category}
                       disabled={approved}
                       onChange={(e) => updateItem(item.id, { category: e.target.value as OrganiseCategory })}
-                      className="min-h-[34px] px-2.5 rounded-lg bg-accent-soft dark:bg-accent/20 text-accent-ink font-semibold border-0 focus:outline-none"
+                      className="min-h-[34px] px-2.5 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink font-semibold border-0 focus:outline-none"
                     >
                       {CATEGORIES.map((c) => (
                         <option key={c} value={c}>
@@ -347,7 +347,7 @@ export const AIOrganisationReview: React.FC = () => {
                       value={item.priority}
                       disabled={approved}
                       onChange={(e) => updateItem(item.id, { priority: e.target.value as TaskPriority })}
-                      className="min-h-[34px] px-2 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold border-0"
+                      className="min-h-[34px] px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold border-0"
                     >
                       <option value="High">High Priority</option>
                       <option value="Medium">Medium Priority</option>
@@ -364,7 +364,7 @@ export const AIOrganisationReview: React.FC = () => {
                             type="button"
                             disabled={creatingProjectName === trimmedProjectName}
                             onClick={() => handleCreateInlineProject(trimmedProjectName)}
-                            className="min-h-[30px] px-2.5 rounded-lg bg-accent-soft dark:bg-accent/20 text-accent-ink font-semibold inline-flex items-center gap-1 hover:opacity-90 whitespace-nowrap"
+                            className="min-h-[30px] px-2.5 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink font-semibold inline-flex items-center gap-1 hover:opacity-90 whitespace-nowrap"
                           >
                             <FolderPlus className="w-3.5 h-3.5" />
                             {creatingProjectName === trimmedProjectName
@@ -403,7 +403,7 @@ export const AIOrganisationReview: React.FC = () => {
                         type="date"
                         value={item.dueDate}
                         onChange={(e) => updateItem(item.id, { dueDate: e.target.value, needsDateClarification: false })}
-                        className="min-h-[38px] px-2.5 rounded-lg bg-white dark:bg-surface border border-hairline text-[13px]"
+                        className="min-h-[38px] px-2.5 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px]"
                       />
                     )}
                   </div>

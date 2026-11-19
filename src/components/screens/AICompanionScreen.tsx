@@ -238,9 +238,9 @@ export const AICompanionScreen: React.FC = () => {
   };
 
   return (
-    <div className="flex flex-col lg:grid lg:grid-cols-12 gap-5 min-h-[calc(100dvh-11rem)]">
+    <div className="flex flex-col lg:grid lg:grid-cols-12 gap-5 min-h-[calc(100dvh-19rem)]">
       {/* Desktop Conversation History */}
-      <aside className="hidden lg:flex lg:col-span-3 flex-col card p-3 space-y-3 h-[calc(100dvh-8.5rem)] sticky top-20">
+      <aside className="hidden lg:flex lg:col-span-3 flex-col card p-3 space-y-3 h-[calc(100dvh-16.5rem)] sticky top-20">
         <button
           type="button"
           onClick={startNewConversation}
@@ -286,11 +286,11 @@ export const AICompanionScreen: React.FC = () => {
       </aside>
 
       {/* Main Chat Panel */}
-      <section className="lg:col-span-9 flex flex-col card overflow-hidden min-h-[70dvh] lg:h-[calc(100dvh-8.5rem)]">
+      <section className="lg:col-span-9 flex flex-col card overflow-hidden min-h-[70dvh] lg:h-[calc(100dvh-16.5rem)]">
         {/* Header */}
         <div className="px-4 md:px-5 py-3.5 border-b border-hairline flex items-center justify-between gap-3">
           <div>
-            <h2 className="font-display text-base md:text-lg font-semibold text-zinc-900 dark:text-zinc-100">
+            <h2 className="font-display text-[18px] md:text-lg font-extrabold text-zinc-900 dark:text-zinc-100">
               Your thinking partner.
             </h2>
             <p className="text-[13px] text-zinc-500">
@@ -324,7 +324,7 @@ export const AICompanionScreen: React.FC = () => {
                 <div className="w-11 h-11 rounded-2xl bg-accent-soft dark:bg-accent/20 text-accent flex items-center justify-center mx-auto">
                   <Lightbulb className="w-5 h-5" />
                 </div>
-                <h3 className="font-display text-lg font-semibold">Ask, plan, or organise</h3>
+                <h3 className="font-display text-[20px] font-extrabold">Ask, plan, or organise</h3>
                 <p className="text-sm text-zinc-500">
                   Every reply cites your actual MindSpace records and asks confirmation before saving changes.
                 </p>
@@ -367,7 +367,7 @@ export const AICompanionScreen: React.FC = () => {
                         key={`${ref.type}_${ref.id}`}
                         type="button"
                         onClick={() => openReferencedRecord(ref.type, ref.id)}
-                        className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:underline px-2 py-1 rounded-lg bg-accent-soft/60 dark:bg-accent/15"
+                        className="inline-flex items-center gap-1 text-[12px] font-semibold text-accent hover:underline px-2 py-1 rounded-xl bg-accent-soft/60 dark:bg-accent/15"
                       >
                         <span className="capitalize">{ref.type}:</span>
                         <span className="truncate max-w-[180px]">{ref.title}</span>
@@ -402,14 +402,14 @@ export const AICompanionScreen: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => handleActionDecision(msg.id, act, 'dismissed')}
-                              className="min-h-[34px] px-3 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                              className="min-h-[34px] px-3 rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                             >
                               <X className="w-3.5 h-3.5" /> Dismiss
                             </button>
                             <button
                               type="button"
                               onClick={() => handleActionDecision(msg.id, act, 'approved')}
-                              className="min-h-[34px] px-3.5 rounded-lg bg-accent text-white font-semibold inline-flex items-center gap-1"
+                              className="min-h-[34px] px-3.5 rounded-xl bg-accent text-white font-semibold inline-flex items-center gap-1"
                             >
                               <Check className="w-3.5 h-3.5" /> Approve & Save
                             </button>
@@ -508,7 +508,7 @@ export const AICompanionScreen: React.FC = () => {
                   if (activeConvId === c.id) setActiveConvId(null);
                 }}
                 aria-label="Delete thread"
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-red-500 shrink-0"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-red-500 shrink-0"
               >
                 <Trash2 className="w-4 h-4" />
               </button>

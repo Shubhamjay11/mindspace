@@ -184,7 +184,7 @@ export const PlannerJournal: React.FC = () => {
             <button
               type="button"
               onClick={() => setPromptIdx((i) => (i + 1) % MINDFULNESS_PROMPTS.length)}
-              className="min-h-[36px] px-2.5 rounded-lg text-[13px] font-semibold text-accent-ink hover:bg-white/60 dark:hover:bg-white/10 inline-flex items-center gap-1.5 transition-colors"
+              className="min-h-[36px] px-2.5 rounded-xl text-[13px] font-semibold text-accent-ink hover:bg-white/60 dark:hover:bg-white/10 inline-flex items-center gap-1.5 transition-colors"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               Another prompt
@@ -197,7 +197,7 @@ export const PlannerJournal: React.FC = () => {
             <button
               type="button"
               onClick={handleInsertPrompt}
-              className="min-h-[36px] px-3 rounded-lg bg-white dark:bg-surface border border-hairline text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 hover:border-accent transition-colors"
+              className="min-h-[36px] px-3 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px] font-semibold text-zinc-700 dark:text-zinc-200 hover:border-accent transition-colors"
             >
               Use this prompt in entry
             </button>
@@ -320,7 +320,7 @@ export const PlannerJournal: React.FC = () => {
       {/* Right / Past Journal Entries */}
       <aside className="lg:col-span-4 card p-4 space-y-3 h-fit">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-semibold inline-flex items-center gap-1.5">
+          <h3 className="font-display text-[17px] font-extrabold inline-flex items-center gap-1.5">
             <BookOpen className="w-4 h-4 text-accent" />
             Past Reflections ({filteredJournalEntries.length})
           </h3>
@@ -328,7 +328,7 @@ export const PlannerJournal: React.FC = () => {
             type="button"
             onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
             aria-label="Toggle date sort order"
-            className="min-h-[34px] px-2.5 rounded-lg border border-hairline text-[12px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 inline-flex items-center gap-1 whitespace-nowrap"
+            className="min-h-[34px] px-2.5 rounded-xl border border-hairline text-[12px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-800 inline-flex items-center gap-1 whitespace-nowrap"
           >
             <ArrowUpDown className="w-3 h-3" />
             {sortOrder === 'newest' ? 'Newest' : 'Oldest'}

@@ -205,14 +205,6 @@ export const BrainDumpScreen: React.FC = () => {
     <div className="max-w-3xl mx-auto space-y-8">
       {/* Distraction-free capture canvas */}
       <section className="space-y-4">
-        <div>
-          <h2 className="font-display text-2xl md:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-            Empty your mind.
-          </h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Capture scattered thoughts, voice notes, or links. Then click <strong>Add as Task</strong> for one action, or <strong>Organise with AI</strong> to split multiple thoughts into Tasks, Notes &amp; Ideas.
-          </p>
-        </div>
 
         <div className="card p-4 md:p-5 space-y-4">
           <textarea
@@ -232,7 +224,7 @@ export const BrainDumpScreen: React.FC = () => {
               {urls.map((u) => (
                 <div
                   key={u}
-                  className="inline-flex items-center gap-1.5 text-[13px] text-zinc-700 dark:text-zinc-300 bg-canvas border border-hairline px-2.5 py-1 rounded-lg"
+                  className="inline-flex items-center gap-1.5 text-[13px] text-zinc-700 dark:text-zinc-300 bg-canvas border border-hairline px-2.5 py-1 rounded-xl"
                 >
                   <Link2 className="w-3.5 h-3.5 text-accent" />
                   <span className="max-w-[200px] truncate">{u}</span>
@@ -248,7 +240,7 @@ export const BrainDumpScreen: React.FC = () => {
               {attachments.map((att) => (
                 <div
                   key={att.id}
-                  className="inline-flex items-center gap-1.5 text-[13px] text-zinc-700 dark:text-zinc-300 bg-canvas border border-hairline px-2.5 py-1 rounded-lg"
+                  className="inline-flex items-center gap-1.5 text-[13px] text-zinc-700 dark:text-zinc-300 bg-canvas border border-hairline px-2.5 py-1 rounded-xl"
                 >
                   <Paperclip className="w-3.5 h-3.5 text-zinc-500" />
                   <span>{att.name}</span>
@@ -384,7 +376,7 @@ export const BrainDumpScreen: React.FC = () => {
       {/* Chronological History */}
       <section className="space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
+          <h3 className="font-display text-[18px] font-extrabold text-zinc-900 dark:text-zinc-100">
             Captured Entries ({dumps.length})
           </h3>
           <button
@@ -444,7 +436,7 @@ export const BrainDumpScreen: React.FC = () => {
                         setEditContent(dump.content);
                         setIsEditingModal(false);
                       }}
-                      className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[38px] px-2.5 rounded-xl text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Eye className="w-3.5 h-3.5" /> View
                     </button>
@@ -455,7 +447,7 @@ export const BrainDumpScreen: React.FC = () => {
                         setEditContent(dump.content);
                         setIsEditingModal(true);
                       }}
-                      className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[38px] px-2.5 rounded-xl text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Edit3 className="w-3.5 h-3.5" /> Edit
                     </button>
@@ -465,7 +457,7 @@ export const BrainDumpScreen: React.FC = () => {
                         await updateBrainDump(dump.id, { archived: !dump.archived });
                         showToast(dump.archived ? 'Restored entry' : 'Archived entry', 'info');
                       }}
-                      className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
+                      className="min-h-[38px] px-2.5 rounded-xl text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
                     >
                       <Archive className="w-3.5 h-3.5" /> {dump.archived ? 'Restore' : 'Archive'}
                     </button>
@@ -480,7 +472,7 @@ export const BrainDumpScreen: React.FC = () => {
                           onConfirm: () => deleteBrainDump(dump.id),
                         })
                       }
-                      className="min-h-[38px] px-2.5 rounded-lg text-[13px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1"
+                      className="min-h-[38px] px-2.5 rounded-xl text-[13px] font-semibold text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 inline-flex items-center gap-1"
                     >
                       <Trash2 className="w-3.5 h-3.5" /> Delete
                     </button>

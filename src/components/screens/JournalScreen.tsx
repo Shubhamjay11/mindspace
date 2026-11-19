@@ -10,18 +10,7 @@ export const JournalScreen: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      <section className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="text-[13px] font-semibold text-zinc-500 dark:text-zinc-400">
-            Daily Journal · {formatReadableDate(todayKey)}
-          </p>
-          <h2 className="font-display text-2xl md:text-3xl font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-0.5 text-balance">
-            Pause, check in, and reflect.
-          </h2>
-          <p className="text-[13px] md:text-sm text-zinc-500 dark:text-zinc-400 mt-1">
-            Entries save directly to your Journal archive and appear under Notes &amp; Ideas → Journal.
-          </p>
-        </div>
+      <section className="flex flex-wrap items-end justify-end gap-4">
 
         <div className="flex flex-wrap items-center gap-2">
           <button

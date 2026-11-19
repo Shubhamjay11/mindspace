@@ -32,7 +32,7 @@ import { ScreenId } from '../../types/mindspace';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
 import { BottomSheet } from '../ui/BottomSheet';
 import { PWAInstallButton } from '../ui/PWAInstallButton';
-import { Logo, LogoMark } from '../ui/Logo';
+import { Logo } from '../ui/Logo';
 import { getLocalDateKey, isOverdueDateKey, formatReadableDate } from '../../utils/date';
 
 const SCREEN_TITLES: Record<ScreenId, string> = {
@@ -298,10 +298,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-30 h-[52px] md:h-14 px-4 md:px-8 flex items-center justify-between gap-4 bg-canvas border-b border-hairline">
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="md:hidden">{screen === 'home' ? <Logo size={26} /> : <LogoMark size={24} />}</span>
-            <h1 className={`font-display text-[18px] font-extrabold text-ink truncate ${screen === 'home' ? 'hidden md:block' : ''}`}>
-              {SCREEN_TITLES[screen]}
-            </h1>
+            <span className="md:hidden"><Logo size={26} /></span>
+            <span className="sr-only">{SCREEN_TITLES[screen]}</span>
           </div>
 
           <div className="flex items-center gap-0.5 shrink-0">

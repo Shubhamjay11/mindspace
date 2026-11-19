@@ -134,13 +134,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
 
     return (
       <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="font-display text-xl font-semibold">Daily Planner · {formatReadableDate(todayKey)}</h2>
-            <p className="text-[13px] text-zinc-500 mt-0.5">
-              Plan your time blocks or pause for mindful daily reflections.
-            </p>
-          </div>
+        <div className="flex flex-wrap items-center justify-end gap-3">
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1 p-1 rounded-xl bg-white dark:bg-surface border border-hairline">
@@ -191,7 +185,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
             <section className="lg:col-span-4 card p-4 space-y-3">
-              <h3 className="text-sm font-semibold">Unscheduled Today ({unscheduled.length})</h3>
+              <h3 className="font-display text-[17px] font-extrabold">Unscheduled Today ({unscheduled.length})</h3>
               {unscheduled.length === 0 ? (
                 <p className="text-[13px] text-zinc-500">All today’s tasks are scheduled.</p>
               ) : (
@@ -212,7 +206,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
                           onChange={(e) => {
                             if (e.target.value) updateTask(task.id, { scheduledBlock: e.target.value });
                           }}
-                          className="min-h-[40px] px-2.5 py-1 rounded-lg bg-white dark:bg-surface border border-hairline"
+                          className="min-h-[40px] px-2.5 py-1 rounded-xl bg-white dark:bg-surface border border-hairline"
                         >
                           <option value="">Assign time...</option>
                           {TIME_BLOCKS.map((tb) => (
@@ -296,17 +290,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
 
   return (
     <div className="max-w-4xl mx-auto space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="font-display text-2xl font-semibold">
-            {isWeekly ? `Weekly Review · ${weekKey}` : `Daily Review · ${formatReadableDate(todayKey)}`}
-          </h2>
-          <p className="text-[13px] text-zinc-500 mt-0.5">
-            {isWeekly
-              ? 'Reflect on project momentum, completed work, and chronically postponed tasks.'
-              : 'Close today cleanly, reschedule unfinished tasks, and prepare tomorrow.'}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-end gap-3">
 
         <div className="flex items-center gap-2">
           <button
@@ -330,27 +314,27 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
 
       {/* Real Stats Strip */}
       <section className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="card p-4">
-          <p className="text-[13px] text-zinc-500">{isWeekly ? 'Tasks Completed' : 'Completed Today'}</p>
-          <p className="font-mono-tabular text-2xl font-semibold text-emerald-600 dark:text-emerald-400 mt-1">
+        <div className="rounded-[20px] bg-health-soft p-4 text-health-ink">
+          <p className="text-[14px] font-bold">{isWeekly ? 'Tasks completed' : 'Completed today'}</p>
+          <p className="font-display tabular-nums text-[30px] leading-none font-extrabold mt-2">
             {isWeekly ? completedTasks.length : completedToday.length}
           </p>
         </div>
-        <div className="card p-4">
-          <p className="text-[13px] text-zinc-500">Pending Tasks</p>
-          <p className="font-mono-tabular text-2xl font-semibold mt-1">
+        <div className="rounded-[20px] bg-tasks-soft p-4 text-tasks-ink">
+          <p className="text-[14px] font-bold">Pending</p>
+          <p className="font-display tabular-nums text-[30px] leading-none font-extrabold mt-2">
             {activeTasks.filter((t) => t.status !== 'Done').length}
           </p>
         </div>
-        <div className="card p-4">
-          <p className="text-[13px] text-zinc-500">Overdue</p>
-          <p className="font-mono-tabular text-2xl font-semibold text-orange-600 dark:text-orange-400 mt-1">
+        <div className="rounded-[20px] bg-goals-soft p-4 text-goals-ink">
+          <p className="text-[14px] font-bold">Overdue</p>
+          <p className="font-display tabular-nums text-[30px] leading-none font-extrabold mt-2">
             {overdueTasks.length}
           </p>
         </div>
-        <div className="card p-4">
-          <p className="text-[13px] text-zinc-500">{isWeekly ? 'Postponed 2+×' : 'Ideas Captured'}</p>
-          <p className="font-mono-tabular text-2xl font-semibold mt-1">
+        <div className="rounded-[20px] bg-mood-soft p-4 text-mood-ink">
+          <p className="text-[14px] font-bold">{isWeekly ? 'Postponed 2+ times' : 'Ideas captured'}</p>
+          <p className="font-display tabular-nums text-[30px] leading-none font-extrabold mt-2">
             {isWeekly ? postponedTasks.length : recentIdeas.length}
           </p>
         </div>
@@ -359,7 +343,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
       {/* Unfinished & Overdue Triage (Daily) OR Postponed & Project Progress (Weekly) */}
       {!isWeekly ? (
         <section className="card p-4 md:p-5 space-y-3">
-          <h3 className="text-base font-semibold">
+          <h3 className="font-display text-[18px] font-extrabold">
             Unfinished & Overdue Tasks ({unfinishedToday.length + overdueTasks.length})
           </h3>
           {unfinishedToday.length + overdueTasks.length === 0 ? (
@@ -378,7 +362,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
                     <button
                       type="button"
                       onClick={() => toggleTaskDone(task.id)}
-                      className="min-h-[36px] px-2.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[13px] font-semibold inline-flex items-center gap-1"
+                      className="min-h-[36px] px-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-[13px] font-semibold inline-flex items-center gap-1"
                     >
                       <Check className="w-3.5 h-3.5" /> Done
                     </button>
@@ -391,7 +375,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
                         });
                         showToast(`Moved "${task.title}" to tomorrow`, 'info');
                       }}
-                      className="min-h-[36px] px-2.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-[13px] font-semibold inline-flex items-center gap-1"
+                      className="min-h-[36px] px-2.5 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-[13px] font-semibold inline-flex items-center gap-1"
                     >
                       <Clock className="w-3.5 h-3.5" /> Tomorrow
                     </button>
@@ -401,7 +385,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
                         await updateTask(task.id, { archived: true });
                         showToast('Marked no longer relevant (archived)', 'info');
                       }}
-                      className="min-h-[36px] px-2.5 rounded-lg text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[13px]"
+                      className="min-h-[36px] px-2.5 rounded-xl text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[13px]"
                     >
                       Drop
                     </button>
@@ -414,7 +398,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <section className="card p-4 space-y-3">
-            <h3 className="text-sm font-semibold">Frequently Postponed Tasks</h3>
+            <h3 className="font-display text-[17px] font-extrabold">Frequently Postponed Tasks</h3>
             {postponedTasks.length === 0 ? (
               <p className="text-[13px] text-zinc-500">No frequently postponed tasks right now.</p>
             ) : (
@@ -432,7 +416,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
           </section>
 
           <section className="card p-4 space-y-3">
-            <h3 className="text-sm font-semibold">Active Project Progress</h3>
+            <h3 className="font-display text-[17px] font-extrabold">Active Project Progress</h3>
             <div className="space-y-2.5">
               {db.projects
                 .filter((p) => !p.archived && p.status === 'Active')
@@ -519,7 +503,7 @@ export const ReviewsScreen: React.FC<{ mode: 'daily' | 'weekly' | 'planner' }> =
 
       {/* Historical Reviews */}
       <section className="space-y-2.5">
-        <h3 className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+        <h3 className="font-display text-[17px] font-extrabold text-zinc-700 dark:text-zinc-300">
           Saved {isWeekly ? 'Weekly' : 'Daily'} Reviews ({pastReviews.length})
         </h3>
         {pastReviews.length === 0 ? (

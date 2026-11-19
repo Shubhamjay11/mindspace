@@ -41,7 +41,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
                   toast.onUndo?.();
                   onDismiss(toast.id);
                 }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[13px] font-semibold bg-white/15 dark:bg-zinc-900/10 hover:bg-white/25 dark:hover:bg-zinc-900/20 transition-colors whitespace-nowrap"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-[13px] font-semibold bg-white/15 dark:bg-zinc-900/10 hover:bg-white/25 dark:hover:bg-zinc-900/20 transition-colors whitespace-nowrap"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Undo
@@ -51,7 +51,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
               type="button"
               onClick={() => onDismiss(toast.id)}
               aria-label="Dismiss notification"
-              className="p-1.5 rounded-lg opacity-70 hover:opacity-100 transition-opacity"
+              className="p-1.5 rounded-xl opacity-70 hover:opacity-100 transition-opacity"
             >
               <X className="w-4 h-4" />
             </button>

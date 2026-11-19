@@ -473,7 +473,7 @@ export const TaskManagerScreen: React.FC = () => {
                 className="rounded-2xl bg-subtle/70 dark:bg-surface border border-hairline p-3 flex flex-col gap-2.5"
               >
                 <div className="flex items-center justify-between px-1">
-                  <h3 className="text-[13px] font-semibold text-zinc-700 dark:text-zinc-300">{col}</h3>
+                  <h3 className="font-display text-[13px] font-extrabold text-zinc-700 dark:text-zinc-300">{col}</h3>
                   <span className="font-mono-tabular text-[13px] text-zinc-500">{colTasks.length}</span>
                 </div>
                 <div className="space-y-2">

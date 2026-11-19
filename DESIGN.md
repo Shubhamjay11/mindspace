@@ -262,6 +262,8 @@ Chunky, pressable, and friendly.
 ### Tiles
 Four 2-up tiles (Left today, Done, Overdue, To review), each on its area soft tint at 20px radius and 16px padding: icon, 30px extra-bold count and 14px bold label all in the area ink (The Legible Pair Rule). They lift on hover.
 
+- Dark mode: text on the action blue is deep plum #16132A (6.7:1), never white (2.7:1). Enforced globally for `.bg-accent.text-white` in index.css.
+
 ### Inputs / Fields
 - **Style:** Oat Subtle well, no visible border, 16px radius, 48px minimum height, 16px text.
 - **Focus:** a 2px Action Blue ring at 40% (capture) or the border turning Action Blue (Welcome fields); caret is Action Blue.
@@ -271,6 +273,9 @@ Four 2-up tiles (Left today, Done, Overdue, To review), each on its area soft ti
 - **Sidebar:** 42px rows, 16px radius, 15px semibold Ink 2; active row Action Blue Soft with Action Blue Ink extra-bold text. Group headings 13px extra-bold muted.
 - **Mobile tab bar:** white, 24px top corners, 66px tall; the active icon sits in a 32 by 56px Action Blue Soft pill with an extra-bold label.
 - **More sheet:** a bottom sheet of 3-up 80px tiles on Oat Subtle at 20px radius; the active tile takes the Action Blue wash.
+
+### Screen Header (every non-Home screen)
+`src/components/ui/ScreenHeader.tsx`, rendered by the router above each screen. A 28px-radius band in the screen's life-area soft tint (Tasks and Planner: tasks; Projects: goals; Notes & Ideas: learn; Journal and Companion: mood; Capture and reviews: health; Search, Settings and App map: neutral), two soft circles in the strong area colour at 10-14% opacity, a white 48px icon tile with the area ink, an 800-weight 24-28px title, a 15px one-line purpose, and the date or week number in area ink where the screen is about a day or a week. The band carries the screen title, so screens do not repeat it and the top bar shows only the logo (mobile) and tools.
 
 ### Sky Hero (signature)
 A 28px-radius card with the Lift shadow. A vertical sky gradient per time slot (morning 05:00 to 11:00, afternoon to 17:00, evening to 20:00, night otherwise), three layered hill paths across the bottom 46%, and a 56px orb on the horizon (a haloed sun by day; a mask-cut crescent and small stars at night). Morning, afternoon and evening set Plum Ink text; night sets white. The orb rises 26px over 900ms with the strong ease-out on the first Home visit of a session only. On Welcome it is pinned to morning with the sun in the top corner.

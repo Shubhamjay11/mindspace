@@ -223,7 +223,7 @@ export const GlobalSearchScreen: React.FC = () => {
       {!query.trim() && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="card p-4 space-y-2.5">
-            <h3 className="text-[13px] font-semibold text-zinc-500">Recent Searches</h3>
+            <h3 className="font-display text-[13px] font-extrabold text-zinc-500">Recent Searches</h3>
             {recentSearches.length === 0 ? (
               <p className="text-[13px] text-zinc-400">Your recent searches will appear here.</p>
             ) : (
@@ -233,7 +233,7 @@ export const GlobalSearchScreen: React.FC = () => {
                     key={rs}
                     type="button"
                     onClick={() => setQuery(rs)}
-                    className="px-3 py-1.5 rounded-lg bg-canvas border border-hairline text-[13px] hover:border-accent"
+                    className="px-3 py-1.5 rounded-xl bg-canvas border border-hairline text-[13px] hover:border-accent"
                   >
                     {rs}
                   </button>
@@ -243,14 +243,14 @@ export const GlobalSearchScreen: React.FC = () => {
           </div>
 
           <div className="card p-4 space-y-2.5">
-            <h3 className="text-[13px] font-semibold text-zinc-500">Try Searching For</h3>
+            <h3 className="font-display text-[13px] font-extrabold text-zinc-500">Try Searching For</h3>
             <div className="flex flex-wrap gap-2">
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
                   type="button"
                   onClick={() => setQuery(s)}
-                  className="px-3 py-1.5 rounded-lg bg-accent-soft/60 dark:bg-accent/15 text-accent-ink text-[13px] font-semibold"
+                  className="px-3 py-1.5 rounded-xl bg-accent-soft/60 dark:bg-accent/15 text-accent-ink text-[13px] font-semibold"
                 >
                   {s}
                 </button>

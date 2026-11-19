@@ -375,3 +375,9 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Dark mode: the action blue is light, so text on it is deep plum (6:1+), not white. */
+.dark .bg-accent.text-white,
+.dark .bg-accent .text-white {
+  color: #16132A;
+}

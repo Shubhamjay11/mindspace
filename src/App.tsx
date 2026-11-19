@@ -16,9 +16,20 @@ import { JournalScreen } from './components/screens/JournalScreen';
 import { JourneyMapScreen } from './components/screens/JourneyMapScreen';
 import { PlannedScreen } from './components/screens/PlannedScreen';
 import { MyDayScreen } from './components/screens/MyDayScreen';
+import { ScreenHeader, hasScreenHeader } from './components/ui/ScreenHeader';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
 const ScreenRouter: React.FC = () => {
+  const { screen } = useApp();
+  return (
+    <>
+      {hasScreenHeader(screen) && <ScreenHeader screen={screen} />}
+      <ScreenBody />
+    </>
+  );
+};
+
+const ScreenBody: React.FC = () => {
   const { screen } = useApp();
 
   switch (screen) {
