@@ -102,7 +102,8 @@ interface AppContextValue {
   updateSettings: (patch: Partial<Settings>) => Promise<void>;
   syncNowWithSheets: () => Promise<void>;
   pullFromSheets: () => Promise<void>;
-  signInWithGoogleAccount: () => Promise<User | null>;
+  /** basic: name and email only (signup); otherwise also asks for Sheets and Drive access. */
+  signInWithGoogleAccount: (options?: { basic?: boolean }) => Promise<User | null>;
   grantSheetsPermissions: () => Promise<boolean>;
   signOutGoogleAccount: () => Promise<void>;
   createAndConnectGoogleSheet: (title?: string) => Promise<void>;
@@ -369,14 +370,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [applyThemeClass, db.settings.appsScriptUrl, showToast]);
 
-  const signInWithGoogleAccount = useCallback(async (): Promise<User | null> => {
+  const signInWithGoogleAccount = useCallback(async (options: { basic?: boolean } = {}): Promise<User | null> => {
     setGoogleAuthLoading(true);
     try {
       const { user, hasSheetsPermissions: sheetsOk } = await googleSignIn({
-        scopes: [...GOOGLE_OAUTH_SCOPES],
+        scopes: options.basic ? ['email', 'profile'] : [...GOOGLE_OAUTH_SCOPES],
       });
       setSyncError(null);
-      if (sheetsOk) {
+      setCloudEmailVerified(Boolean(user.emailVerified));
+      if (options.basic) {
+        // Signup: the welcome screen carries on from here.
+      } else if (sheetsOk) {
         showToast(`Signed in as ${user.email || user.displayName || 'Google user'}`, 'success');
       } else {
         showToast(

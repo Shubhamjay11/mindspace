@@ -1,18 +1,18 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, ChevronDown, FileSpreadsheet, Loader2, LogOut, MailCheck, Moon, Sun } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Eye, EyeOff, Loader2, Mail, MailCheck, Moon, Sun } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Logo } from '../ui/Logo';
 import { SkyHero } from '../ui/SkyHero';
-import { formatReadableDate } from '../../utils/date';
+import { GoogleSignInButton } from '../ui/GoogleSignInButton';
 
-// What capture does today: one message in, sorted items out for you to approve.
-const EXAMPLE_CAPTURE =
-  'Call the dentist tomorrow at 9:30, trim the Q4 roadmap before Friday, and read that calm-tech article this weekend.';
-const EXAMPLE_RESULT = [
-  { title: 'Call the dentist', kind: 'Reminder', when: 'Tomorrow 09:30' },
-  { title: 'Trim the Q4 roadmap', kind: 'Task', when: 'By Friday' },
-  { title: 'Calm-tech article', kind: 'Note', when: 'This weekend' },
-];
+type Step = 'start' | 'email' | 'verify' | 'name';
+type EmailMode = 'signup' | 'signin';
+
+const field =
+  'w-full min-h-[52px] px-4 rounded-2xl bg-subtle border-2 border-transparent text-[16px] font-semibold text-ink placeholder:text-muted placeholder:font-semibold focus:outline-none focus:border-accent transition-colors';
+const primaryBtn =
+  'w-full min-h-[52px] px-5 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-[16px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none transition-[background-color,transform,box-shadow] duration-150';
+const textBtn = 'min-h-[44px] px-1 text-[15px] font-bold text-accent-ink hover:underline underline-offset-4';
 
 export const WelcomeAuthScreen: React.FC = () => {
   const {
@@ -21,7 +21,9 @@ export const WelcomeAuthScreen: React.FC = () => {
     cloudEmailVerified,
     cloudAuthLoading,
     cloudAuthError,
+    googleAuthLoading,
     isSyncing,
+    signInWithGoogleAccount,
     signUpCloudAccount,
     signInCloudAccount,
     sendCloudPasswordReset,
@@ -32,390 +34,456 @@ export const WelcomeAuthScreen: React.FC = () => {
     updateSettings,
     startFreshWorkspace,
     toggleTheme,
-    navigateTo,
   } = useApp();
 
-  const [nameInput, setNameInput] = useState(() =>
-    db.settings.userName && db.settings.userName !== 'Alex' ? db.settings.userName : ''
-  );
-  const [workspaceStarter, setWorkspaceStarter] = useState<'fresh' | 'sample'>('fresh');
-  const [nameError, setNameError] = useState<string | null>(null);
-  const [submitting, setSubmitting] = useState(false);
+  // Someone who signed in but didn't finish setup lands back where they left off.
+  const [step, setStep] = useState<Step>(() => (cloudUser ? (cloudUser.emailVerified ? 'name' : 'verify') : 'start'));
+  const [mode, setMode] = useState<EmailMode>('signup');
+  const [guest, setGuest] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [name, setName] = useState('');
+  const [starter, setStarter] = useState<'fresh' | 'sample'>('fresh');
+  const [notice, setNotice] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-  const [syncOpen, setSyncOpen] = useState(false);
-  const [syncOptionTab, setSyncOptionTab] = useState<'cloud' | 'sheets'>('cloud');
-  const [authMode, setAuthMode] = useState<'signup' | 'signin'>('signup');
-  const [emailInput, setEmailInput] = useState('');
-  const [passwordInput, setPasswordInput] = useState('');
-  const [localAuthNotice, setLocalAuthNotice] = useState<string | null>(null);
+  // Move focus to each step's heading so keyboard and screen-reader users know where they are.
+  useEffect(() => {
+    if (step !== 'start') headingRef.current?.focus();
+    setError(null);
+  }, [step]);
 
   useEffect(() => {
-    if (cloudUser?.displayName && !nameInput.trim()) {
-      setNameInput(cloudUser.displayName);
-      setNameError(null);
-    }
-  }, [cloudUser, nameInput]);
+    if (!name && cloudUser?.displayName) setName(cloudUser.displayName.split(' ')[0]);
+  }, [cloudUser, name]);
 
-  useEffect(() => {
-    if (cloudUser) setSyncOpen(true);
-  }, [cloudUser]);
+  const go = (next: Step) => {
+    setNotice(null);
+    setStep(next);
+  };
 
-  const handleEnterWorkspace = async (targetSection?: 'cloud-sync' | 'google-sheets' | 'apps-script') => {
-    const cleanName = nameInput.trim() || cloudUser?.displayName?.trim() || cloudUser?.email?.split('@')[0] || '';
-    if (!cleanName) {
-      setNameError('Add your name so MindSpace knows what to call you.');
-      return;
+  // A returning account with saved data goes straight in; a new one picks a name first.
+  const afterVerifiedSignIn = async () => {
+    const loaded = await pullFromCloud(true).catch(() => false);
+    if (!loaded) go('name');
+  };
+
+  const continueWithGoogle = async () => {
+    setError(null);
+    const user = await signInWithGoogleAccount({ basic: true });
+    if (!user) return;
+    setGuest(false);
+    if (user.displayName) setName(user.displayName.split(' ')[0]);
+    setBusy(true);
+    try {
+      await afterVerifiedSignIn();
+    } finally {
+      setBusy(false);
     }
-    setSubmitting(true);
+  };
+
+  const submitEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    const cleanEmail = email.trim();
+    if (!/^\S+@\S+\.\S+$/.test(cleanEmail)) return setError('Enter a valid email address, like you@example.com.');
+    if (password.length < 6) return setError('Use at least 6 characters for your password.');
+    setBusy(true);
+    try {
+      if (mode === 'signup') {
+        const user = await signUpCloudAccount(cleanEmail, password, name.trim() || cleanEmail.split('@')[0]);
+        if (user) go('verify');
+      } else {
+        const user = await signInCloudAccount(cleanEmail, password);
+        if (!user) return;
+        if (user.displayName) setName(user.displayName.split(' ')[0]);
+        if (user.emailVerified) await afterVerifiedSignIn();
+        else go('verify');
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const checkVerified = async () => {
+    setBusy(true);
+    try {
+      if (await checkCloudVerification()) await afterVerifiedSignIn();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const finish = async (e?: React.FormEvent) => {
+    e?.preventDefault();
+    const cleanName = name.trim();
+    if (!cleanName) return setError('Add a name so MindSpace knows what to call you.');
+    setBusy(true);
     try {
       const patch = {
         userName: cleanName,
         onboardingCompleted: true,
         ...(cloudUser && cloudEmailVerified ? { storageMode: 'cloud' as const } : {}),
       };
-      if (workspaceStarter === 'fresh') {
-        await startFreshWorkspace(patch, true);
-      } else {
-        await updateSettings(patch);
-      }
-      navigateTo(targetSection ? 'settings' : 'home', targetSection ? { focusSection: targetSection } : undefined);
+      if (starter === 'fresh') await startFreshWorkspace(patch, true);
+      else await updateSettings(patch);
     } finally {
-      setSubmitting(false);
+      setBusy(false);
     }
   };
 
-  const handleCloudAuthSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLocalAuthNotice(null);
-    if (!emailInput.trim() || !passwordInput) {
-      setLocalAuthNotice('Enter your email and a password.');
-      return;
-    }
-    if (authMode === 'signup') {
-      const displayName = nameInput.trim() || emailInput.trim().split('@')[0] || 'MindSpace User';
-      const user = await signUpCloudAccount(emailInput, passwordInput, displayName);
-      if (user && !nameInput.trim()) setNameInput(displayName);
-    } else {
-      const user = await signInCloudAccount(emailInput, passwordInput);
-      if (user) {
-        if (!nameInput.trim()) setNameInput(user.displayName || user.email?.split('@')[0] || 'MindSpace User');
-        if (user.emailVerified) {
-          const loaded = await pullFromCloud(true).catch(() => false);
-          if (loaded) navigateTo('home');
-        }
-      }
-    }
+  const startOver = async () => {
+    if (cloudUser) await signOutGoogleAccount();
+    setPassword('');
+    setGuest(false);
+    go('start');
   };
 
-  const field =
-    'w-full min-h-[48px] px-3.5 rounded-2xl bg-subtle border border-transparent text-[15px] text-ink placeholder:text-muted focus:outline-none focus:border-accent transition-colors';
+  const authError = error || cloudAuthError;
+  const working = busy || cloudAuthLoading || googleAuthLoading || isSyncing;
 
   return (
     <div className="min-h-dvh bg-canvas text-ink">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-4 sm:px-8">
+      <header className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-8 sm:py-4">
         <Logo size={30} />
         <button
           type="button"
           onClick={toggleTheme}
           aria-label={db.settings.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-ink-2 hover:bg-subtle transition-colors"
+          className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full text-ink-2 hover:bg-subtle transition-colors"
         >
-          {db.settings.theme === 'dark' ? <Sun className="w-[18px] h-[18px]" /> : <Moon className="w-[18px] h-[18px]" />}
+          {db.settings.theme === 'dark' ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
         </button>
       </header>
 
-      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 pb-12 pt-4 sm:px-8 lg:grid-cols-12 lg:gap-x-16 lg:gap-y-8 lg:pt-12 lg:items-start">
-        {/* What it is, shown rather than described */}
-        <section className="lg:col-span-7 lg:row-start-1" aria-labelledby="welcome-heading">
+      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-6 px-4 pb-12 pt-1 sm:px-8 lg:grid-cols-12 lg:gap-x-14 lg:pt-8">
+        {/* The promise, in the app's own sky */}
+        <section className="lg:col-span-7" aria-labelledby="welcome-heading">
           <SkyHero slot="morning" corner>
-          <div className="p-6 pb-24 sm:p-9 sm:pb-32">
-          <h1 id="welcome-heading" className="font-display text-[34px] sm:text-[48px] leading-[1.05] font-extrabold max-w-[16ch]">
-            Say what's on your mind. MindSpace sorts it out.
-          </h1>
-          <p className="mt-4 max-w-[48ch] text-[17px] font-semibold leading-relaxed opacity-85">
-            One place to drop tasks, plans, ideas and notes, typed or spoken. AI splits them up and files them, and you approve before anything is saved.
-          </p>
-          </div>
+            <div className="p-6 pb-36 sm:p-9 sm:pb-40">
+              <h1 id="welcome-heading" className="font-display text-[32px] sm:text-[48px] leading-[1.05] font-extrabold max-w-[14ch] text-balance">
+                Say it once. It's sorted.
+              </h1>
+              <p className="mt-3 sm:mt-4 max-w-[42ch] text-[16px] sm:text-[17px] font-semibold leading-relaxed opacity-85">
+                Type or speak anything. MindSpace suggests where each thought goes, and you approve it.
+              </p>
+            </div>
           </SkyHero>
+          <ExampleCapture className="mt-6 hidden lg:block" />
         </section>
 
-        {/* Setup */}
-        <section className="lg:col-span-5 lg:col-start-8 lg:row-start-1 lg:row-span-2" aria-labelledby="setup-heading">
-          <div className="card p-5 sm:p-7">
-            <h2 id="setup-heading" className="font-display text-[22px] font-extrabold text-ink">Get started</h2>
+        {/* Account */}
+        <section className="lg:col-span-5 lg:col-start-8" aria-live="polite">
+          <div className="card p-5 sm:p-7 lg:sticky lg:top-6">
+            {step === 'start' && (
+              <div className="ms-step">
+                <h2 className="font-display text-[24px] font-extrabold text-ink">Create your account</h2>
+                <p className="mt-1 text-[15px] text-ink-2">So your notes follow you to every device, and AI can sort them.</p>
 
-            <label htmlFor="welcome-name" className="mt-5 block text-[13px] font-semibold text-ink-2">
-              Your name
-            </label>
-            <input
-              id="welcome-name"
-              type="text"
-              value={nameInput}
-              autoComplete="given-name"
-              onChange={(e) => {
-                setNameInput(e.target.value);
-                if (nameError) setNameError(null);
-              }}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleEnterWorkspace();
-                }
-              }}
-              aria-invalid={Boolean(nameError)}
-              aria-describedby={nameError ? 'welcome-name-error' : undefined}
-              placeholder="What should we call you?"
-              className={`mt-1.5 ${field}`}
-            />
-            {nameError && (
-              <p id="welcome-name-error" className="mt-1.5 text-[13px] text-red-600 dark:text-red-400">
-                {nameError}
-              </p>
+                <div className="mt-6 space-y-3">
+                  <GoogleSignInButton
+                    onClick={continueWithGoogle}
+                    loading={googleAuthLoading || (busy && !email)}
+                    label="Continue with Google"
+                    className="!w-full !max-w-none !h-[52px] !rounded-2xl !border-2 !border-hairline !text-[16px] gsi-bold"
+                  />
+                  <div className="flex items-center gap-3 py-1" aria-hidden="true">
+                    <span className="h-px flex-1 bg-hairline" />
+                    <span className="text-[13px] font-bold text-muted">or</span>
+                    <span className="h-px flex-1 bg-hairline" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signup');
+                      go('email');
+                    }}
+                    className="w-full min-h-[52px] rounded-2xl border-2 border-hairline bg-surface text-[16px] font-extrabold text-ink hover:border-accent hover:text-accent-ink inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <Mail className="w-5 h-5" /> Continue with email
+                  </button>
+                </div>
+
+                {authError && <ErrorLine text={authError} />}
+
+                <p className="mt-6 text-center text-[15px] text-ink-2">
+                  Already have an account?{' '}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMode('signin');
+                      go('email');
+                    }}
+                    className={textBtn}
+                  >
+                    Sign in
+                  </button>
+                </p>
+
+                <div className="mt-5 border-t border-hairline pt-4 text-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGuest(true);
+                      setStarter('sample');
+                      go('name');
+                    }}
+                    className="min-h-[44px] text-[14px] font-bold text-muted hover:text-ink underline-offset-4 hover:underline"
+                  >
+                    Look around first, without an account
+                  </button>
+                </div>
+              </div>
             )}
 
-            <fieldset className="mt-5">
-              <legend className="text-[13px] font-semibold text-ink-2">Start with</legend>
-              <div className="mt-1.5 grid grid-cols-2 gap-2">
-                {(
-                  [
-                    ['fresh', 'An empty space', 'Everything you add is yours.'],
-                    ['sample', 'Example data', 'Try the tools on sample tasks.'],
-                  ] as const
-                ).map(([value, label, hint]) => (
-                  <label
-                    key={value}
-                    className={`cursor-pointer rounded-lg border px-3 py-2.5 transition-colors ${
-                      workspaceStarter === value ? 'border-accent bg-accent-soft' : 'border-hairline hover:bg-subtle'
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name="starter"
-                      value={value}
-                      checked={workspaceStarter === value}
-                      onChange={() => setWorkspaceStarter(value)}
-                      className="sr-only"
-                    />
-                    <span className={`block text-[15px] font-semibold ${workspaceStarter === value ? 'text-accent-ink' : 'text-ink'}`}>{label}</span>
-                    <span className="block text-[13px] text-muted">{hint}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            {step === 'email' && (
+              <form onSubmit={submitEmail} noValidate className="ms-step">
+                <BackButton onClick={() => go('start')} />
+                <h2 ref={headingRef} tabIndex={-1} className="mt-2 font-display text-[24px] font-extrabold text-ink outline-none">
+                  {mode === 'signup' ? 'Sign up with email' : 'Welcome back'}
+                </h2>
+                <p className="mt-1 text-[15px] text-ink-2">
+                  {mode === 'signup' ? "We'll send a link to confirm it's you." : 'Sign in to pick up where you left off.'}
+                </p>
 
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={() => handleEnterWorkspace()}
-              className="mt-6 w-full min-h-[52px] px-4 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-[16px] font-extrabold inline-flex items-center justify-center gap-2 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none transition-[background-color,transform,box-shadow] duration-150"
-            >
-              {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-              {cloudUser && cloudEmailVerified ? 'Open MindSpace' : 'Start using MindSpace'}
-              {!submitting && <ArrowRight className="w-4 h-4" />}
-            </button>
-
-            {/* Optional sync, out of the way until wanted */}
-            <div className="mt-6 border-t border-hairline pt-4">
-              <button
-                type="button"
-                onClick={() => setSyncOpen((o) => !o)}
-                aria-expanded={syncOpen}
-                aria-controls="welcome-sync"
-                className="flex w-full min-h-[44px] items-center justify-between text-left"
-              >
-                <span>
-                  <span className="block text-[15px] font-semibold text-ink">
-                    {cloudUser ? 'Your account' : 'Use it on more than one device?'}
-                  </span>
-                  <span className="block text-[13px] text-muted">
-                    {cloudUser ? cloudUser.email : 'Optional. Sign in or connect a Google Sheet.'}
-                  </span>
-                </span>
-                <ChevronDown className={`w-5 h-5 shrink-0 text-muted transition-transform ${syncOpen ? 'rotate-180' : ''}`} />
-              </button>
-
-              {syncOpen && (
-                <div id="welcome-sync" className="mt-3">
-                  {!cloudUser && (
-                    <div role="tablist" aria-label="Sync method" className="grid grid-cols-2 gap-1 rounded-lg bg-subtle p-1">
-                      {(
-                        [
-                          ['cloud', 'Account'],
-                          ['sheets', 'Google Sheet'],
-                        ] as const
-                      ).map(([tab, label]) => (
-                        <button
-                          key={tab}
-                          type="button"
-                          role="tab"
-                          aria-selected={syncOptionTab === tab}
-                          onClick={() => setSyncOptionTab(tab)}
-                          className={`min-h-[38px] rounded-md text-[13px] font-semibold transition-colors ${
-                            syncOptionTab === tab ? 'bg-surface text-ink' : 'text-muted hover:text-ink'
-                          }`}
-                        >
-                          {label}
-                        </button>
-                      ))}
-                    </div>
+                <div className="mt-5 space-y-4">
+                  {mode === 'signup' && (
+                    <Field label="Your first name" htmlFor="su-name">
+                      <input id="su-name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="given-name" placeholder="What should we call you?" className={field} />
+                    </Field>
                   )}
-
-                  {!cloudUser && syncOptionTab === 'sheets' ? (
-                    <div className="mt-3 space-y-3">
-                      <p className="text-[13px] leading-relaxed text-ink-2">
-                        Keep a copy in a spreadsheet in your own Google Drive, using a small Apps Script you deploy.
-                      </p>
+                  <Field label="Email" htmlFor="su-email">
+                    <input
+                      id="su-email"
+                      type="email"
+                      inputMode="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      autoComplete="email"
+                      placeholder="you@example.com"
+                      className={field}
+                    />
+                  </Field>
+                  <Field label="Password" htmlFor="su-password" hint={mode === 'signup' ? 'At least 6 characters.' : undefined}>
+                    <div className="relative">
+                      <input
+                        id="su-password"
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                        className={`${field} pr-14`}
+                      />
                       <button
                         type="button"
-                        disabled={submitting}
-                        onClick={() => handleEnterWorkspace('apps-script')}
-                        className="w-full min-h-[44px] rounded-lg border border-hairline text-[14px] font-semibold text-ink hover:border-accent inline-flex items-center justify-center gap-2 transition-colors"
+                        onClick={() => setShowPassword((v) => !v)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                        aria-pressed={showPassword}
+                        className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[44px] min-w-[44px] flex items-center justify-center rounded-xl text-muted hover:text-ink"
                       >
-                        <FileSpreadsheet className="w-4 h-4" />
-                        Set up a Google Sheet
+                        {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                       </button>
                     </div>
-                  ) : !cloudUser ? (
-                    <form onSubmit={handleCloudAuthSubmit} className="mt-3 space-y-2.5">
-                      <input
-                        type="email"
-                        value={emailInput}
-                        onChange={(e) => setEmailInput(e.target.value)}
-                        placeholder="Email"
-                        autoComplete="email"
-                        aria-label="Email"
-                        className={field}
-                      />
-                      <input
-                        type="password"
-                        value={passwordInput}
-                        onChange={(e) => setPasswordInput(e.target.value)}
-                        placeholder="Password (6 or more characters)"
-                        aria-label="Password"
-                        autoComplete={authMode === 'signup' ? 'new-password' : 'current-password'}
-                        minLength={6}
-                        className={field}
-                      />
-                      <button
-                        type="submit"
-                        disabled={cloudAuthLoading || isSyncing}
-                        className="w-full min-h-[46px] rounded-lg bg-ink text-canvas hover:opacity-90 disabled:opacity-50 text-[14px] font-semibold inline-flex items-center justify-center gap-2"
-                      >
-                        {(cloudAuthLoading || isSyncing) && <Loader2 className="w-4 h-4 animate-spin" />}
-                        {authMode === 'signup' ? 'Create account' : 'Sign in'}
-                      </button>
-                      <div className="flex items-center justify-between gap-2 text-[13px]">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setAuthMode((m) => (m === 'signup' ? 'signin' : 'signup'));
-                            setLocalAuthNotice(null);
-                          }}
-                          className="min-h-[36px] font-semibold text-accent-ink hover:underline"
-                        >
-                          {authMode === 'signup' ? 'I already have an account' : 'Create a new account'}
-                        </button>
-                        {authMode === 'signin' && emailInput.trim() && (
-                          <button
-                            type="button"
-                            disabled={cloudAuthLoading}
-                            onClick={() => sendCloudPasswordReset(emailInput)}
-                            className="min-h-[36px] font-semibold text-accent-ink hover:underline"
-                          >
-                            Forgot password?
-                          </button>
-                        )}
-                      </div>
-                      {(localAuthNotice || cloudAuthError) && (
-                        <p role="alert" className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 px-3 py-2 text-[13px] leading-relaxed text-red-700 dark:text-red-300">
-                          {localAuthNotice || cloudAuthError}
-                        </p>
-                      )}
-                    </form>
-                  ) : (
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                          <span className="truncate text-[15px] font-medium text-ink">{cloudUser.displayName || 'Signed in'}</span>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => signOutGoogleAccount()}
-                          className="min-h-[36px] shrink-0 inline-flex items-center gap-1 px-2 text-[13px] font-medium text-muted hover:text-ink"
-                        >
-                          <LogOut className="w-3.5 h-3.5" /> Sign out
-                        </button>
-                      </div>
-                      {!cloudEmailVerified ? (
-                        <div className="space-y-2">
-                          <p className="text-[13px] leading-relaxed text-ink-2">
-                            We sent a verification link to your inbox. You can start now; sync turns on once you verify.
-                          </p>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <button
-                              type="button"
-                              disabled={cloudAuthLoading}
-                              onClick={() => checkCloudVerification()}
-                              className="min-h-[40px] px-3 rounded-lg bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-[13px] font-semibold inline-flex items-center gap-1.5"
-                            >
-                              <MailCheck className="w-4 h-4" />
-                              I've verified
-                            </button>
-                            <button
-                              type="button"
-                              disabled={cloudAuthLoading}
-                              onClick={() => resendCloudVerification()}
-                              className="min-h-[40px] px-2 text-[13px] font-semibold text-accent-ink hover:underline"
-                            >
-                              Resend email
-                            </button>
-                          </div>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          disabled={isSyncing}
-                          onClick={async () => {
-                            const loaded = await pullFromCloud(false).catch(() => false);
-                            if (loaded) navigateTo('home');
-                          }}
-                          className="w-full min-h-[44px] rounded-lg border border-hairline text-[14px] font-semibold text-ink hover:border-accent"
-                        >
-                          {isSyncing ? 'Checking your backup…' : 'Load my saved data'}
-                        </button>
-                      )}
-                    </div>
+                  </Field>
+                </div>
+
+                {authError && <ErrorLine text={authError} />}
+                {notice && <p className="mt-3 rounded-2xl bg-health-soft px-4 py-3 text-[14px] font-semibold text-health-ink">{notice}</p>}
+
+                <button type="submit" disabled={working} className={`mt-6 ${primaryBtn}`}>
+                  {working && <Loader2 className="w-5 h-5 animate-spin" />}
+                  {mode === 'signup' ? 'Create account' : 'Sign in'}
+                </button>
+
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-2 text-[15px] text-ink-2">
+                  <span>
+                    {mode === 'signup' ? 'Have an account?' : 'New here?'}{' '}
+                    <button type="button" onClick={() => setMode(mode === 'signup' ? 'signin' : 'signup')} className={textBtn}>
+                      {mode === 'signup' ? 'Sign in' : 'Create one'}
+                    </button>
+                  </span>
+                  {mode === 'signin' && (
+                    <button
+                      type="button"
+                      disabled={working}
+                      onClick={async () => {
+                        if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter your email above first, then tap Forgot password.');
+                        if (await sendCloudPasswordReset(email)) setNotice(`We sent a reset link to ${email.trim()}.`);
+                      }}
+                      className={textBtn}
+                    >
+                      Forgot password?
+                    </button>
                   )}
                 </div>
-              )}
-            </div>
+              </form>
+            )}
+
+            {step === 'verify' && (
+              <div className="ms-step">
+                <span className="flex h-14 w-14 items-center justify-center rounded-full bg-mood-soft text-mood-ink">
+                  <MailCheck className="w-7 h-7" />
+                </span>
+                <h2 ref={headingRef} tabIndex={-1} className="mt-4 font-display text-[24px] font-extrabold text-ink outline-none">
+                  Check your inbox
+                </h2>
+                <p className="mt-1 text-[15px] text-ink-2">
+                  We sent a link to <b className="font-extrabold text-ink break-all">{cloudUser?.email || email}</b>. Open it, then come back here.
+                </p>
+
+                {authError && <ErrorLine text={authError} />}
+
+                <button type="button" onClick={checkVerified} disabled={working} className={`mt-6 ${primaryBtn}`}>
+                  {working ? <Loader2 className="w-5 h-5 animate-spin" /> : <Check className="w-5 h-5" />}
+                  I've confirmed my email
+                </button>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <button type="button" onClick={() => resendCloudVerification()} disabled={working} className={textBtn}>
+                    Send the link again
+                  </button>
+                  <button type="button" onClick={startOver} className={textBtn}>
+                    Use a different email
+                  </button>
+                </div>
+                <p className="mt-5 rounded-2xl bg-subtle px-4 py-3 text-[14px] text-ink-2">
+                  Not there? Check spam. You can also{' '}
+                  <button type="button" onClick={() => go('name')} className="font-bold text-accent-ink hover:underline underline-offset-4">
+                    continue for now
+                  </button>
+                  ; sync and AI turn on once you confirm.
+                </p>
+              </div>
+            )}
+
+            {step === 'name' && (
+              <form onSubmit={finish} className="ms-step">
+                {(guest || !cloudUser) && <BackButton onClick={startOver} />}
+                <h2 ref={headingRef} tabIndex={-1} className="mt-2 font-display text-[24px] font-extrabold text-ink outline-none">
+                  {cloudUser ? "You're in. One last thing." : 'Have a look around'}
+                </h2>
+                <p className="mt-1 text-[15px] text-ink-2">
+                  {cloudUser ? cloudUser.email : 'Everything stays on this device. Create an account later in Settings to sync and use AI.'}
+                </p>
+
+                <div className="mt-5">
+                  <Field label="What should we call you?" htmlFor="ob-name">
+                    <input
+                      id="ob-name"
+                      value={name}
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        if (error) setError(null);
+                      }}
+                      autoComplete="given-name"
+                      placeholder="Your first name"
+                      aria-invalid={Boolean(error)}
+                      className={field}
+                    />
+                  </Field>
+                </div>
+
+                <fieldset className="mt-5">
+                  <legend className="text-[14px] font-bold text-ink-2">Start with</legend>
+                  <div className="mt-2 grid grid-cols-2 gap-2.5">
+                    {(
+                      [
+                        ['fresh', 'A clean slate', 'Only what you add.'],
+                        ['sample', 'Example data', 'See it full of life.'],
+                      ] as const
+                    ).map(([value, label, hint]) => {
+                      const on = starter === value;
+                      return (
+                        <label
+                          key={value}
+                          className={`relative cursor-pointer rounded-[20px] border-2 px-4 py-3.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/50 ${
+                            on ? 'border-accent bg-accent-soft' : 'border-hairline hover:bg-subtle'
+                          }`}
+                        >
+                          <input type="radio" name="starter" value={value} checked={on} onChange={() => setStarter(value)} className="sr-only" />
+                          <span className={`block pr-6 text-[15px] font-extrabold ${on ? 'text-accent-ink' : 'text-ink'}`}>{label}</span>
+                          <span className="block text-[13px] font-semibold text-muted">{hint}</span>
+                          {on && (
+                            <span className="absolute right-3 top-3 flex h-5 w-5 items-center justify-center rounded-full bg-accent text-white">
+                              <Check className="w-3 h-3" strokeWidth={4} />
+                            </span>
+                          )}
+                        </label>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+
+                {error && <ErrorLine text={error} />}
+
+                <button type="submit" disabled={working} className={`mt-6 ${primaryBtn}`}>
+                  {working && <Loader2 className="w-5 h-5 animate-spin" />}
+                  Open MindSpace
+                  {!working && <ArrowRight className="w-5 h-5" />}
+                </button>
+              </form>
+            )}
           </div>
         </section>
-        <section className="lg:col-span-7 lg:row-start-2" aria-label="Example">
-          <figure className="card max-w-xl overflow-hidden">
-            <div className="px-4 pt-4 pb-3">
-              <figcaption className="text-[13px] font-bold text-muted">Example capture · {formatReadableDate(new Date())}</figcaption>
-              <p className="mt-1.5 text-[15px] leading-relaxed text-ink">{EXAMPLE_CAPTURE}</p>
-            </div>
-            <div className="border-t border-hairline bg-subtle/60 px-4 py-2 text-[13px] font-bold text-muted">Becomes</div>
-            <ul className="divide-y divide-hairline border-t border-hairline">
-              {EXAMPLE_RESULT.map((item) => (
-                <li key={item.title} className="flex items-baseline justify-between gap-3 px-4 py-2.5">
-                  <span className="min-w-0">
-                    <span className="block truncate text-[15px] font-medium text-ink">{item.title}</span>
-                    <span className="text-[13px] text-muted">{item.kind}</span>
-                  </span>
-                  <span className="shrink-0 text-[13px] tabular-nums text-ink-2">{item.when}</span>
-                </li>
-              ))}
-            </ul>
-          </figure>
 
-          <p className="mt-4 text-[13px] text-muted">Works offline. Your data stays on this device unless you turn on sync.</p>
-        </section>
-
+        <ExampleCapture className="lg:hidden" />
       </main>
     </div>
   );
 };
+
+const Field: React.FC<{ label: string; htmlFor: string; hint?: string; children: React.ReactNode }> = ({ label, htmlFor, hint, children }) => (
+  <div>
+    <label htmlFor={htmlFor} className="block text-[14px] font-bold text-ink-2">
+      {label}
+    </label>
+    <div className="mt-1.5">{children}</div>
+    {hint && <p className="mt-1.5 text-[13px] font-semibold text-muted">{hint}</p>}
+  </div>
+);
+
+const BackButton: React.FC<{ onClick: () => void }> = ({ onClick }) => (
+  <button type="button" onClick={onClick} className="-ml-2 min-h-[44px] px-2 rounded-xl text-[14px] font-bold text-ink-2 hover:bg-subtle inline-flex items-center gap-1.5">
+    <ArrowLeft className="w-4 h-4" /> Back
+  </button>
+);
+
+const ErrorLine: React.FC<{ text: string }> = ({ text }) => (
+  <p role="alert" className="mt-4 rounded-2xl bg-goals-soft px-4 py-3 text-[14px] font-semibold leading-relaxed text-goals-ink">
+    {text}
+  </p>
+);
+
+/* What MindSpace does, shown rather than described: one sentence in, suggestions to approve. */
+const ExampleCapture: React.FC<{ className?: string }> = ({ className = '' }) => (
+  <figure className={`card p-5 sm:p-6 ${className}`} aria-label="Example: what happens when you capture a thought">
+    <figcaption className="text-[13px] font-extrabold text-muted">You say</figcaption>
+    <p className="mt-2 w-fit max-w-full rounded-[20px] rounded-tl-md bg-accent px-4 py-3 text-[15px] font-bold leading-relaxed text-white">
+      I finished the ILP dashboard. Went to the gym. Remind me to call mom on Sunday.
+    </p>
+    <p className="mt-5 text-[13px] font-extrabold text-muted">MindSpace suggests</p>
+    <ul className="mt-2 space-y-2.5">
+      {[
+        { tone: 'bg-health-soft text-health-ink', kind: 'Mark done', text: 'Finish the ILP dashboard' },
+        { tone: 'bg-health-soft text-health-ink', kind: 'Habit tick', text: 'Gym' },
+        { tone: 'bg-tasks-soft text-tasks-ink', kind: 'Reminder · Sun', text: 'Call mom' },
+      ].map((s, i) => (
+        <li
+          key={s.text}
+          className="ms-deal flex items-center gap-3 rounded-[18px] bg-subtle px-3.5 py-2.5"
+          style={{ '--deal-delay': `${250 + i * 140}ms` } as React.CSSProperties}
+        >
+          <span className={`shrink-0 rounded-full px-2.5 py-1 text-[12px] font-extrabold ${s.tone}`}>{s.kind}</span>
+          <span className="flex-1 min-w-0 truncate text-[15px] font-bold text-ink">{s.text}</span>
+          <span className="shrink-0 inline-flex items-center gap-1 rounded-xl bg-surface px-2.5 py-1.5 text-[13px] font-extrabold text-accent-ink shadow-[var(--shadow-card)]">
+            <Check className="w-3.5 h-3.5" strokeWidth={3} />
+            <span className="hidden sm:inline">Approve</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+    <p className="mt-4 text-[14px] font-semibold text-ink-2">Nothing is saved until you approve it.</p>
+  </figure>
+);

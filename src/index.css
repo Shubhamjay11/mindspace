@@ -381,3 +381,26 @@
 .dark .bg-accent .text-white {
   color: #16132A;
 }
+
+/* Welcome: the example suggestions deal in one after another, once. */
+@keyframes ms-deal {
+  from { transform: translateY(14px) scale(0.98); opacity: 0; filter: blur(2px); }
+  to { transform: none; opacity: 1; filter: none; }
+}
+.ms-deal {
+  animation: ms-deal 560ms var(--ease-out) both;
+  animation-delay: var(--deal-delay, 0ms);
+}
+/* Welcome steps: each new step settles in instead of jumping. */
+@keyframes ms-step {
+  from { transform: translateY(6px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+.ms-step {
+  animation: ms-step 280ms var(--ease-out) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ms-deal, .ms-step { animation: ms-fade 200ms ease both; }
+}
+/* Welcome: the Google button matches the weight of the buttons beside it. */
+.gsi-bold .gsi-material-button-contents { font-weight: 800; }
