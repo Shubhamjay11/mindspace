@@ -14,7 +14,7 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT || 3000);
-const MODEL_ID = 'gemini-4-hydrogen';
+const MODEL_ID = 'gemini-3.1-flash-lite';
 const FALLBACK_MODEL_ID = 'gemini-3.1-flash-lite';
 // ponytail: fixed per-call limit; the main model was seen hanging with no error. Tune if answers legitimately take longer.
 const MODEL_TIMEOUT_MS = 20000;
