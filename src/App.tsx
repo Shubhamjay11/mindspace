@@ -7,15 +7,12 @@ import { AIOrganisationReview } from './components/screens/AIOrganisationReview'
 import { TaskManagerScreen } from './components/screens/TaskManagerScreen';
 import { NotesIdeasScreen } from './components/screens/NotesIdeasScreen';
 import { ProjectsScreen } from './components/screens/ProjectsScreen';
-import { AICompanionScreen } from './components/screens/AICompanionScreen';
-import { ReviewsScreen } from './components/screens/ReviewsScreen';
-import { GlobalSearchScreen } from './components/screens/GlobalSearchScreen';
 import { SettingsScreen } from './components/screens/SettingsScreen';
 import { WelcomeAuthScreen } from './components/screens/WelcomeAuthScreen';
 import { JournalScreen } from './components/screens/JournalScreen';
-import { JourneyMapScreen } from './components/screens/JourneyMapScreen';
-import { PlannedScreen } from './components/screens/PlannedScreen';
-import { MyDayScreen } from './components/screens/MyDayScreen';
+import { GoalsScreen } from './components/screens/GoalsScreen';
+import { HabitsScreen } from './components/screens/HabitsScreen';
+import { AskScreen } from './components/screens/AskScreen';
 import { ScreenHeader, hasScreenHeader } from './components/ui/ScreenHeader';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
@@ -35,11 +32,10 @@ const ScreenBody: React.FC = () => {
   switch (screen) {
     case 'home':
       return <HomeDashboard />;
-    case 'my-day':
-      return <MyDayScreen />;
     case 'goals':
-    case 'insights':
-      return <PlannedScreen key={screen} id={screen} />;
+      return <GoalsScreen />;
+    case 'habits':
+      return <HabitsScreen />;
     case 'brain-dump':
       return <BrainDumpScreen />;
     case 'ai-organise':
@@ -52,18 +48,8 @@ const ScreenBody: React.FC = () => {
       return <NotesIdeasScreen />;
     case 'projects':
       return <ProjectsScreen />;
-    case 'ai-companion':
-      return <AICompanionScreen />;
-    case 'planner':
-      return <ReviewsScreen key="planner" mode="planner" />;
-    case 'daily-review':
-      return <ReviewsScreen key="daily" mode="daily" />;
-    case 'weekly-review':
-      return <ReviewsScreen key="weekly" mode="weekly" />;
-    case 'journey-map':
-      return <JourneyMapScreen />;
-    case 'search':
-      return <GlobalSearchScreen />;
+    case 'ask':
+      return <AskScreen />;
     case 'settings':
       return <SettingsScreen />;
     default:

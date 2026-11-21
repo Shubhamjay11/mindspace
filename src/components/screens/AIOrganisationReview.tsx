@@ -1,35 +1,28 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  AlertTriangle,
-  ArrowLeft,
-  ArrowRight,
-  Check,
-  CheckCheck,
-  Edit3,
-  FolderPlus,
-  HelpCircle,
-  Loader2,
-  RefreshCw,
-  Lightbulb,
-  X,
-} from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, Check, CheckCheck, Edit3, HelpCircle, Loader2, RefreshCw, Sparkles, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { organiseBrainDumpWithAI } from '../../services/aiService';
-import {
-  OrganiseCategory,
-  OrganisedThoughtItem,
-  TaskPriority,
-} from '../../types/mindspace';
+import { organiseBrainDumpWithAI, rewriteSuggestionWithAI } from '../../services/aiService';
+import { BrainDump, OrganiseCategory, OrganisedThoughtItem, TaskPriority } from '../../types/mindspace';
+import { formatReadableDate, formatRelativeTime, getLocalDateKey } from '../../utils/date';
 
-const CATEGORIES: OrganiseCategory[] = [
-  'Task',
-  'Reminder',
-  'Note',
-  'Idea',
-  'Learning',
-  'ProjectInfo',
-  'Thought',
+const KINDS: Array<{ id: OrganiseCategory; label: string; tone: string }> = [
+  { id: 'Task', label: 'Task', tone: 'bg-tasks-soft text-tasks-ink' },
+  { id: 'Reminder', label: 'Reminder', tone: 'bg-tasks-soft text-tasks-ink' },
+  { id: 'Complete', label: 'Mark done', tone: 'bg-health-soft text-health-ink' },
+  { id: 'Note', label: 'Note', tone: 'bg-learn-soft text-learn-ink' },
+  { id: 'Idea', label: 'Idea', tone: 'bg-learn-soft text-learn-ink' },
+  { id: 'Journal', label: 'Journal', tone: 'bg-mood-soft text-mood-ink' },
+  { id: 'Goal', label: 'New goal', tone: 'bg-goals-soft text-goals-ink' },
+  { id: 'Habit', label: 'Habit tick', tone: 'bg-health-soft text-health-ink' },
 ];
+const kindOf = (c: OrganiseCategory) => KINDS.find((k) => k.id === c) || KINDS[3];
+
+const pendingOf = (d: BrainDump) => (d.suggestions || []).filter((s) => s.reviewState === 'pending');
+
+const field = 'w-full min-h-[44px] px-3 rounded-2xl bg-subtle text-[15px] text-ink focus:outline-none focus:ring-2 focus:ring-accent/40';
+const ghostBtn = 'min-h-[44px] px-3 rounded-2xl text-[14px] font-bold text-ink-2 hover:bg-subtle inline-flex items-center gap-1.5';
+const primaryBtn =
+  'min-h-[44px] px-4 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-[14px] font-extrabold inline-flex items-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none';
 
 export const AIOrganisationReview: React.FC = () => {
   const {
@@ -39,557 +32,485 @@ export const AIOrganisationReview: React.FC = () => {
     createTask,
     upsertSubtask,
     createNote,
+    updateNote,
     createIdea,
-    createProject,
+    updateTask,
+    saveGoal,
+    toggleHabitCheckin,
     updateBrainDump,
     showToast,
   } = useApp();
 
-  const dump =
-    db.brainDumps.find((b) => b.id === navOptions.aiOrganiseDumpId) ||
-    db.brainDumps.find((b) => !b.archived && !b.organised) ||
-    db.brainDumps[0];
+  const [analysing, setAnalysing] = useState<Set<string>>(new Set());
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState<Set<string>>(new Set());
 
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [summary, setSummary] = useState('');
-  const [items, setItems] = useState<OrganisedThoughtItem[]>([]);
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [savingAll, setSavingAll] = useState(false);
-  const [savingItemIds, setSavingItemIds] = useState<Set<string>>(new Set());
-  const [creatingProjectName, setCreatingProjectName] = useState<string | null>(null);
+  // Captures with suggestions waiting, newest first; plus captures never sorted.
+  const waiting = useMemo(() => db.brainDumps.filter((d) => !d.archived && pendingOf(d).length > 0), [db.brainDumps]);
+  const unsorted = useMemo(() => db.brainDumps.filter((d) => !d.archived && !d.organised && !d.suggestions), [db.brainDumps]);
 
-  // Track projects created inline during this review session so immediate approvals resolve them
-  const sessionProjectsRef = useRef<Map<string, string>>(new Map());
-
-  const activeProjects = useMemo(
-    () => db.projects.filter((p) => !p.archived),
-    [db.projects]
-  );
-
-  const findProjectIdByName = (name: string): string | null => {
-    const clean = name.trim().toLowerCase();
-    if (!clean) return null;
-    const fromDb = activeProjects.find((p) => p.name.trim().toLowerCase() === clean);
-    if (fromDb) return fromDb.id;
-    return sessionProjectsRef.current.get(clean) || null;
-  };
-
-  const runAnalysis = async () => {
-    if (!dump) return;
-    setLoading(true);
-    setError(null);
+  const analyse = async (dump: BrainDump) => {
+    if (analysing.has(dump.id)) return;
+    setAnalysing((p) => new Set(p).add(dump.id));
+    setErrors(({ [dump.id]: _, ...rest }) => rest);
     try {
-      const res = await organiseBrainDumpWithAI(dump.content, db.projects, db.tasks);
-      setSummary(res.summary);
-      setItems(res.items);
+      const res = await organiseBrainDumpWithAI(dump.content, db);
+      await updateBrainDump(dump.id, { suggestions: res.items, aiSummary: res.summary, organised: res.items.length === 0 });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to analyse Brain Dump with Gemini.');
+      setErrors((p) => ({ ...p, [dump.id]: err instanceof Error ? err.message : 'AI could not sort this capture.' }));
     } finally {
-      setLoading(false);
+      setAnalysing((p) => {
+        const n = new Set(p);
+        n.delete(dump.id);
+        return n;
+      });
     }
   };
 
+  // A fresh capture from Home or the Capture screen gets sorted straight away.
+  const target = db.brainDumps.find((b) => b.id === navOptions.aiOrganiseDumpId);
   useEffect(() => {
-    if (dump) {
-      runAnalysis();
-    }
+    if (target && !target.suggestions && !target.organised) analyse(target);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dump?.id]);
+  }, [target?.id]);
 
-  const updateItem = (id: string, patch: Partial<OrganisedThoughtItem>) => {
-    setItems((prev) => prev.map((it) => (it.id === id ? { ...it, ...patch } : it)));
-  };
+  const saveItems = (dump: BrainDump, items: OrganisedThoughtItem[]) =>
+    updateBrainDump(dump.id, { suggestions: items, organised: items.every((i) => i.reviewState !== 'pending') });
 
-  const handleCreateInlineProject = async (rawName: string) => {
-    const clean = rawName.trim();
-    if (!clean || creatingProjectName) return;
-    if (findProjectIdByName(clean)) return;
-    setCreatingProjectName(clean);
-    try {
-      const created = await createProject({ name: clean });
-      sessionProjectsRef.current.set(clean.toLowerCase(), created.id);
-    } finally {
-      setCreatingProjectName(null);
-    }
-  };
+  const replaceItem = (dump: BrainDump, item: OrganisedThoughtItem) =>
+    saveItems(dump, (dump.suggestions || []).map((i) => (i.id === item.id ? item : i)));
 
-  const commitItemToWorkspace = async (item: OrganisedThoughtItem) => {
-    const projectId = findProjectIdByName(item.projectAssociationName);
-
-    if (item.category === 'Task' || item.category === 'Reminder') {
-      const created = await createTask({
-        title: item.title,
-        description: item.description,
-        priority: item.priority,
-        status: 'To Do',
-        dueDate: item.dueDate || null,
-        reminderAt: item.reminderTime || null,
-        projectId,
-        tags: item.tags,
-        sourceBrainDumpId: dump?.id || null,
-      });
-      for (let i = 0; i < item.suggestedSubtasks.length; i++) {
-        const subTitle = item.suggestedSubtasks[i].trim();
-        if (subTitle) {
-          await upsertSubtask({ taskId: created.id, title: subTitle, order: i });
+  // Saves one approved suggestion where it belongs.
+  const commit = async (dump: BrainDump, item: OrganisedThoughtItem) => {
+    const projectId =
+      db.projects.find((p) => !p.archived && p.name.trim().toLowerCase() === item.projectAssociationName.trim().toLowerCase())?.id || null;
+    const dayKey = getLocalDateKey(new Date(dump.createdAt));
+    switch (item.category) {
+      case 'Task':
+      case 'Reminder': {
+        const created = await createTask({
+          title: item.title,
+          description: item.description,
+          priority: item.priority,
+          status: 'To Do',
+          dueDate: item.dueDate || null,
+          reminderAt: item.reminderTime || null,
+          projectId,
+          tags: item.tags,
+          sourceBrainDumpId: dump.id,
+        });
+        for (const [i, sub] of item.suggestedSubtasks.entries()) {
+          if (sub.trim()) await upsertSubtask({ taskId: created.id, title: sub.trim(), order: i });
         }
+        return;
       }
-    } else if (item.category === 'Idea') {
-      await createIdea({
-        title: item.title,
-        description: item.description,
-        problemStatement: item.confirmedFacts,
-        proposedSolution: '',
-        tags: item.tags,
-        status: 'Captured',
-        projectId,
-      });
-    } else {
-      // Note, Learning, ProjectInfo, Thought -> saved cleanly as Notes with category tag
-      const tagSet = Array.from(new Set([...item.tags, item.category.toLowerCase()]));
-      await createNote({
-        title: item.title,
-        content: `${item.description}\n\n${item.confirmedFacts ? `Original context: ${item.confirmedFacts}` : ''}`.trim(),
-        tags: tagSet,
-        projectId,
-      });
+      case 'Complete': {
+        const task = db.tasks.find((t) => t.id === item.targetTaskId);
+        if (!task) throw new Error('That task no longer exists.');
+        const prev = task.status;
+        await updateTask(task.id, { status: 'Done' }, true);
+        showToast(`Marked "${task.title}" done`, 'success', () => updateTask(task.id, { status: prev }, true));
+        return;
+      }
+      case 'Habit': {
+        const habit = db.habits.find((h) => h.id === item.habitId);
+        if (!habit) throw new Error('That habit no longer exists.');
+        if (!habit.checkins.includes(dayKey)) await toggleHabitCheckin(habit.id, dayKey);
+        showToast(`Ticked "${habit.name}"`, 'success');
+        return;
+      }
+      case 'Goal':
+        await saveGoal({ name: item.title, why: item.description, targetDate: item.dueDate || null });
+        showToast(`Goal added: ${item.title}`, 'success');
+        return;
+      case 'Idea':
+        await createIdea({ title: item.title, description: item.description, problemStatement: item.confirmedFacts, tags: item.tags, status: 'Captured', projectId });
+        return;
+      case 'Journal': {
+        // One journal entry per day: add to it rather than making a second one.
+        const entry = db.notes.find((n) => !n.archived && n.isJournalEntry && n.journalDate === dayKey);
+        const mood = (item.mood || '').trim().toLowerCase();
+        const line = [item.title, item.description].filter(Boolean).join(' — ');
+        if (entry) {
+          await updateNote(entry.id, {
+            content: `${entry.content.trim()}\n\n${line}`.trim(),
+            tags: Array.from(new Set([...entry.tags, ...(mood ? [mood] : [])])),
+          });
+          showToast('Added to your journal', 'success');
+        } else {
+          await createNote({
+            title: `Daily Reflection · ${formatReadableDate(dayKey)}`,
+            content: line,
+            tags: ['journal', ...(mood ? [mood] : [])],
+            isJournalEntry: true,
+            journalDate: dayKey,
+          });
+        }
+        return;
+      }
+      default:
+        await createNote({ title: item.title, content: item.description, tags: item.tags, projectId });
     }
   };
 
-  const handleApproveOne = async (item: OrganisedThoughtItem) => {
-    if (item.reviewState === 'approved' || savingItemIds.has(item.id) || savingAll) return;
-    setSavingItemIds((prev) => new Set(prev).add(item.id));
+  const approve = async (dump: BrainDump, items: OrganisedThoughtItem[]) => {
+    const ids = items.map((i) => i.id);
+    setBusy((p) => new Set([...p, ...ids]));
+    const approved = new Set<string>();
     try {
-      await commitItemToWorkspace(item);
-      updateItem(item.id, { reviewState: 'approved' });
-      if (dump) {
-        await updateBrainDump(dump.id, { organised: true });
+      for (const item of items) {
+        await commit(dump, item);
+        approved.add(item.id);
       }
+      if (items.length > 1) showToast(`Saved ${items.length} items`, 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not save that suggestion.', 'error');
     } finally {
-      setSavingItemIds((prev) => {
-        const next = new Set(prev);
-        next.delete(item.id);
-        return next;
-      });
+      const latest = db.brainDumps.find((d) => d.id === dump.id) || dump;
+      await saveItems(latest, (latest.suggestions || []).map((i) => (approved.has(i.id) ? { ...i, reviewState: 'approved' } : i)));
+      setBusy((p) => new Set([...p].filter((id) => !ids.includes(id))));
     }
   };
 
-  const handleApproveAllRemaining = async () => {
-    const pending = items.filter((i) => i.reviewState === 'pending');
-    if (pending.length === 0) return;
-    setSavingAll(true);
-    try {
-      for (const item of pending) {
-        await commitItemToWorkspace(item);
-        updateItem(item.id, { reviewState: 'approved' });
-      }
-      if (dump) {
-        await updateBrainDump(dump.id, { organised: true });
-      }
-      showToast(`Approved and saved ${pending.length} organised item${pending.length === 1 ? '' : 's'}`, 'success');
-    } finally {
-      setSavingAll(false);
-    }
+  const allPending = waiting.flatMap((d) => pendingOf(d).map((item) => ({ dump: d, item })));
+
+  const approveEverything = async () => {
+    for (const dump of waiting) await approve(dump, pendingOf(dump));
   };
 
-  if (!dump) {
-    return (
-      <div className="max-w-2xl mx-auto py-12 text-center space-y-3">
-        <p className="text-base font-semibold">No Brain Dump selected</p>
-        <p className="text-sm text-zinc-500">Capture a thought first, then choose Organise with AI.</p>
-        <button
-          type="button"
-          onClick={() => navigateTo('brain-dump')}
-          className="min-h-[44px] px-5 rounded-xl bg-accent text-white text-sm font-semibold"
-        >
-          Go to Brain Dump
-        </button>
-      </div>
-    );
-  }
-
-  const pendingCount = items.filter((i) => i.reviewState === 'pending').length;
-  const approvedItems = items.filter((i) => i.reviewState === 'approved');
-  const savedTasksCount = approvedItems.filter((i) => i.category === 'Task' || i.category === 'Reminder').length;
-  const savedIdeasCount = approvedItems.filter((i) => i.category === 'Idea').length;
-  const savedNotesCount = approvedItems.length - savedTasksCount - savedIdeasCount;
-
-  const destinationSummaryParts: string[] = [];
-  if (savedTasksCount > 0) destinationSummaryParts.push(`${savedTasksCount} task${savedTasksCount === 1 ? '' : 's'}`);
-  if (savedIdeasCount > 0) destinationSummaryParts.push(`${savedIdeasCount} idea${savedIdeasCount === 1 ? '' : 's'}`);
-  if (savedNotesCount > 0) destinationSummaryParts.push(`${savedNotesCount} note${savedNotesCount === 1 ? '' : 's'}`);
+  const nothing = waiting.length === 0 && unsorted.length === 0 && analysing.size === 0 && Object.keys(errors).length === 0;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
-      <datalist id="mindspace-project-suggestions">
-        {activeProjects.map((p) => (
-          <option key={p.id} value={p.name} />
-        ))}
-      </datalist>
-
-      {/* Header Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => navigateTo('brain-dump')}
-          className="min-h-[42px] px-3 rounded-2xl border border-hairline bg-white dark:bg-surface text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          Back to Brain Dump
-        </button>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={runAnalysis}
-            disabled={loading}
-            className="min-h-[42px] px-3.5 rounded-2xl border border-hairline bg-white dark:bg-surface text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            Re-analyse
+      {allPending.length > 1 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-[24px] bg-health-soft px-5 py-4">
+          <p className="text-[16px] font-bold text-ink">
+            {allPending.length} suggestion{allPending.length === 1 ? '' : 's'} waiting for you
+          </p>
+          <button type="button" onClick={approveEverything} disabled={busy.size > 0} className={primaryBtn}>
+            <CheckCheck className="w-4 h-4" /> Approve all
           </button>
-          {pendingCount > 0 && (
-            <button
-              type="button"
-              onClick={handleApproveAllRemaining}
-              disabled={savingAll}
-              className="min-h-[42px] px-4 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
-            >
-              <CheckCheck className="w-4 h-4" />
-              {savingAll ? 'Saving...' : `Approve All (${pendingCount})`}
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Preserved Original Brain Dump */}
-      <section className="rounded-2xl bg-subtle dark:bg-surface border border-hairline p-4">
-        <p className="text-[13px] font-semibold text-zinc-500 mb-1">Original Brain Dump (preserved)</p>
-        <p className="text-sm text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap leading-relaxed">
-          {dump.content}
-        </p>
-      </section>
-
-      {/* Loading / Error / Review Cards */}
-      {loading && (
-        <div className="card p-10 text-center space-y-3">
-          <Loader2 className="w-7 h-7 mx-auto text-accent animate-spin" />
-          <p className="text-sm font-semibold">Organising thoughts with Gemini...</p>
-          <p className="text-[13px] text-zinc-500">
-            Extracting categories, checking existing tasks for duplicates, and keeping deadlines factual.
-          </p>
         </div>
       )}
 
-      {error && !loading && (
-        <div className="rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-5 space-y-3">
-          <div className="flex items-start gap-3">
-            <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-semibold text-red-800 dark:text-red-200">
-                AI Organisation failed
+      {/* Captures being sorted or that failed */}
+      {db.brainDumps
+        .filter((d) => analysing.has(d.id) || errors[d.id])
+        .map((d) => (
+          <section key={d.id} className="card p-5 space-y-3">
+            <Original dump={d} />
+            {analysing.has(d.id) ? (
+              <p className="flex items-center gap-2 text-[15px] font-semibold text-ink-2">
+                <Loader2 className="w-5 h-5 animate-spin text-accent" /> Working out where each thought goes…
               </p>
-              <p className="text-[13px] text-red-700 dark:text-red-300 mt-1">{error}</p>
-            </div>
-          </div>
-          <p className="text-[13px] text-zinc-600 dark:text-zinc-400">
-            Your original Brain Dump is safely preserved. You can retry or create tasks manually.
-          </p>
-        </div>
-      )}
-
-      {!loading && !error && items.length > 0 && (
-        <div className="space-y-4">
-          {summary && (
-            <div className="flex items-center gap-2 text-sm text-zinc-600 dark:text-zinc-300">
-              <Lightbulb className="w-4 h-4 text-accent shrink-0" />
-              <span>{summary}</span>
-            </div>
-          )}
-
-          {items.map((item) => {
-            const isEditing = editingId === item.id;
-            const approved = item.reviewState === 'approved';
-            const dismissed = item.reviewState === 'dismissed';
-            const trimmedProjectName = item.projectAssociationName.trim();
-            const matchedProjectId = findProjectIdByName(trimmedProjectName);
-            const hasUnmatchedProject = Boolean(trimmedProjectName) && !matchedProjectId;
-
-            return (
-              <article
-                key={item.id}
-                className={`rounded-2xl border p-4 md:p-5 space-y-3 transition-opacity ${
-                  approved
-                    ? 'bg-emerald-50/40 dark:bg-emerald-950/15 border-emerald-200 dark:border-emerald-900'
-                    : dismissed
-                    ? 'opacity-50 bg-zinc-50 dark:bg-zinc-900/40 border-hairline'
-                    : 'bg-white dark:bg-surface border-hairline'
-                }`}
-              >
-                {/* Top metadata & category selector */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-2 text-[13px]">
-                    <select
-                      value={item.category}
-                      disabled={approved}
-                      onChange={(e) => updateItem(item.id, { category: e.target.value as OrganiseCategory })}
-                      className="min-h-[34px] px-2.5 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink font-semibold border-0 focus:outline-none"
-                    >
-                      {CATEGORIES.map((c) => (
-                        <option key={c} value={c}>
-                          {c === 'ProjectInfo' ? 'Project Info' : c}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="text-zinc-400">·</span>
-                    <select
-                      value={item.priority}
-                      disabled={approved}
-                      onChange={(e) => updateItem(item.id, { priority: e.target.value as TaskPriority })}
-                      className="min-h-[34px] px-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-semibold border-0"
-                    >
-                      <option value="High">High Priority</option>
-                      <option value="Medium">Medium Priority</option>
-                      <option value="Low">Low Priority</option>
-                    </select>
-                    {trimmedProjectName && (
-                      <>
-                        <span className="text-zinc-400">·</span>
-                        <span className="text-zinc-600 dark:text-zinc-400 font-semibold">
-                          {trimmedProjectName}
-                        </span>
-                        {hasUnmatchedProject && !approved && (
-                          <button
-                            type="button"
-                            disabled={creatingProjectName === trimmedProjectName}
-                            onClick={() => handleCreateInlineProject(trimmedProjectName)}
-                            className="min-h-[30px] px-2.5 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink font-semibold inline-flex items-center gap-1 hover:opacity-90 whitespace-nowrap"
-                          >
-                            <FolderPlus className="w-3.5 h-3.5" />
-                            {creatingProjectName === trimmedProjectName
-                              ? 'Creating...'
-                              : `Create "${trimmedProjectName}"`}
-                          </button>
-                        )}
-                      </>
-                    )}
-                  </div>
-
-                  {approved && (
-                    <span className="text-[13px] font-semibold text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" /> Saved
-                    </span>
-                  )}
-                  {dismissed && <span className="text-[13px] text-zinc-500">Dismissed</span>}
-                </div>
-
-                {/* Warnings & Clarifications */}
-                {item.duplicateWarning && (
-                  <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 px-3 py-2 text-[13px] text-amber-800 dark:text-amber-300 flex items-start gap-2">
-                    <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                    <span>Possible duplicate: {item.duplicateWarning}</span>
-                  </div>
-                )}
-
-                {item.needsDateClarification && !item.dueDate && (
-                  <div className="rounded-2xl bg-subtle border border-transparent px-3 py-2.5 text-[13px] space-y-2">
-                    <div className="flex items-start gap-2 text-zinc-700 dark:text-zinc-300">
-                      <HelpCircle className="w-4 h-4 text-accent shrink-0 mt-0.5" />
-                      <span>{item.clarificationQuestion || 'No exact due date was stated. Pick one if needed:'}</span>
-                    </div>
-                    {!approved && (
-                      <input
-                        type="date"
-                        value={item.dueDate}
-                        onChange={(e) => updateItem(item.id, { dueDate: e.target.value, needsDateClarification: false })}
-                        className="min-h-[38px] px-2.5 rounded-xl bg-white dark:bg-surface border border-hairline text-[13px]"
-                      />
-                    )}
-                  </div>
-                )}
-
-                {/* Title & Description (Editable or Display) */}
-                {isEditing ? (
-                  <div className="space-y-2.5">
-                    <input
-                      type="text"
-                      value={item.title}
-                      onChange={(e) => updateItem(item.id, { title: e.target.value })}
-                      className="w-full min-h-[42px] px-3 rounded-2xl bg-subtle border border-transparent text-sm font-semibold"
-                    />
-                    <textarea
-                      value={item.description}
-                      onChange={(e) => updateItem(item.id, { description: e.target.value })}
-                      rows={3}
-                      className="w-full p-3 rounded-2xl bg-subtle border border-transparent text-sm"
-                    />
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input
-                        type="date"
-                        value={item.dueDate}
-                        onChange={(e) => updateItem(item.id, { dueDate: e.target.value })}
-                        className="min-h-[40px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
-                      />
-                      <input
-                        type="text"
-                        list="mindspace-project-suggestions"
-                        value={item.projectAssociationName}
-                        onChange={(e) => updateItem(item.id, { projectAssociationName: e.target.value })}
-                        placeholder="Project name (existing or new)"
-                        className="min-h-[40px] px-3 rounded-2xl bg-subtle border border-transparent text-[13px]"
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-1.5">
-                    <h4 className="text-base font-semibold text-zinc-900 dark:text-zinc-100">
-                      {item.title}
-                    </h4>
-                    {item.description && (
-                      <p className="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
-                        {item.description}
-                      </p>
-                    )}
-                    {item.dueDate && (
-                      <p className="text-[13px] font-mono-tabular text-zinc-500">
-                        Confirmed date: {item.dueDate}
-                        {item.reminderTime ? ` · Reminder ${item.reminderTime}` : ''}
-                      </p>
-                    )}
-                    {item.suggestedSubtasks.length > 0 && (
-                      <ul className="pt-1 space-y-1 text-[13px] text-zinc-600 dark:text-zinc-400 list-disc list-inside">
-                        {item.suggestedSubtasks.map((s, idx) => (
-                          <li key={idx}>{s}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
-
-                {/* Confirmed Facts vs Inferred Suggestions distinction */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-hairline text-[13px]">
-                  <div>
-                    <span className="font-semibold text-zinc-700 dark:text-zinc-300">Confirmed from text: </span>
-                    <span className="text-zinc-500 dark:text-zinc-400">{item.confirmedFacts || '—'}</span>
-                  </div>
-                  <div>
-                    <span className="font-semibold text-accent">AI suggestions: </span>
-                    <span className="text-zinc-500 dark:text-zinc-400">{item.inferredSuggestions || '—'}</span>
-                  </div>
-                </div>
-
-                {/* Card Actions */}
-                {!approved && (
-                  <div className="pt-2 flex flex-wrap items-center justify-end gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setEditingId(isEditing ? null : item.id)}
-                      className="min-h-[40px] px-3 rounded-xl text-[13px] font-semibold text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
-                    >
-                      <Edit3 className="w-3.5 h-3.5" />
-                      {isEditing ? 'Done Editing' : 'Edit'}
-                    </button>
-                    {!dismissed ? (
-                      <button
-                        type="button"
-                        onClick={() => updateItem(item.id, { reviewState: 'dismissed' })}
-                        className="min-h-[40px] px-3 rounded-xl text-[13px] font-semibold text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 inline-flex items-center gap-1"
-                      >
-                        <X className="w-3.5 h-3.5" /> Dismiss
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => updateItem(item.id, { reviewState: 'pending' })}
-                        className="min-h-[40px] px-3 rounded-xl text-[13px] font-semibold text-zinc-600 hover:bg-zinc-100 dark:hover:bg-zinc-800"
-                      >
-                        Restore
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      disabled={savingItemIds.has(item.id) || savingAll || !item.title.trim()}
-                      onClick={() => handleApproveOne(item)}
-                      className="min-h-[40px] px-4 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-50 text-white text-[13px] font-bold inline-flex items-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                      {savingItemIds.has(item.id) ? 'Saving...' : 'Approve & Save'}
-                    </button>
-                  </div>
-                )}
-              </article>
-            );
-          })}
-
-          {/* Smart post-review destination bar */}
-          {pendingCount === 0 && approvedItems.length > 0 ? (
-            <section className="rounded-2xl bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900 p-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">
-                  All caught up
+            ) : (
+              <div className="rounded-2xl bg-goals-soft p-4 space-y-2">
+                <p className="flex items-start gap-2 text-[15px] font-semibold text-goals-ink">
+                  <AlertTriangle className="w-5 h-5 shrink-0" /> {errors[d.id]}
                 </p>
-                <p className="text-[13px] text-zinc-600 dark:text-zinc-400">
-                  Saved {destinationSummaryParts.join(', ')} to your workspace.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {savedTasksCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('tasks')}
-                    className="min-h-[40px] px-3.5 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
-                  >
-                    View Tasks <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                {savedNotesCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('notes-ideas', { notesIdeasTab: 'notes' })}
-                    className="min-h-[40px] px-3.5 rounded-2xl border border-hairline bg-white dark:bg-surface text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-                  >
-                    View Notes <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                {savedIdeasCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => navigateTo('notes-ideas', { notesIdeasTab: 'ideas' })}
-                    className="min-h-[40px] px-3.5 rounded-2xl border border-hairline bg-white dark:bg-surface text-[13px] font-semibold inline-flex items-center gap-1.5 whitespace-nowrap"
-                  >
-                    View Ideas <ArrowRight className="w-3.5 h-3.5" />
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => navigateTo('home')}
-                  className="min-h-[40px] px-3.5 rounded-2xl border border-hairline bg-white dark:bg-surface text-[13px] font-semibold whitespace-nowrap"
-                >
-                  Home
+                <p className="text-[14px] text-ink-2">Your words are saved. Try again when you're ready.</p>
+                <button type="button" onClick={() => analyse(d)} className={ghostBtn}>
+                  <RefreshCw className="w-4 h-4" /> Try again
                 </button>
               </div>
+            )}
+          </section>
+        ))}
+
+      {waiting
+        .filter((d) => !analysing.has(d.id))
+        .map((dump) => {
+          const pending = pendingOf(dump);
+          return (
+            <section key={dump.id} className="space-y-3">
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <Original dump={dump} />
+                {pending.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => approve(dump, pending)}
+                    disabled={pending.some((p) => busy.has(p.id))}
+                    className="min-h-[44px] px-3 rounded-2xl text-[14px] font-extrabold text-accent-ink hover:bg-accent-soft inline-flex items-center gap-1.5"
+                  >
+                    <CheckCheck className="w-4 h-4" /> Approve these {pending.length}
+                  </button>
+                )}
+              </div>
+              {pending.map((item) => (
+                <SuggestionCard
+                  key={item.id}
+                  item={item}
+                  busy={busy.has(item.id)}
+                  onApprove={(edited) => approve(dump, [edited])}
+                  onSave={(edited) => replaceItem(dump, edited)}
+                  onDiscard={() => replaceItem(dump, { ...item, reviewState: 'dismissed' })}
+                  onRewrite={async (instruction) => {
+                    const next = await rewriteSuggestionWithAI(dump.content, item, instruction, db);
+                    await replaceItem(dump, next);
+                  }}
+                />
+              ))}
             </section>
-          ) : (
-            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => navigateTo('home')}
-                className="min-h-[44px] px-4 rounded-2xl border border-hairline text-[13px] font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 whitespace-nowrap"
-              >
-                Home
-              </button>
-              <button
-                type="button"
-                onClick={() => navigateTo('tasks')}
-                className="min-h-[44px] px-4 rounded-2xl border border-hairline text-[13px] font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800 whitespace-nowrap"
-              >
-                Done — View Tasks
-              </button>
-            </div>
-          )}
+          );
+        })}
+
+      {unsorted.filter((d) => !analysing.has(d.id) && !errors[d.id]).length > 0 && (
+        <section className="card p-5">
+          <h3 className="font-display text-[18px] font-extrabold text-ink">Not sorted yet</h3>
+          <ul className="mt-3 divide-y divide-hairline">
+            {unsorted
+              .filter((d) => !analysing.has(d.id) && !errors[d.id])
+              .map((d) => (
+                <li key={d.id} className="flex items-center gap-3 py-3">
+                  <p className="flex-1 min-w-0 truncate text-[15px] text-ink">{d.content}</p>
+                  <button type="button" onClick={() => analyse(d)} className={ghostBtn}>
+                    <Sparkles className="w-4 h-4 text-accent" /> Suggest
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </section>
+      )}
+
+      {nothing && (
+        <div className="card p-8 text-center space-y-3">
+          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-health-soft text-health-ink">
+            <Check className="w-6 h-6" strokeWidth={3} />
+          </span>
+          <p className="font-display text-[18px] font-extrabold text-ink">Nothing to review</p>
+          <p className="text-[15px] text-ink-2">Capture something and its suggestions will wait here for you.</p>
+          <button type="button" onClick={() => navigateTo('home')} className={primaryBtn}>
+            Back to Home
+          </button>
         </div>
       )}
     </div>
+  );
+};
+
+const Original: React.FC<{ dump: BrainDump }> = ({ dump }) => (
+  <div className="min-w-0 flex-1">
+    <p className="text-[13px] font-bold text-muted">You said · {formatRelativeTime(dump.createdAt)}</p>
+    <p className="mt-0.5 text-[15px] text-ink-2 whitespace-pre-wrap line-clamp-3">“{dump.content}”</p>
+  </div>
+);
+
+const SuggestionCard: React.FC<{
+  item: OrganisedThoughtItem;
+  busy: boolean;
+  onApprove: (item: OrganisedThoughtItem) => void;
+  onSave: (item: OrganisedThoughtItem) => Promise<unknown>;
+  onDiscard: () => void;
+  onRewrite: (instruction: string) => Promise<void>;
+}> = ({ item, busy, onApprove, onSave, onDiscard, onRewrite }) => {
+  const { db } = useApp();
+  const [mode, setMode] = useState<'view' | 'edit' | 'rewrite'>('view');
+  const [draft, setDraft] = useState(item);
+  const [instruction, setInstruction] = useState('');
+  const [rewriting, setRewriting] = useState(false);
+  const [rewriteError, setRewriteError] = useState('');
+
+  useEffect(() => setDraft(item), [item]);
+
+  const kind = kindOf(draft.category);
+  const task = draft.category === 'Complete' ? db.tasks.find((t) => t.id === draft.targetTaskId) : undefined;
+  const habit = draft.category === 'Habit' ? db.habits.find((h) => h.id === draft.habitId) : undefined;
+  const isTaskLike = draft.category === 'Task' || draft.category === 'Reminder';
+  const set = (patch: Partial<OrganisedThoughtItem>) => setDraft((d) => ({ ...d, ...patch }));
+
+  // Kinds that point at an existing record can only switch to kinds that make sense without one.
+  const kindChoices = KINDS.filter((k) => (k.id === 'Complete' ? Boolean(item.targetTaskId) : k.id === 'Habit' ? Boolean(item.habitId) : true));
+
+  const headline =
+    draft.category === 'Complete' && task
+      ? `Mark “${task.title}” as done?`
+      : draft.category === 'Habit' && habit
+      ? `Tick “${habit.name}”?`
+      : draft.title;
+
+  const submitRewrite = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!instruction.trim() || rewriting) return;
+    setRewriting(true);
+    setRewriteError('');
+    try {
+      await onRewrite(instruction.trim());
+      setInstruction('');
+      setMode('view');
+    } catch (err) {
+      setRewriteError(err instanceof Error ? err.message : 'Rewrite failed.');
+    } finally {
+      setRewriting(false);
+    }
+  };
+
+  return (
+    <article className="card p-4 sm:p-5 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {mode === 'edit' ? (
+          <select
+            value={draft.category}
+            onChange={(e) => set({ category: e.target.value as OrganiseCategory })}
+            aria-label="Kind"
+            className={`min-h-[36px] rounded-full px-3 text-[13px] font-extrabold border-0 ${kind.tone}`}
+          >
+            {kindChoices.map((k) => (
+              <option key={k.id} value={k.id}>
+                {k.label}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <span className={`rounded-full px-3 py-1 text-[13px] font-extrabold ${kind.tone}`}>{kind.label}</span>
+        )}
+        {isTaskLike && draft.priority === 'High' && <span className="rounded-full bg-goals-soft px-2.5 py-1 text-[12px] font-extrabold text-goals-ink">High</span>}
+        {draft.dueDate && <span className="text-[13px] font-semibold tabular-nums text-muted">{formatReadableDate(draft.dueDate)}{draft.reminderTime ? ` · ${draft.reminderTime}` : ''}</span>}
+        {draft.projectAssociationName && <span className="rounded-full bg-tasks-soft px-2.5 py-1 text-[12px] font-bold text-tasks-ink">{draft.projectAssociationName}</span>}
+        {draft.category === 'Journal' && draft.mood && <span className="rounded-full bg-mood-soft px-2.5 py-1 text-[12px] font-bold capitalize text-mood-ink">{draft.mood}</span>}
+      </div>
+
+      {mode === 'edit' ? (
+        <div className="space-y-2.5">
+          <label className="block">
+            <span className="text-[13px] font-bold text-ink-2">Title</span>
+            <input value={draft.title} onChange={(e) => set({ title: e.target.value })} className={`${field} mt-1 font-semibold`} />
+          </label>
+          {draft.category !== 'Complete' && draft.category !== 'Habit' && (
+            <label className="block">
+              <span className="text-[13px] font-bold text-ink-2">Details</span>
+              <textarea value={draft.description} onChange={(e) => set({ description: e.target.value })} rows={3} className={`${field} mt-1 py-2.5`} />
+            </label>
+          )}
+          {(isTaskLike || draft.category === 'Goal') && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label className="block">
+                <span className="text-[13px] font-bold text-ink-2">{draft.category === 'Goal' ? 'Target date' : 'Due date'}</span>
+                <input type="date" value={draft.dueDate} onChange={(e) => set({ dueDate: e.target.value, needsDateClarification: false })} className={`${field} mt-1`} />
+              </label>
+              {isTaskLike && (
+                <label className="block">
+                  <span className="text-[13px] font-bold text-ink-2">Priority</span>
+                  <select value={draft.priority} onChange={(e) => set({ priority: e.target.value as TaskPriority })} className={`${field} mt-1`}>
+                    <option>High</option>
+                    <option>Medium</option>
+                    <option>Low</option>
+                  </select>
+                </label>
+              )}
+            </div>
+          )}
+          {isTaskLike && (
+            <label className="block">
+              <span className="text-[13px] font-bold text-ink-2">Project</span>
+              <input
+                list="review-projects"
+                value={draft.projectAssociationName}
+                onChange={(e) => set({ projectAssociationName: e.target.value })}
+                placeholder="None"
+                className={`${field} mt-1`}
+              />
+              <datalist id="review-projects">
+                {db.projects.filter((p) => !p.archived).map((p) => (
+                  <option key={p.id} value={p.name} />
+                ))}
+              </datalist>
+            </label>
+          )}
+          {draft.category === 'Journal' && (
+            <label className="block">
+              <span className="text-[13px] font-bold text-ink-2">Mood</span>
+              <input value={draft.mood || ''} onChange={(e) => set({ mood: e.target.value })} placeholder="e.g. productive" className={`${field} mt-1`} />
+            </label>
+          )}
+        </div>
+      ) : (
+        <div>
+          <h4 className="font-display text-[17px] font-extrabold text-ink">{headline}</h4>
+          {draft.description && draft.category !== 'Complete' && draft.category !== 'Habit' && (
+            <p className="mt-1 text-[15px] text-ink-2 leading-relaxed">{draft.description}</p>
+          )}
+          {isTaskLike && draft.suggestedSubtasks.length > 0 && (
+            <ul className="mt-2 space-y-0.5 text-[14px] text-ink-2 list-disc list-inside">
+              {draft.suggestedSubtasks.map((s, i) => (
+                <li key={i}>{s}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {draft.duplicateWarning && isTaskLike && (
+        <p className="flex items-start gap-2 rounded-2xl bg-learn-soft px-3 py-2 text-[14px] text-learn-ink">
+          <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" /> Might be a duplicate: {draft.duplicateWarning}
+        </p>
+      )}
+      {draft.needsDateClarification && !draft.dueDate && isTaskLike && (
+        <div className="rounded-2xl bg-subtle px-3 py-2.5 space-y-2">
+          <p className="flex items-start gap-2 text-[14px] text-ink-2">
+            <HelpCircle className="w-4 h-4 shrink-0 mt-0.5 text-accent" /> {draft.clarificationQuestion || 'No date was given. Pick one if you like.'}
+          </p>
+          <input type="date" aria-label="Due date" value={draft.dueDate} onChange={(e) => set({ dueDate: e.target.value, needsDateClarification: false })} className={field} />
+        </div>
+      )}
+
+      {mode === 'rewrite' && (
+        <form onSubmit={submitRewrite} className="space-y-2">
+          <label htmlFor={`rw-${item.id}`} className="text-[13px] font-bold text-ink-2">
+            Tell AI what to change
+          </label>
+          <input
+            id={`rw-${item.id}`}
+            autoFocus
+            value={instruction}
+            onChange={(e) => setInstruction(e.target.value)}
+            placeholder="e.g. make it due Friday, it's a note not a task"
+            className={field}
+          />
+          {rewriteError && <p className="text-[14px] font-semibold text-goals-ink">{rewriteError}</p>}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setMode('view')} className={ghostBtn}>
+              Cancel
+            </button>
+            <button type="submit" disabled={!instruction.trim() || rewriting} className={primaryBtn}>
+              {rewriting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+              {rewriting ? 'Rewriting…' : 'Rewrite'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {mode !== 'rewrite' && (
+        <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1">
+          <button type="button" onClick={onDiscard} disabled={busy} className={ghostBtn}>
+            <X className="w-4 h-4" /> Discard
+          </button>
+          {mode === 'edit' ? (
+            <button
+              type="button"
+              onClick={async () => {
+                await onSave(draft);
+                setMode('view');
+              }}
+              className={ghostBtn}
+            >
+              <Check className="w-4 h-4" /> Done editing
+            </button>
+          ) : (
+            <>
+              <button type="button" onClick={() => setMode('edit')} disabled={busy} className={ghostBtn}>
+                <Edit3 className="w-4 h-4" /> Edit
+              </button>
+              <button type="button" onClick={() => setMode('rewrite')} disabled={busy} className={ghostBtn}>
+                <Sparkles className="w-4 h-4 text-accent" /> Rewrite
+              </button>
+            </>
+          )}
+          <button type="button" onClick={() => onApprove(draft)} disabled={busy || !draft.title.trim()} className={primaryBtn}>
+            {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+            {busy ? 'Saving…' : 'Approve'}
+          </button>
+        </div>
+      )}
+    </article>
   );
 };

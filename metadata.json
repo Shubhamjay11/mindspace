@@ -1,6 +1,6 @@
 {
   "name": "MindSpace",
-  "description": "Your mind, organised. A calm, mobile-first personal productivity OS combining thought capture, task management, notes, ideas, projects, and AI companion.",
+  "description": "Say it once. MindSpace sorts it and remembers it. One box for tasks, reminders, notes, ideas and journal, with AI suggestions you approve.",
   "requestFramePermissions": ["microphone"],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

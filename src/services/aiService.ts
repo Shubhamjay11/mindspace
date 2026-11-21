@@ -1,7 +1,5 @@
 import {
-  AICompanionProposedAction,
   AIOrganiseResponse,
-  BrainDump,
   Idea,
   MindSpaceDatabase,
   Note,
@@ -14,6 +12,7 @@ import {
 } from '../types/mindspace';
 import { createId } from '../utils/id';
 import { apiHeaders } from './firebaseClient';
+import { askRecords } from '../utils/insights';
 
 async function postAI<T>(endpoint: string, body: unknown): Promise<T> {
   const res = await fetch(endpoint, {
@@ -34,138 +33,102 @@ export async function checkAIHealth(): Promise<{ ok: boolean; geminiConfigured: 
   return res.json();
 }
 
-export async function organiseBrainDumpWithAI(
-  text: string,
-  projects: Project[],
-  tasks: Task[]
-): Promise<AIOrganiseResponse> {
-  const raw = await postAI<{
-    summary: string;
-    items: Array<{
-      title: string;
-      description: string;
-      category: string;
-      priority: string;
-      dueDate: string;
-      reminderTime?: string;
-      needsDateClarification: boolean;
-      clarificationQuestion: string;
-      projectAssociationName: string;
-      suggestedSubtasks: string[];
-      tags: string[];
-      duplicateWarning: string;
-      confirmedFacts: string;
-      inferredSuggestions: string;
-    }>;
-  }>('/api/ai/organise', {
-    text,
-    existingProjects: projects.filter((p) => !p.archived).map((p) => ({ id: p.id, name: p.name, status: p.status })),
-    existingTasks: tasks.filter((t) => !t.archived).map((t) => ({ id: t.id, title: t.title, status: t.status, dueDate: t.dueDate })),
-    currentDate: new Date().toString(),
-  });
+type RawSuggestion = Partial<Record<keyof OrganisedThoughtItem, unknown>>;
 
-  const validCats: OrganiseCategory[] = ['Task', 'Reminder', 'Note', 'Idea', 'Learning', 'ProjectInfo', 'Thought'];
-  const validPrio: TaskPriority[] = ['High', 'Medium', 'Low'];
+const VALID_CATS: OrganiseCategory[] = ['Task', 'Reminder', 'Note', 'Idea', 'Journal', 'Goal', 'Habit', 'Complete'];
+const VALID_PRIO: TaskPriority[] = ['High', 'Medium', 'Low'];
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
-  const items: OrganisedThoughtItem[] = (raw.items || []).map((item) => ({
-    id: createId('org'),
-    title: item.title || 'Untitled thought',
-    description: item.description || '',
-    category: validCats.includes(item.category as OrganiseCategory) ? (item.category as OrganiseCategory) : 'Thought',
-    priority: validPrio.includes(item.priority as TaskPriority) ? (item.priority as TaskPriority) : 'Medium',
-    dueDate: item.dueDate || '',
-    reminderTime: item.reminderTime || '',
-    needsDateClarification: Boolean(item.needsDateClarification),
-    clarificationQuestion: item.clarificationQuestion || '',
-    projectAssociationName: item.projectAssociationName || '',
-    suggestedSubtasks: Array.isArray(item.suggestedSubtasks) ? item.suggestedSubtasks : [],
-    tags: Array.isArray(item.tags) ? item.tags : [],
-    duplicateWarning: item.duplicateWarning || '',
-    confirmedFacts: item.confirmedFacts || '',
-    inferredSuggestions: item.inferredSuggestions || '',
-    reviewState: 'pending',
-  }));
-
+function toSuggestion(item: RawSuggestion, db: MindSpaceDatabase): OrganisedThoughtItem {
+  let category = VALID_CATS.includes(item.category as OrganiseCategory) ? (item.category as OrganiseCategory) : 'Note';
+  const targetTaskId = str(item.targetTaskId);
+  const habitId = str(item.habitId);
+  // Never trust an id the model made up: fall back to a plain journal entry.
+  if (category === 'Complete' && !db.tasks.some((t) => t.id === targetTaskId && t.status !== 'Done')) category = 'Journal';
+  if (category === 'Habit' && !db.habits.some((h) => h.id === habitId)) category = 'Journal';
   return {
-    summary: raw.summary || '',
-    items,
+    id: createId('org'),
+    title: str(item.title) || 'Untitled thought',
+    description: str(item.description),
+    category,
+    priority: VALID_PRIO.includes(item.priority as TaskPriority) ? (item.priority as TaskPriority) : 'Medium',
+    dueDate: str(item.dueDate),
+    reminderTime: str(item.reminderTime),
+    needsDateClarification: Boolean(item.needsDateClarification),
+    clarificationQuestion: str(item.clarificationQuestion),
+    projectAssociationName: str(item.projectAssociationName),
+    suggestedSubtasks: Array.isArray(item.suggestedSubtasks) ? item.suggestedSubtasks.map(String) : [],
+    tags: Array.isArray(item.tags) ? item.tags.map(String) : [],
+    duplicateWarning: str(item.duplicateWarning),
+    confirmedFacts: str(item.confirmedFacts),
+    inferredSuggestions: str(item.inferredSuggestions),
+    targetTaskId: category === 'Complete' ? targetTaskId : '',
+    habitId: category === 'Habit' ? habitId : '',
+    mood: str(item.mood),
+    reviewState: 'pending',
   };
 }
 
-export async function sendCompanionMessage(
-  message: string,
+function organiseContext(db: MindSpaceDatabase) {
+  return {
+    existingProjects: db.projects.filter((p) => !p.archived).map((p) => ({ id: p.id, name: p.name, status: p.status })),
+    existingTasks: db.tasks
+      .filter((t) => !t.archived && t.status !== 'Done')
+      .map((t) => ({ id: t.id, title: t.title, status: t.status, dueDate: t.dueDate })),
+    existingHabits: db.habits.filter((h) => !h.archived).map((h) => ({ id: h.id, name: h.name })),
+    existingGoals: db.goals.filter((g) => !g.archived).map((g) => ({ id: g.id, name: g.name })),
+    currentDate: new Date().toString(),
+  };
+}
+
+export async function organiseBrainDumpWithAI(text: string, db: MindSpaceDatabase): Promise<AIOrganiseResponse> {
+  const raw = await postAI<{ summary: string; items: RawSuggestion[] }>('/api/ai/organise', { text, ...organiseContext(db) });
+  return { summary: raw.summary || '', items: (raw.items || []).map((i) => toSuggestion(i, db)) };
+}
+
+/** Ask the AI to redo one suggestion following the user's instruction ("make it due Friday"). */
+export async function rewriteSuggestionWithAI(
+  text: string,
+  item: OrganisedThoughtItem,
+  instruction: string,
+  db: MindSpaceDatabase
+): Promise<OrganisedThoughtItem> {
+  const { id: _id, reviewState: _rs, ...current } = item;
+  const raw = await postAI<{ items: RawSuggestion[] }>('/api/ai/organise', {
+    text,
+    ...organiseContext(db),
+    rewrite: { item: current, instruction },
+  });
+  const first = raw.items?.[0];
+  if (!first) throw new Error('The AI did not return a rewrite. Try different words.');
+  return { ...toSuggestion(first, db), id: item.id };
+}
+
+export interface AskAnswer {
+  answer: string;
+  sources: ReferencedRecord[];
+}
+
+export async function askMindSpace(
+  question: string,
   history: Array<{ role: 'user' | 'assistant'; content: string }>,
   db: MindSpaceDatabase
-): Promise<{
-  reply: string;
-  referencedRecords: ReferencedRecord[];
-  proposedActions: AICompanionProposedAction[];
-}> {
-  const context = {
-    tasks: db.tasks.filter((t) => !t.archived).slice(0, 40).map((t) => ({
-      id: t.id,
-      title: t.title,
-      status: t.status,
-      priority: t.priority,
-      dueDate: t.dueDate,
-      projectId: t.projectId,
-      postponeCount: t.postponeCount,
-    })),
-    projects: db.projects.filter((p) => !p.archived).map((p) => ({
-      id: p.id,
-      name: p.name,
-      status: p.status,
-      targetDate: p.targetDate,
-      lastReviewedAt: p.lastReviewedAt,
-    })),
-    notes: db.notes.filter((n) => !n.archived).slice(0, 20).map((n) => ({
-      id: n.id,
-      title: n.title,
-      tags: n.tags,
-      snippet: n.content.slice(0, 280),
-      projectId: n.projectId,
-    })),
-    ideas: db.ideas.filter((i) => !i.archived).slice(0, 20).map((i) => ({
-      id: i.id,
-      title: i.title,
-      status: i.status,
-      description: i.description,
-      projectId: i.projectId,
-    })),
-    recentBrainDumps: db.brainDumps.filter((b) => !b.archived).slice(0, 10).map((b) => ({
-      id: b.id,
-      content: b.content.slice(0, 280),
-      organised: b.organised,
-      createdAt: b.createdAt,
-    })),
-    recentReviews: db.reviews.slice(0, 4).map((r) => ({
-      id: r.id,
-      type: r.type,
-      dateKey: r.dateKey,
-      aiSummary: r.aiSummary,
-    })),
-  };
-
-  const raw = await postAI<{
-    reply: string;
-    referencedRecords: ReferencedRecord[];
-    proposedActions: Array<Omit<AICompanionProposedAction, 'id' | 'status'>>;
-  }>('/api/ai/chat', {
-    message,
+): Promise<AskAnswer> {
+  const raw = await postAI<AskAnswer>('/api/ai/ask', {
+    question,
     history,
-    context,
+    records: askRecords(db),
     currentDate: new Date().toString(),
   });
+  return { answer: raw.answer || 'No answer returned.', sources: Array.isArray(raw.sources) ? raw.sources : [] };
+}
 
-  return {
-    reply: raw.reply || 'No response returned.',
-    referencedRecords: raw.referencedRecords || [],
-    proposedActions: (raw.proposedActions || []).map((a) => ({
-      ...a,
-      id: createId('actn'),
-      status: 'pending',
-    })),
-  };
+export async function writeDayReportWithAI(facts: unknown, dateKey: string): Promise<{
+  standing: string;
+  wentWell: string[];
+  toImprove: string[];
+}> {
+  return postAI('/api/ai/day-report', { facts, currentDate: `${dateKey} (local date of the report)` });
 }
 
 export async function runNoteAIAction(
@@ -202,39 +165,4 @@ export async function summariseProjectWithAI(
   suggestedNextActions: Array<{ title: string; priority: TaskPriority; reason: string }>;
 }> {
   return postAI('/api/ai/project-summary', { project, tasks, notes, ideas });
-}
-
-export async function generateReviewWithAI(
-  type: 'daily' | 'weekly',
-  snapshotData: unknown
-): Promise<{
-  summary: string;
-  keyAccomplishments: string[];
-  attentionAreas: string[];
-  nextPeriodSuggestions: string[];
-}> {
-  return postAI('/api/ai/review', {
-    type,
-    data: snapshotData,
-    currentDate: new Date().toString(),
-  });
-}
-
-export async function semanticSearchWithAI(
-  query: string,
-  db: MindSpaceDatabase
-): Promise<Array<{ id: string; recordType: string; reason: string }>> {
-  const corpus = [
-    ...db.tasks.map((t) => ({ id: t.id, recordType: 'task', title: t.title, text: `${t.description} ${t.tags.join(' ')}` })),
-    ...db.notes.map((n) => ({ id: n.id, recordType: 'note', title: n.title, text: n.content.slice(0, 260) })),
-    ...db.ideas.map((i) => ({ id: i.id, recordType: 'idea', title: i.title, text: `${i.description} ${i.problemStatement}` })),
-    ...db.projects.map((p) => ({ id: p.id, recordType: 'project', title: p.name, text: p.description })),
-    ...db.brainDumps.map((b: BrainDump) => ({ id: b.id, recordType: 'brainDump', title: b.content.slice(0, 60), text: b.content.slice(0, 260) })),
-  ];
-
-  const res = await postAI<{ matches: Array<{ id: string; recordType: string; reason: string }> }>(
-    '/api/ai/semantic-search',
-    { query, corpus }
-  );
-  return res.matches || [];
 }

@@ -288,6 +288,20 @@ export const SettingsScreen: React.FC = () => {
         </div>
 
         <div className="pt-2 border-t border-hairline flex items-center justify-between gap-3">
+          <label htmlFor="day-report-time">
+            <span className="block text-sm font-semibold">Day Report time</span>
+            <span className="block text-[13px] text-zinc-500">When your end-of-day report is written</span>
+          </label>
+          <input
+            id="day-report-time"
+            type="time"
+            value={db.settings.dayReportTime || '21:00'}
+            onChange={(e) => e.target.value && updateSettings({ dayReportTime: e.target.value })}
+            className="min-h-[44px] px-3 rounded-2xl bg-subtle text-[15px] font-semibold text-ink"
+          />
+        </div>
+
+        <div className="pt-2 border-t border-hairline flex items-center justify-between gap-3">
           <div>
             <p className="text-sm font-semibold">Installable Web App (PWA)</p>
             <p className="text-[13px] text-zinc-500">Install MindSpace on mobile or desktop for offline drafts</p>

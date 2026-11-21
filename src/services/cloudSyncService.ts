@@ -23,6 +23,8 @@ import {
   ActivityLog,
   AIConversation,
   BrainDump,
+  Goal,
+  Habit,
   Idea,
   MindSpaceDatabase,
   Note,
@@ -316,6 +318,7 @@ export async function pushWorkspaceToFirestore(
     theme: db.settings.theme === 'dark' ? 'dark' : 'light',
     onboardingCompleted: Boolean(db.settings.onboardingCompleted),
     lastSyncedAt: syncedAt,
+    dayReportTime: /^\d{2}:\d{2}$/.test(db.settings.dayReportTime || '') ? db.settings.dayReportTime : '21:00',
     dashboardWidgets: {
       showQuickCapture: Boolean(db.settings.dashboardWidgets?.showQuickCapture ?? true),
       showTodaysFocus: Boolean(db.settings.dashboardWidgets?.showTodaysFocus ?? true),
@@ -357,6 +360,7 @@ export async function pushWorkspaceToFirestore(
             : [],
           lastReviewedAt: isoOrEmpty(p.lastReviewedAt),
           aiSummary: safeStr(p.aiSummary, 4000),
+          goalId: safeStr(p.goalId, 128),
           recordCreatedAt: isoOrEmpty(p.createdAt),
           recordUpdatedAt: isoOrEmpty(p.updatedAt),
           archived: Boolean(p.archived),
@@ -508,6 +512,9 @@ export async function pushWorkspaceToFirestore(
             : [],
           organised: Boolean(b.organised),
           sourceVoice: Boolean(b.sourceVoice),
+          // Pending suggestions, stored as plain JSON maps (Firestore rejects undefined).
+          suggestions: Array.isArray(b.suggestions) ? b.suggestions.slice(0, 30).map((it) => JSON.parse(JSON.stringify(it))) : [],
+          aiSummary: safeStr(b.aiSummary, 1000),
           recordCreatedAt: isoOrEmpty(b.createdAt),
           recordUpdatedAt: isoOrEmpty(b.updatedAt),
           archived: Boolean(b.archived),
@@ -567,6 +574,14 @@ export async function pushWorkspaceToFirestore(
             overdueCount: clampNum(r.statsSnapshot?.overdueCount, 0, 100000, 0),
             ideasCaptured: clampNum(r.statsSnapshot?.ideasCaptured, 0, 100000, 0),
           },
+          goalStatuses: Array.isArray(r.goalStatuses)
+            ? r.goalStatuses.slice(0, 20).map((g) => ({
+                goalId: safeStr(g.goalId, 128),
+                name: safeStr(g.name, 200),
+                status: ['on track', 'behind', 'no activity'].includes(g.status) ? g.status : 'no activity',
+                reason: safeStr(g.reason, 500),
+              }))
+            : [],
           recordCreatedAt: isoOrEmpty(r.createdAt),
           recordUpdatedAt: isoOrEmpty(r.updatedAt),
           archived: Boolean(r.archived),
@@ -599,6 +614,52 @@ export async function pushWorkspaceToFirestore(
           recordCreatedAt: isoOrEmpty(c.createdAt),
           recordUpdatedAt: isoOrEmpty(c.updatedAt),
           archived: Boolean(c.archived),
+        },
+      };
+    })
+  );
+
+  // Goals
+  await syncCollectionDocs(
+    uid,
+    'goals',
+    (db.goals || []).map((g) => {
+      const id = safeId(g.id, 'goal');
+      return {
+        id,
+        payload: {
+          id,
+          ownerId: uid,
+          name: safeNonEmptyStr(g.name, 200, 'Goal'),
+          why: safeStr(g.why, 2000),
+          targetDate: isoOrEmpty(g.targetDate),
+          status: g.status === 'Done' ? 'Done' : 'Active',
+          recordCreatedAt: isoOrEmpty(g.createdAt),
+          recordUpdatedAt: isoOrEmpty(g.updatedAt),
+          archived: Boolean(g.archived),
+        },
+      };
+    })
+  );
+
+  // Habits
+  await syncCollectionDocs(
+    uid,
+    'habits',
+    (db.habits || []).map((h) => {
+      const id = safeId(h.id, 'habit');
+      return {
+        id,
+        payload: {
+          id,
+          ownerId: uid,
+          name: safeNonEmptyStr(h.name, 200, 'Habit'),
+          timesPerWeek: clampNum(h.timesPerWeek, 1, 7, 7),
+          goalId: safeStr(h.goalId, 128),
+          checkins: safeStrList(h.checkins, 1000, 10),
+          recordCreatedAt: isoOrEmpty(h.createdAt),
+          recordUpdatedAt: isoOrEmpty(h.updatedAt),
+          archived: Boolean(h.archived),
         },
       };
     })
@@ -670,6 +731,8 @@ export async function pullWorkspaceFromFirestore(
     reviewsRaw,
     convRaw,
     logsRaw,
+    goalsRaw,
+    habitsRaw,
   ] = await Promise.all([
     fetchSubcollectionDocs<any>(uid, 'settings'),
     fetchSubcollectionDocs<any>(uid, 'projects'),
@@ -682,6 +745,8 @@ export async function pullWorkspaceFromFirestore(
     fetchSubcollectionDocs<any>(uid, 'reviews'),
     fetchSubcollectionDocs<any>(uid, 'aiConversations'),
     fetchSubcollectionDocs<any>(uid, 'activityLogs'),
+    fetchSubcollectionDocs<any>(uid, 'goals'),
+    fetchSubcollectionDocs<any>(uid, 'habits'),
   ]);
 
   const hasRemoteData =
@@ -705,6 +770,7 @@ export async function pullWorkspaceFromFirestore(
     onboardingCompleted: true,
     lastSyncedAt: remoteSettings?.lastSyncedAt || nowIso,
     dashboardWidgets: remoteSettings?.dashboardWidgets || localFallbackSettings.dashboardWidgets,
+    dayReportTime: remoteSettings?.dayReportTime || localFallbackSettings.dayReportTime,
     updatedAt: nowIso,
   };
 
@@ -725,6 +791,7 @@ export async function pullWorkspaceFromFirestore(
         }))
       : [],
     lastReviewedAt: p.lastReviewedAt || null,
+    goalId: p.goalId || null,
     aiSummary: p.aiSummary || undefined,
     createdAt: p.recordCreatedAt || timestampToIso(p.createdAt, nowIso),
     updatedAt: p.recordUpdatedAt || timestampToIso(p.updatedAt, nowIso),
@@ -802,6 +869,8 @@ export async function pullWorkspaceFromFirestore(
     attachments: Array.isArray(b.attachments) ? b.attachments : [],
     organised: Boolean(b.organised),
     sourceVoice: Boolean(b.sourceVoice),
+    suggestions: Array.isArray(b.suggestions) && b.suggestions.length > 0 ? b.suggestions : undefined,
+    aiSummary: b.aiSummary || undefined,
     createdAt: b.recordCreatedAt || timestampToIso(b.createdAt, nowIso),
     updatedAt: b.recordUpdatedAt || timestampToIso(b.updatedAt, nowIso),
     archived: Boolean(b.archived),
@@ -834,6 +903,7 @@ export async function pullWorkspaceFromFirestore(
       overdueCount: 0,
       ideasCaptured: 0,
     },
+    goalStatuses: Array.isArray(r.goalStatuses) ? r.goalStatuses : undefined,
     createdAt: r.recordCreatedAt || timestampToIso(r.createdAt, nowIso),
     updatedAt: r.recordUpdatedAt || timestampToIso(r.updatedAt, nowIso),
     archived: Boolean(r.archived),
@@ -859,9 +929,33 @@ export async function pullWorkspaceFromFirestore(
     }))
     .sort((a, b) => b.timestamp.localeCompare(a.timestamp));
 
+  const goals: Goal[] = goalsRaw.map((g) => ({
+    id: g.id,
+    name: g.name,
+    why: g.why || '',
+    targetDate: g.targetDate || null,
+    status: g.status === 'Done' ? 'Done' : 'Active',
+    createdAt: g.recordCreatedAt || timestampToIso(g.createdAt, nowIso),
+    updatedAt: g.recordUpdatedAt || timestampToIso(g.updatedAt, nowIso),
+    archived: Boolean(g.archived),
+  }));
+
+  const habits: Habit[] = habitsRaw.map((h) => ({
+    id: h.id,
+    name: h.name,
+    timesPerWeek: Number(h.timesPerWeek) || 7,
+    goalId: h.goalId || null,
+    checkins: Array.isArray(h.checkins) ? h.checkins : [],
+    createdAt: h.recordCreatedAt || timestampToIso(h.createdAt, nowIso),
+    updatedAt: h.recordUpdatedAt || timestampToIso(h.updatedAt, nowIso),
+    archived: Boolean(h.archived),
+  }));
+
   return {
     hasRemoteData: true,
     database: {
+      goals,
+      habits,
       brainDumps,
       tasks,
       subtasks,

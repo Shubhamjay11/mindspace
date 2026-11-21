@@ -10,50 +10,72 @@ Mobile-first installable PWA; also used on desktop.
 
 ## Users
 
-Currently one person (the owner) using it for their own life. Intended to grow into a product for the general public: anyone who wants to manage daily life, work, health, learning and personal goals in one place, without being a productivity-system enthusiast. Users capture on the go (phone, voice) and review on phone or laptop.
+Today: one person (the owner) using it for their own life. First public audience: busy people whose thoughts are scattered across notes apps, messages to themselves, sticky notes and memory, and who gave up on productivity apps because of the setup. They capture on the go (phone, voice) and look back on phone or laptop.
+
+Not for (for now): teams, Notion power users, people who enjoy building their own systems.
 
 ## Product Purpose
 
-An AI-powered personal operating system. Users tell MindSpace, in plain words or voice, what happened, what they plan, what they want and what they finished. AI understands each capture, updates existing records (completes tasks, logs habits), organises new information, links activity to goals, and shows whether daily behaviour is moving the user towards what they actually want.
+**Say it once. MindSpace sorts it and remembers it.**
 
-Success: the user stops deciding where information belongs, and can answer five questions at a glance: What am I doing? What do I want to achieve? Am I progressing? What is holding me back? What should I change next?
+The user types or speaks anything into one box. AI suggests what it is (task, reminder, note, idea, journal entry, goal, habit tick, or "mark this existing task done"). The user approves, edits, or asks the AI to rewrite; nothing is saved to their records without approval. Later the user can ask questions about their own past ("What did I do between 1 and 15 Nov?").
+
+Every evening a Day Report tells the user what went well, what to improve and where they stand on their goals.
+
+Success: the user stops deciding where things belong, never loses a thought, can answer "what did I do / what's left" in seconds, and knows each day where they stand.
 
 ## Positioning
 
-Capture once, understand continuously. One input replaces many module screens; AI does the filing, status updates and linking. Goal Alignment compares stated goals against recorded behaviour with visible evidence, rather than counting completed tasks.
+Category: an AI notes and to-do app, "one inbox for everything on your mind". Not a "personal operating system" or "productivity OS".
+
+Differentiators:
+1. Updates what you already have: "I finished X" proposes completing the real task instead of creating a duplicate.
+2. You stay in charge: AI suggests, you approve. Nothing changes silently.
+3. It remembers: Ask answers time-range questions from your own records, showing the items it used.
+
+## v1 Scope (decided 2026-11-21)
+
+1. **Capture**: one box (Home + floating button), text and voice. Raw words saved first. AI turns them into suggestion cards with Approve, Edit, Rewrite (tell the AI what to change), Discard, and Approve all. Suggestion kinds: task, reminder, note, idea, journal entry, new goal, habit tick, and "complete this existing task" (from "I finished X"). Pending suggestions wait behind a Review badge on Home.
+2. **Destinations**: Tasks (due date, priority, subtasks; List with Kanban/Calendar as a toggle), Reminders (must actually notify on the phone), Notes & Ideas (one screen), Journal (mood is a tag), Projects (simple task groups, optionally linked to a goal), Goals (name, optional target date, linked projects/habits, progress from linked tasks done and habit consistency), Habits (name, daily or N times a week, tick, streak). No calorie counts, workout details, habit reminders or goal scores.
+3. **Home**: capture, Review badge, today (tasks, habits to tick, finished, timeline), and the **Day Report**. My Day and the Daily Planner fold into it. The Day Report is written once a day after the user's chosen time (default 21:00), or on next open if missed: one line on where you stand, 2–3 things done well, 2–3 to improve, and each goal as on track / behind / no activity. It uses only the user's own data, names the item behind every point, gives no scores and never nags. Past reports are kept and readable, and Ask can use them.
+4. **Ask**: replaces Search, AI Companion and the weekly review screen. Keyword and meaning search, plus questions over a date range. Answers only from the user's data and shows its sources. Never changes data; any proposed action goes through the same approval cards.
+5. **Basics (built)**: email + Google sign-in, Firestore sync, offline drafts, PWA install, light/dark, optional Google Sheets backup, AI limited to signed-in users.
+
+Navigation: Home · Tasks · Notes · Journal · Ask, with Goals, Habits, Projects and Settings under More.
+
+Removed for now: SWOT, meals/calories, workouts, mood tracker, Life Scorecard, Insights page, Goal Alignment page (the Day Report covers it), Daily Planner, daily review, weekly review screen, separate Search and Companion screens, "Coming soon" pages.
+
+Later (v2, only if real use asks for it): share-to-MindSpace from other apps, habit reminders.
 
 ## Operating Context
 
-- Quick captures in spare moments (text, voice, links, images), often several unrelated thoughts at once.
-- Glances at My Day / Home to decide what to focus on.
-- Weekly and monthly reviews of goals; occasional SWOT self-assessment.
-- Conversational questions to the AI Companion about the user's own records.
+- Quick captures in spare moments, often several unrelated thoughts at once.
+- A batch of suggestions to approve in a few taps.
+- Glances at Home to decide what to focus on.
+- Questions about the past: standups, weekly reports, appraisals, "where was that note?".
 
 ## Capabilities and Constraints
-
-Existing (keep working): tasks with subtasks, projects with milestones, notes & ideas, journal, daily planner, daily and weekly reviews, global search (keyword + AI semantic), AI Companion, voice capture, offline drafts, light/dark theme, email + Google sign-in, Firestore cloud sync, optional Google Sheets backup, PWA install.
-
-Planned (product spec, in slices): universal capture replacing Brain Dump / Journal modes; AI action engine (create, complete, progress, reschedule, cancel, link goal); Smart Auto-Complete with toast + Undo, and Approval Mode; one consolidated AI Review Inbox; habits, fitness, nutrition; Goals & Direction with Goal Alignment; Personal SWOT; Life Intelligence insights and scorecard; My Day; customisable Home; primary nav of Home, My Day, Goals, Tasks, Life Intelligence, AI Companion, with the rest under More.
 
 Constraints: React 19 + Vite + Tailwind 4, Express server (server.ts) for Gemini calls, hosted on Vercel Hobby, Firestore free tier. Must stay compatible with Google AI Studio's applet layout. AI endpoints require Firebase sign-in.
 
 ## Brand Commitments
 
-Current name "MindSpace"; the owner is open to a rename. Sunrise-over-horizon logo (2026-11).
+Current name "MindSpace". The name is generic and used by several meditation apps; the owner is open to a rename, to decide before any public launch. Sunrise-over-horizon logo (2026-11).
 
-Visual bar (owner, 2026-11-20): Finch-level warmth and craft. The owner found a restrained minimal look "plain" and asked for more colour, depth and richness, visuals and illustration, and motion and delight. Match that level of friendliness without copying Finch's mascot, art or layouts. Warm and friendly is wanted; childish or gamified-for-its-own-sake is still not.
+Visual bar (owner, 2026-11-20): Finch-level warmth and craft. More colour, depth, illustration, motion and delight than a plain minimal look. Match that friendliness without copying Finch's mascot, art or layouts. Warm and friendly, not childish or gamified for its own sake.
 
 ## Evidence on Hand
 
-No real users, testimonials, metrics or press exist. Do not fabricate any. Sample/demo data in `createSeedDatabase()` is illustrative only.
+No real users, testimonials, metrics or press exist. Do not fabricate any, and make no outcome claims (e.g. "saves 2 hours a day"). Sample/demo data in `createSeedDatabase()` is illustrative only.
 
 ## Product Principles
 
-1. Telling beats filing: the user says what happened; the app decides where it goes.
-2. Fewer places to go: one capture, a few clear destinations; everything else one tap away under More.
-3. Evidence over encouragement: every insight, score or alignment claim shows its data and time period, or says "Not enough data".
-4. Quiet automation, always reversible: automatic changes are announced softly and can be undone.
-5. Never shame: changing goals or missing habits is information, not failure.
+1. Telling beats filing: the user says it; the app suggests where it goes.
+2. You decide: AI proposes, the user approves, edits or asks for a rewrite. Nothing changes silently.
+3. Fewer places to go: one capture box, a few clear destinations, one place to ask.
+4. Approving must be faster than filing by hand: batch cards, Approve all, sensible defaults.
+5. Answers show their evidence: Ask cites the items and dates it used, or says it found nothing.
+6. Never shame: missed tasks are information, not failure.
 
 ## Accessibility & Inclusion
 

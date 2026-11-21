@@ -108,8 +108,9 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'ownerId', 'userName', 'theme', 'onboardingCompleted',
-          'lastSyncedAt', 'dashboardWidgets', 'createdAt', 'updatedAt'
+          'lastSyncedAt', 'dashboardWidgets', 'dayReportTime', 'createdAt', 'updatedAt'
         ]) &&
+        (!('dayReportTime' in data) || isStr(data.dayReportTime, 5)) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
         data.ownerId == request.auth.uid &&
@@ -130,9 +131,10 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'ownerId', 'name', 'description', 'status', 'startDate', 'targetDate',
-          'tags', 'milestones', 'lastReviewedAt', 'aiSummary', 'recordCreatedAt',
+          'tags', 'milestones', 'lastReviewedAt', 'aiSummary', 'goalId', 'recordCreatedAt',
           'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
         ]) &&
+        (!('goalId' in data) || isStr(data.goalId, 128)) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
         data.ownerId == request.auth.uid &&
@@ -281,8 +283,11 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'ownerId', 'content', 'urls', 'attachments', 'organised', 'sourceVoice',
+          'suggestions', 'aiSummary',
           'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
         ]) &&
+        (!('suggestions' in data) || isMapList(data.suggestions, 30)) &&
+        (!('aiSummary' in data) || isStr(data.aiSummary, 1000)) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
         data.ownerId == request.auth.uid &&
@@ -340,9 +345,10 @@ service cloud.firestore {
         ]) &&
         data.keys().hasOnly([
           'id', 'ownerId', 'type', 'dateKey', 'reflection', 'aiSummary',
-          'keyAccomplishments', 'attentionAreas', 'nextSuggestions', 'statsSnapshot',
+          'keyAccomplishments', 'attentionAreas', 'nextSuggestions', 'statsSnapshot', 'goalStatuses',
           'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt'
         ]) &&
+        (!('goalStatuses' in data) || isMapList(data.goalStatuses, 20)) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
         data.ownerId == request.auth.uid &&
@@ -375,6 +381,40 @@ service cloud.firestore {
         data.ownerId == request.auth.uid &&
         isNonEmptyStr(data.title, 300) &&
         isMapList(data.messages, 100) &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidGoal(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'why', 'targetDate', 'status', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'name', 'why', 'targetDate', 'status', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.name, 200) &&
+        isStr(data.why, 2000) &&
+        isStr(data.targetDate, 64) &&
+        (data.status == 'Active' || data.status == 'Done') &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidHabit(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'timesPerWeek', 'goalId', 'checkins', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'name', 'timesPerWeek', 'goalId', 'checkins', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.name, 200) &&
+        data.timesPerWeek is number && data.timesPerWeek >= 1 && data.timesPerWeek <= 7 &&
+        isStr(data.goalId, 128) &&
+        isStrList(data.checkins, 1000, 10) &&
         isStr(data.recordCreatedAt, 64) &&
         isStr(data.recordUpdatedAt, 64) &&
         data.archived is bool &&
@@ -444,7 +484,7 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           hasMasterUserDoc(userId) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'userName', 'theme', 'onboardingCompleted', 'lastSyncedAt', 'dashboardWidgets', 'updatedAt'
+            'userName', 'theme', 'onboardingCompleted', 'lastSyncedAt', 'dashboardWidgets', 'dayReportTime', 'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(settingId) && hasMasterUserDoc(userId);
       }
@@ -470,7 +510,7 @@ service cloud.firestore {
             // Action: Modify active/on-hold/completed project
             (existing().status != 'Archived' && incoming().diff(existing()).affectedKeys().hasOnly([
               'name', 'description', 'status', 'startDate', 'targetDate', 'tags',
-              'milestones', 'lastReviewedAt', 'aiSummary', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+              'milestones', 'lastReviewedAt', 'aiSummary', 'goalId', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
             ])) ||
             // Action: Unarchive project from terminal Archived state
             (existing().status == 'Archived' && incoming().status != 'Archived' && incoming().diff(existing()).affectedKeys().hasOnly([
@@ -607,7 +647,7 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           hasMasterUserDoc(userId) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'content', 'urls', 'attachments', 'organised', 'sourceVoice',
+            'content', 'urls', 'attachments', 'organised', 'sourceVoice', 'suggestions', 'aiSummary',
             'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(dumpId) && hasMasterUserDoc(userId);
@@ -658,7 +698,7 @@ service cloud.firestore {
           hasMasterUserDoc(userId) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
             'type', 'dateKey', 'reflection', 'aiSummary', 'keyAccomplishments',
-            'attentionAreas', 'nextSuggestions', 'statsSnapshot',
+            'attentionAreas', 'nextSuggestions', 'statsSnapshot', 'goalStatuses',
             'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(reviewId) && hasMasterUserDoc(userId);
@@ -686,6 +726,54 @@ service cloud.firestore {
             'title', 'messages', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(convId) && hasMasterUserDoc(userId);
+      }
+
+      match /goals/{goalId} {
+        allow get: if isOwner(userId) && isValidId(goalId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(goalId) &&
+          isValidGoal(incoming()) &&
+          incoming().id == goalId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(goalId) &&
+          isValidGoal(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'why', 'targetDate', 'status', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(goalId) && hasMasterUserDoc(userId);
+      }
+
+      match /habits/{habitId} {
+        allow get: if isOwner(userId) && isValidId(habitId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(habitId) &&
+          isValidHabit(incoming()) &&
+          incoming().id == habitId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(habitId) &&
+          isValidHabit(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'timesPerWeek', 'goalId', 'checkins', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(habitId) && hasMasterUserDoc(userId);
       }
 
       match /activityLogs/{logId} {

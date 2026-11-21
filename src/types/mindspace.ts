@@ -2,21 +2,15 @@ export type ThemeMode = 'light' | 'dark';
 
 export type ScreenId =
   | 'home'
-  | 'my-day'
   | 'goals'
-  | 'insights'
+  | 'habits'
   | 'brain-dump'
   | 'ai-organise'
   | 'tasks'
   | 'journal'
   | 'notes-ideas'
   | 'projects'
-  | 'ai-companion'
-  | 'planner'
-  | 'daily-review'
-  | 'weekly-review'
-  | 'journey-map'
-  | 'search'
+  | 'ask'
   | 'settings';
 
 export type TaskPriority = 'High' | 'Medium' | 'Low';
@@ -31,7 +25,9 @@ export type RecordType =
   | 'project'
   | 'dailyReview'
   | 'weeklyReview'
-  | 'aiConversation';
+  | 'aiConversation'
+  | 'goal'
+  | 'habit';
 
 export interface BaseRecord {
   id: string;
@@ -54,6 +50,9 @@ export interface BrainDump extends BaseRecord {
   attachments: AttachmentItem[];
   organised: boolean;
   sourceVoice?: boolean;
+  // AI suggestions waiting for the user's approval; kept so they survive leaving the screen.
+  suggestions?: OrganisedThoughtItem[];
+  aiSummary?: string;
 }
 
 export interface Subtask extends BaseRecord {
@@ -121,6 +120,30 @@ export interface Project extends BaseRecord {
   milestones: ProjectMilestone[];
   lastReviewedAt?: string | null;
   aiSummary?: string;
+  goalId?: string | null;
+}
+
+export interface Goal extends BaseRecord {
+  name: string;
+  why: string;
+  targetDate: string | null; // YYYY-MM-DD
+  status: 'Active' | 'Done';
+}
+
+export interface Habit extends BaseRecord {
+  name: string;
+  timesPerWeek: number; // 7 = daily
+  goalId: string | null;
+  checkins: string[]; // YYYY-MM-DD, one per day ticked
+}
+
+export type GoalStanding = 'on track' | 'behind' | 'no activity';
+
+export interface GoalStatusLine {
+  goalId: string;
+  name: string;
+  status: GoalStanding;
+  reason: string;
 }
 
 export interface ProjectLink extends BaseRecord {
@@ -145,6 +168,9 @@ export interface Review extends BaseRecord {
     overdueCount: number;
     ideasCaptured: number;
   };
+  // Day Report (type 'daily'): aiSummary = where you stand, keyAccomplishments = done well,
+  // attentionAreas = to improve.
+  goalStatuses?: GoalStatusLine[];
 }
 
 export interface ReferencedRecord {
@@ -191,6 +217,7 @@ export interface Settings {
   googleSpreadsheetName?: string;
   onboardingCompleted?: boolean;
   lastSyncedAt: string | null;
+  dayReportTime?: string; // HH:mm, when the Day Report is written
   dashboardWidgets: {
     showQuickCapture: boolean;
     showTodaysFocus: boolean;
@@ -216,9 +243,10 @@ export type OrganiseCategory =
   | 'Reminder'
   | 'Note'
   | 'Idea'
-  | 'Learning'
-  | 'ProjectInfo'
-  | 'Thought';
+  | 'Journal'
+  | 'Goal'
+  | 'Habit' // tick an existing habit
+  | 'Complete'; // mark an existing task done
 
 export interface OrganisedThoughtItem {
   id: string;
@@ -236,6 +264,9 @@ export interface OrganisedThoughtItem {
   duplicateWarning: string;
   confirmedFacts: string;
   inferredSuggestions: string;
+  targetTaskId?: string; // Complete
+  habitId?: string; // Habit
+  mood?: string; // Journal
   reviewState: 'pending' | 'approved' | 'dismissed';
 }
 
@@ -266,4 +297,6 @@ export interface MindSpaceDatabase {
   aiConversations: AIConversation[];
   settings: Settings;
   activityLogs: ActivityLog[];
+  goals: Goal[];
+  habits: Habit[];
 }

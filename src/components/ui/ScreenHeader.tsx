@@ -1,18 +1,15 @@
 import React from 'react';
 import {
   BookOpen,
-  CalendarClock,
-  CalendarDays,
-  CalendarRange,
   CheckSquare,
   FileText,
   FolderKanban,
   ListChecks,
-  Map,
   MessageCircle,
   PenLine,
-  Search,
+  Repeat,
   Settings as SettingsIcon,
+  Target,
 } from 'lucide-react';
 import { ScreenId } from '../../types/mindspace';
 import { formatReadableDate, getWeekKey } from '../../utils/date';
@@ -31,18 +28,15 @@ const TONES: Record<Tone, { band: string; tile: string; dot: string }> = {
 // One line per screen in the product's own words; dated where the screen is about a day or week.
 const SCREENS: Partial<Record<ScreenId, { title: string; line: string; icon: React.FC<{ className?: string }>; tone: Tone; date?: 'day' | 'week' }>> = {
   tasks: { title: 'Tasks', line: 'Everything you plan to do, by day, status and project.', icon: CheckSquare, tone: 'tasks' },
-  projects: { title: 'Projects', line: 'Bigger pieces of work, their tasks, notes and milestones.', icon: FolderKanban, tone: 'goals' },
+  projects: { title: 'Projects', line: 'Bigger pieces of work and their tasks.', icon: FolderKanban, tone: 'goals' },
+  goals: { title: 'Goals', line: 'What you are working towards, and how it is going.', icon: Target, tone: 'goals' },
+  habits: { title: 'Habits', line: 'Things you want to do regularly. Tick them, or just say you did them.', icon: Repeat, tone: 'health' },
   'notes-ideas': { title: 'Notes & Ideas', line: 'What you learn and what you might build next.', icon: FileText, tone: 'learn' },
-  journal: { title: 'Journal', line: 'Pause, check in and write about your day.', icon: BookOpen, tone: 'mood', date: 'day' },
-  planner: { title: 'Daily Planner', line: 'Give today’s tasks a time.', icon: CalendarClock, tone: 'tasks', date: 'day' },
-  'daily-review': { title: 'Daily Review', line: 'Close today, move what’s left, and set up tomorrow.', icon: CalendarDays, tone: 'health', date: 'day' },
-  'weekly-review': { title: 'Weekly Review', line: 'What moved, what kept slipping, and what to change next week.', icon: CalendarRange, tone: 'health', date: 'week' },
-  'ai-companion': { title: 'Companion', line: 'Ask about your own tasks, notes and projects.', icon: MessageCircle, tone: 'mood' },
-  'brain-dump': { title: 'Capture', line: 'Drop thoughts, voice notes and links. Sort them later with AI.', icon: PenLine, tone: 'health' },
-  'ai-organise': { title: 'Review suggestions', line: 'Check what AI found before anything is saved.', icon: ListChecks, tone: 'health' },
-  search: { title: 'Search', line: 'Find anything you’ve saved, by word or by meaning.', icon: Search, tone: 'neutral' },
+  journal: { title: 'Journal', line: 'How your day went and how you feel.', icon: BookOpen, tone: 'mood', date: 'day' },
+  ask: { title: 'Ask', line: 'Ask about anything you have saved, like "what did I do last week?"', icon: MessageCircle, tone: 'mood' },
+  'brain-dump': { title: 'Capture', line: 'Drop thoughts, voice notes and links. AI suggests where they go.', icon: PenLine, tone: 'health' },
+  'ai-organise': { title: 'Review suggestions', line: 'Approve, edit or rewrite. Nothing is saved until you say so.', icon: ListChecks, tone: 'health' },
   settings: { title: 'Settings', line: 'Your name, theme, sync and backups.', icon: SettingsIcon, tone: 'neutral' },
-  'journey-map': { title: 'App map', line: 'How every screen connects, from click to saved result.', icon: Map, tone: 'neutral' },
 };
 
 export function hasScreenHeader(screen: ScreenId) {

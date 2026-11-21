@@ -2,14 +2,9 @@ import React, { useMemo, useState } from 'react';
 import {
   Bell,
   BookOpen,
-  CalendarClock,
-  CalendarDays,
-  CalendarRange,
   CheckSquare,
-  Compass,
   FileText,
   FolderKanban,
-  Gauge,
   Goal,
   Home,
   LayoutGrid,
@@ -18,10 +13,10 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   PenLine,
+  Repeat,
   Search,
   Settings as SettingsIcon,
   Sun,
-  Sunrise,
   WifiOff,
   AlertCircle,
   Clock,
@@ -30,6 +25,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { ScreenId } from '../../types/mindspace';
 import { useOnlineStatus } from '../../hooks/useOnlineStatus';
+import { useReminderNotifications } from '../../hooks/useReminderNotifications';
 import { BottomSheet } from '../ui/BottomSheet';
 import { PWAInstallButton } from '../ui/PWAInstallButton';
 import { Logo } from '../ui/Logo';
@@ -37,21 +33,15 @@ import { getLocalDateKey, isOverdueDateKey, formatReadableDate } from '../../uti
 
 const SCREEN_TITLES: Record<ScreenId, string> = {
   home: 'Home',
-  'my-day': 'My Day',
   goals: 'Goals',
-  insights: 'Insights',
+  habits: 'Habits',
   'brain-dump': 'Capture',
   'ai-organise': 'Review',
   tasks: 'Tasks',
   journal: 'Journal',
   'notes-ideas': 'Notes & Ideas',
   projects: 'Projects',
-  'ai-companion': 'Companion',
-  planner: 'Daily Planner',
-  'daily-review': 'Daily Review',
-  'weekly-review': 'Weekly Review',
-  'journey-map': 'App Map',
-  search: 'Search',
+  ask: 'Ask',
   settings: 'Settings',
 };
 
@@ -64,48 +54,31 @@ interface NavItem {
 // The few places people go every day.
 const PRIMARY_NAV: NavItem[] = [
   { id: 'home', label: 'Home', icon: Home },
-  { id: 'my-day', label: 'My Day', icon: Sunrise },
-  { id: 'goals', label: 'Goals', icon: Goal },
   { id: 'tasks', label: 'Tasks', icon: CheckSquare },
-  { id: 'insights', label: 'Insights', icon: Gauge },
-  { id: 'ai-companion', label: 'Companion', icon: MessageCircle },
+  { id: 'notes-ideas', label: 'Notes', icon: FileText },
+  { id: 'journal', label: 'Journal', icon: BookOpen },
+  { id: 'ask', label: 'Ask', icon: MessageCircle },
 ];
 
 // Everything else, one tap away.
 const MORE_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
   {
-    heading: 'Your records',
+    heading: 'Where you are heading',
     items: [
+      { id: 'goals', label: 'Goals', icon: Goal },
+      { id: 'habits', label: 'Habits', icon: Repeat },
       { id: 'projects', label: 'Projects', icon: FolderKanban },
-      { id: 'notes-ideas', label: 'Notes & Ideas', icon: FileText },
-      { id: 'journal', label: 'Journal', icon: BookOpen },
-    ],
-  },
-  {
-    heading: 'Plan and review',
-    items: [
-      { id: 'planner', label: 'Daily Planner', icon: CalendarClock },
-      { id: 'daily-review', label: 'Daily Review', icon: CalendarDays },
-      { id: 'weekly-review', label: 'Weekly Review', icon: CalendarRange },
     ],
   },
   {
     heading: 'App',
-    items: [
-      { id: 'search', label: 'Search', icon: Search },
-      { id: 'settings', label: 'Settings', icon: SettingsIcon },
-    ],
+    items: [{ id: 'settings', label: 'Settings', icon: SettingsIcon }],
   },
 ];
 
-const MOBILE_TABS: NavItem[] = PRIMARY_NAV.slice(0, 4);
+const MOBILE_TABS: NavItem[] = PRIMARY_NAV;
 
-const MORE_IDS = new Set<ScreenId>([
-  ...MORE_GROUPS.flatMap((g) => g.items.map((i) => i.id)),
-  'insights',
-  'ai-companion',
-  'journey-map',
-]);
+const MORE_IDS = new Set<ScreenId>(MORE_GROUPS.flatMap((g) => g.items.map((i) => i.id)));
 
 function navClass(active: boolean, collapsed: boolean) {
   return `w-full min-h-[42px] flex items-center gap-3 rounded-2xl px-3 text-[15px] transition-colors whitespace-nowrap ${
@@ -136,6 +109,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
   const [moreOpen, setMoreOpen] = useState(false);
   const [remindersOpen, setRemindersOpen] = useState(false);
   const [oauthBannerDismissed, setOauthBannerDismissed] = useState(false);
+  const [notifyPermission, setNotifyPermission] = useState(
+    typeof Notification === 'undefined' ? 'unsupported' : Notification.permission
+  );
+  useReminderNotifications(db.tasks);
 
   const todayKey = getLocalDateKey();
 
@@ -305,8 +282,8 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           <div className="flex items-center gap-0.5 shrink-0">
             <button
               type="button"
-              onClick={() => navigateTo('search')}
-              aria-label="Search"
+              onClick={() => navigateTo('ask')}
+              aria-label="Ask or search"
               className="min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg text-ink-2 hover:bg-subtle transition-colors"
             >
               <Search className="w-5 h-5" />
@@ -459,7 +436,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       </div>
 
       {/* Capture stays one tap away; Home carries the full capture box instead */}
-      {screen !== 'home' && !isCapture && (
+      {screen !== 'home' && screen !== 'ask' && !isCapture && (
         <button
           type="button"
           onClick={() => navigateTo('brain-dump')}
@@ -471,7 +448,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
       )}
 
       <nav aria-label="Main" className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-surface rounded-t-[24px] shadow-[0_-8px_24px_-12px_rgba(43,35,64,0.25)] pb-safe">
-        <div className="grid grid-cols-5 h-[66px]">
+        <div className="grid grid-cols-6 h-[66px]">
           {MOBILE_TABS.map((item) => {
             const Icon = item.icon;
             const active = screen === item.id;
@@ -506,7 +483,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       <BottomSheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
         <div>
-          {[{ heading: 'Daily', items: PRIMARY_NAV.slice(4) }, ...MORE_GROUPS].map((group) => (
+          {MORE_GROUPS.map((group) => (
             <section key={group.heading} className="py-2 first:pt-0">
               <h3 className="px-1 pb-1.5 text-[12px] font-semibold text-muted">{group.heading}</h3>
               <div className="grid grid-cols-3 gap-2">
@@ -557,9 +534,26 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
         title="Reminders & Deadlines"
         subtitle={`${reminderItems.length} item${reminderItems.length === 1 ? '' : 's'} needing attention`}
       >
+        {notifyPermission === 'default' && (
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-tasks-soft px-4 py-3">
+            <p className="text-[14px] font-semibold text-ink">Get a notification when a reminder is due.</p>
+            <button
+              type="button"
+              onClick={async () => setNotifyPermission(await Notification.requestPermission())}
+              className="min-h-[44px] shrink-0 rounded-2xl bg-accent px-4 text-[14px] font-extrabold text-white"
+            >
+              Turn on
+            </button>
+          </div>
+        )}
+        {notifyPermission === 'denied' && (
+          <p className="mb-3 rounded-2xl bg-subtle px-4 py-3 text-[14px] text-ink-2">
+            Notifications are blocked for MindSpace. Allow them in your browser's site settings to get reminders.
+          </p>
+        )}
         {reminderItems.length === 0 ? (
           <div className="py-8 text-center">
-            <Compass className="w-8 h-8 mx-auto text-zinc-400 mb-2" />
+            <Bell className="w-8 h-8 mx-auto text-zinc-400 mb-2" />
             <p className="text-sm font-medium text-zinc-800 dark:text-zinc-200">All caught up</p>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
               No overdue tasks or active reminders for today.

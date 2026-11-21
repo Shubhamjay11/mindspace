@@ -3,6 +3,8 @@ import {
   AIConversation,
   BrainDump,
   GlobalSearchResult,
+  Goal,
+  Habit,
   Idea,
   MindSpaceDatabase,
   Note,
@@ -567,7 +569,24 @@ export function createSeedDatabase(): MindSpaceDatabase {
     },
   ];
 
+  // Example goal and habits so the Day Report has something to measure against.
+  const goalLaunchId = 'goal_launch';
+  const goalEnergyId = 'goal_energy';
+  const goals: Goal[] = [
+    { id: goalLaunchId, name: 'Launch MindSpace', why: 'Ship a calm tool I use every day.', targetDate: addDaysToDateKey(today, 30), status: 'Active', createdAt: isoNow, updatedAt: isoNow, archived: false },
+    { id: goalEnergyId, name: 'More energy, less burnout', why: 'Feel rested on weekdays.', targetDate: null, status: 'Active', createdAt: isoNow, updatedAt: isoNow, archived: false },
+  ];
+  projects[0].goalId = goalLaunchId;
+  projects[1].goalId = goalEnergyId;
+  const daysAgo = (list: number[]) => list.map((n) => addDaysToDateKey(today, -n));
+  const habits: Habit[] = [
+    { id: 'habit_walk', name: 'Morning walk', timesPerWeek: 7, goalId: goalEnergyId, checkins: daysAgo([1, 2, 3, 5, 6, 8, 9]), createdAt: isoNow, updatedAt: isoNow, archived: false },
+    { id: 'habit_gym', name: 'Gym', timesPerWeek: 3, goalId: goalEnergyId, checkins: daysAgo([2, 4, 9, 11]), createdAt: isoNow, updatedAt: isoNow, archived: false },
+  ];
+
   return {
+    goals,
+    habits,
     brainDumps,
     tasks: [...tasks, ...seedHistory],
     subtasks,
@@ -606,6 +625,8 @@ export function createEmptyDatabase(baseSettings?: Partial<Settings>): MindSpace
   };
 
   return {
+    goals: [],
+    habits: [],
     brainDumps: [],
     tasks: [],
     subtasks: [],
@@ -668,11 +689,16 @@ export interface IDataService {
   clearToEmptyWorkspace(settingsPatch?: Partial<Settings>): Promise<MindSpaceDatabase>;
 }
 
+// Workspaces saved before goals/habits existed get empty lists.
+export function withDefaults(db: MindSpaceDatabase): MindSpaceDatabase {
+  return { ...db, goals: db.goals || [], habits: db.habits || [] };
+}
+
 function readLocalDB(): MindSpaceDatabase {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      return JSON.parse(raw) as MindSpaceDatabase;
+      return withDefaults(JSON.parse(raw) as MindSpaceDatabase);
     }
   } catch {
     // ignore storage parse failure and re-seed
@@ -687,7 +713,7 @@ function writeLocalDB(db: MindSpaceDatabase): void {
 }
 
 export function replaceLocalDatabase(db: MindSpaceDatabase): void {
-  writeLocalDB(db);
+  writeLocalDB(withDefaults(db));
 }
 
 function appendActivity(
@@ -1026,6 +1052,7 @@ export class LocalDemoDataService implements IDataService {
       attachments: input.attachments || [],
       organised: input.organised ?? false,
       sourceVoice: input.sourceVoice ?? false,
+      ...(input.suggestions ? { suggestions: input.suggestions, aiSummary: input.aiSummary || '' } : {}),
       createdAt: input.createdAt || now,
       updatedAt: now,
       archived: input.archived ?? false,
@@ -1045,9 +1072,13 @@ export class LocalDemoDataService implements IDataService {
     const db = readLocalDB();
     const idx = db.brainDumps.findIndex((b) => b.id === id);
     if (idx === -1) throw new Error('Brain dump not found');
-    const updated: BrainDump = { ...db.brainDumps[idx], ...patch, updatedAt: new Date().toISOString() };
+    const before = db.brainDumps[idx];
+    const updated: BrainDump = { ...before, ...patch, updatedAt: new Date().toISOString() };
     db.brainDumps[idx] = updated;
-    appendActivity(db, patch.organised ? 'organised' : patch.archived ? 'archived' : 'updated', 'brainDump', updated.id, updated.content);
+    // Suggestion edits aren't worth a timeline entry; finishing a review, archiving or rewording is.
+    if (patch.organised && !before.organised) appendActivity(db, 'organised', 'brainDump', updated.id, updated.content);
+    else if (patch.archived) appendActivity(db, 'archived', 'brainDump', updated.id, updated.content);
+    else if (patch.content !== undefined) appendActivity(db, 'updated', 'brainDump', updated.id, updated.content);
     writeLocalDB(db);
     return updated;
   }
@@ -1077,6 +1108,7 @@ export class LocalDemoDataService implements IDataService {
       keyAccomplishments: input.keyAccomplishments || [],
       attentionAreas: input.attentionAreas || [],
       nextSuggestions: input.nextSuggestions || [],
+      ...(input.goalStatuses ? { goalStatuses: input.goalStatuses } : {}),
       statsSnapshot: input.statsSnapshot || {
         completedCount: 0,
         pendingCount: 0,
@@ -1117,6 +1149,46 @@ export class LocalDemoDataService implements IDataService {
   async deleteConversation(id: string): Promise<void> {
     const db = readLocalDB();
     db.aiConversations = db.aiConversations.filter((c) => c.id !== id);
+    writeLocalDB(db);
+  }
+
+  async saveGoalOrHabit<K extends 'goals' | 'habits'>(
+    kind: K,
+    input: Partial<MindSpaceDatabase[K][number]> & { name: string }
+  ): Promise<MindSpaceDatabase[K][number]> {
+    const db = readLocalDB();
+    const list = db[kind] as Array<Goal | Habit>;
+    const now = new Date().toISOString();
+    const idx = input.id ? list.findIndex((r) => r.id === input.id) : -1;
+    const defaults =
+      kind === 'goals'
+        ? { why: '', targetDate: null, status: 'Active' }
+        : { timesPerWeek: 7, goalId: null, checkins: [] };
+    const record = {
+      ...defaults,
+      ...(idx !== -1 ? list[idx] : { id: createId(kind === 'goals' ? 'goal' : 'habit'), createdAt: now, archived: false }),
+      ...input,
+      updatedAt: now,
+    } as Goal & Habit;
+    if (idx !== -1) list[idx] = record;
+    else list.unshift(record);
+    appendActivity(db, idx !== -1 ? 'updated' : 'created', kind === 'goals' ? 'goal' : 'habit', record.id, record.name);
+    writeLocalDB(db);
+    return record;
+  }
+
+  async deleteGoalOrHabit(kind: 'goals' | 'habits', id: string): Promise<void> {
+    const db = readLocalDB();
+    const existing = (db[kind] as Array<Goal | Habit>).find((r) => r.id === id);
+    if (kind === 'goals') {
+      db.goals = db.goals.filter((g) => g.id !== id);
+      // Unlink rather than delete what pointed at it.
+      db.projects = db.projects.map((p) => (p.goalId === id ? { ...p, goalId: null } : p));
+      db.habits = db.habits.map((h) => (h.goalId === id ? { ...h, goalId: null } : h));
+    } else {
+      db.habits = db.habits.filter((h) => h.id !== id);
+    }
+    if (existing) appendActivity(db, 'deleted', kind === 'goals' ? 'goal' : 'habit', id, existing.name);
     writeLocalDB(db);
   }
 
@@ -1319,6 +1391,8 @@ export class GoogleSheetsDataService extends LocalDemoDataService {
         AIHistory: db.aiConversations,
         Settings: [db.settings],
         ActivityLog: db.activityLogs,
+        Goals: db.goals,
+        Habits: db.habits,
       },
     });
     return res.syncedAt || new Date().toISOString();
@@ -1330,6 +1404,8 @@ export class GoogleSheetsDataService extends LocalDemoDataService {
     if (!d) return null;
     const base = readLocalDB();
     const merged: MindSpaceDatabase = {
+      goals: Array.isArray(d.Goals) ? d.Goals : base.goals,
+      habits: Array.isArray(d.Habits) ? d.Habits : base.habits,
       brainDumps: Array.isArray(d.BrainDump) ? d.BrainDump : base.brainDumps,
       tasks: Array.isArray(d.Tasks) ? d.Tasks : base.tasks,
       subtasks: Array.isArray(d.Subtasks) ? d.Subtasks : base.subtasks,

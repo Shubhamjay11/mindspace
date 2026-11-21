@@ -2,6 +2,8 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import {
   AIConversation,
   BrainDump,
+  Goal,
+  Habit,
   Idea,
   MindSpaceDatabase,
   Note,
@@ -141,6 +143,12 @@ interface AppContextValue {
   deleteProject: (id: string) => Promise<void>;
   addProjectLink: (link: Omit<ProjectLink, 'id' | 'createdAt' | 'updatedAt' | 'archived'>) => Promise<ProjectLink>;
   removeProjectLink: (id: string) => Promise<void>;
+  // Goals & Habits
+  saveGoal: (input: Partial<Goal> & { name: string }) => Promise<Goal>;
+  deleteGoal: (id: string) => Promise<void>;
+  saveHabit: (input: Partial<Habit> & { name: string }) => Promise<Habit>;
+  deleteHabit: (id: string) => Promise<void>;
+  toggleHabitCheckin: (id: string, dateKey: string) => Promise<void>;
   // Reviews
   saveReview: (input: Partial<Review> & { type: 'daily' | 'weekly'; dateKey: string }) => Promise<Review>;
   // AI Conversations
@@ -1006,11 +1014,46 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [runMutation]
   );
 
+  const saveGoal = useCallback(
+    (input: Partial<Goal> & { name: string }) => runMutation((svc) => svc.saveGoalOrHabit('goals', input)),
+    [runMutation]
+  );
+
+  const deleteGoal = useCallback(
+    async (id: string) => {
+      await runMutation((svc) => svc.deleteGoalOrHabit('goals', id));
+      showToast('Goal deleted', 'info');
+    },
+    [runMutation, showToast]
+  );
+
+  const saveHabit = useCallback(
+    (input: Partial<Habit> & { name: string }) => runMutation((svc) => svc.saveGoalOrHabit('habits', input)),
+    [runMutation]
+  );
+
+  const deleteHabit = useCallback(
+    async (id: string) => {
+      await runMutation((svc) => svc.deleteGoalOrHabit('habits', id));
+      showToast('Habit deleted', 'info');
+    },
+    [runMutation, showToast]
+  );
+
+  const toggleHabitCheckin = useCallback(
+    async (id: string, dateKey: string) => {
+      const habit = db.habits.find((h) => h.id === id);
+      if (!habit) return;
+      const has = habit.checkins.includes(dateKey);
+      const checkins = has ? habit.checkins.filter((d) => d !== dateKey) : [...habit.checkins, dateKey].sort();
+      await runMutation((svc) => svc.saveGoalOrHabit('habits', { id, name: habit.name, checkins }));
+    },
+    [db.habits, runMutation]
+  );
+
   const saveReview = useCallback(
     async (input: Partial<Review> & { type: 'daily' | 'weekly'; dateKey: string }) => {
-      const saved = await runMutation((svc) => svc.saveReview(input));
-      showToast(`${input.type === 'daily' ? 'Daily' : 'Weekly'} review saved`, 'success');
-      return saved;
+      return runMutation((svc) => svc.saveReview(input));
     },
     [runMutation, showToast]
   );
@@ -1098,6 +1141,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         deleteProject,
         addProjectLink,
         removeProjectLink,
+        saveGoal,
+        deleteGoal,
+        saveHabit,
+        deleteHabit,
+        toggleHabitCheckin,
         saveReview,
         saveConversation,
         deleteConversation,

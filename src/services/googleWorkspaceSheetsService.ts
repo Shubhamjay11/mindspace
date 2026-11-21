@@ -13,6 +13,8 @@ export const MINDSPACE_SHEET_TABS = [
   'AIHistory',
   'Settings',
   'ActivityLog',
+  'Goals',
+  'Habits',
 ] as const;
 
 export type MindSpaceSheetTab = (typeof MINDSPACE_SHEET_TABS)[number];
@@ -129,7 +131,7 @@ function summarizeRecord(tab: MindSpaceSheetTab, r: any): string {
   if (tab === 'Tasks' || tab === 'Subtasks' || tab === 'Notes' || tab === 'Ideas' || tab === 'AIHistory') {
     return String(r.title || '').slice(0, 120);
   }
-  if (tab === 'Projects') return String(r.name || '').slice(0, 120);
+  if (tab === 'Projects' || tab === 'Goals' || tab === 'Habits') return String(r.name || '').slice(0, 120);
   if (tab === 'BrainDump') return String(r.content || '').split('\n')[0].slice(0, 120);
   if (tab === 'Reviews') return `${r.type || ''} · ${r.dateKey || ''}`.trim();
   if (tab === 'ProjectLinks') return String(r.label || r.url || r.targetType || '').slice(0, 120);
@@ -315,6 +317,8 @@ async function writeDatabaseValues(
     AIHistory: dbWithMeta.aiConversations || [],
     Settings: [dbWithMeta.settings],
     ActivityLog: dbWithMeta.activityLogs || [],
+    Goals: dbWithMeta.goals || [],
+    Habits: dbWithMeta.habits || [],
   };
 
   if (!options.skipClear) {
@@ -410,6 +414,8 @@ export async function pullDatabaseFromSpreadsheet(
     reviews: parsedTabs.Reviews ?? currentLocalDb.reviews,
     aiConversations: parsedTabs.AIHistory ?? currentLocalDb.aiConversations,
     activityLogs: parsedTabs.ActivityLog ?? currentLocalDb.activityLogs,
+    goals: parsedTabs.Goals ?? currentLocalDb.goals ?? [],
+    habits: parsedTabs.Habits ?? currentLocalDb.habits ?? [],
     settings: {
       ...currentLocalDb.settings,
       ...(remoteSettings || {}),

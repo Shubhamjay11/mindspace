@@ -23,7 +23,9 @@ const SHEETS = [
   'Reviews',
   'AIHistory',
   'Settings',
-  'ActivityLog'
+  'ActivityLog',
+  'Goals',
+  'Habits'
 ];
 
 function initializeMindSpaceSheets() {

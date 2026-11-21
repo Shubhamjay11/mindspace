@@ -16,6 +16,8 @@ const app = express();
 const PORT = Number(process.env.PORT || 3000);
 const MODEL_ID = 'gemini-4-hydrogen';
 const FALLBACK_MODEL_ID = 'gemini-3.1-flash-lite';
+// ponytail: fixed per-call limit; the main model was seen hanging with no error. Tune if answers legitimately take longer.
+const MODEL_TIMEOUT_MS = 20000;
 
 app.use(express.json({ limit: '2mb' }));
 
@@ -123,12 +125,20 @@ async function generateContentWithRetry(
   for (let attempt = 0; attempt < models.length; attempt++) {
     const model = models[attempt];
     try {
-      return await ai.models.generateContent({ ...params, model });
+      // A model that never answers would otherwise hang the request; give up and use the fallback.
+      return await Promise.race([
+        ai.models.generateContent({ ...params, model }),
+        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('MODEL_TIMEOUT')), MODEL_TIMEOUT_MS)),
+      ]);
     } catch (err) {
       lastError = err;
       const msg = err instanceof Error ? err.message : String(err);
+      if (msg === 'MODEL_TIMEOUT' && model !== FALLBACK_MODEL_ID) {
+        attempt = models.length - 2; // jump straight to the fallback
+        continue;
+      }
       if (!isTransientError(msg) || attempt === models.length - 1) {
-        throw err;
+        throw msg === 'MODEL_TIMEOUT' ? new Error('The AI took too long to answer (503). Try again.') : err;
       }
       await new Promise((resolve) => setTimeout(resolve, 400 * (attempt + 1)));
     }
@@ -151,188 +161,207 @@ function handleGeminiError(res: express.Response, err: unknown) {
   res.status(status).json({ error: message });
 }
 
-// Screen 3: Organise Brain Dump into structured actionable cards
-app.post('/api/ai/organise', async (req, res) => {
-  try {
-    const { text, existingProjects = [], existingTasks = [], currentDate } = req.body;
-    if (!text || typeof text !== 'string' || !text.trim()) {
-      res.status(400).json({ error: 'Brain dump text is required.' });
-      return;
-    }
+// Capture: turn what the user said into suggestions they approve, edit or ask to rewrite.
+const SUGGESTION_ITEM_SCHEMA = {
+  type: Type.OBJECT,
+  properties: {
+    category: {
+      type: Type.STRING,
+      description: 'One of: Task, Reminder, Note, Idea, Journal, Goal, Habit, Complete',
+    },
+    title: { type: Type.STRING },
+    description: { type: Type.STRING },
+    priority: { type: Type.STRING, description: 'One of: High, Medium, Low' },
+    dueDate: { type: Type.STRING, description: 'YYYY-MM-DD ONLY if explicitly stated; otherwise empty string' },
+    reminderTime: { type: Type.STRING, description: 'HH:mm if explicitly stated; otherwise empty string' },
+    needsDateClarification: { type: Type.BOOLEAN },
+    clarificationQuestion: { type: Type.STRING },
+    projectAssociationName: { type: Type.STRING, description: 'Best matching existing project name, or empty string' },
+    suggestedSubtasks: { type: Type.ARRAY, items: { type: Type.STRING } },
+    tags: { type: Type.ARRAY, items: { type: Type.STRING } },
+    duplicateWarning: { type: Type.STRING },
+    confirmedFacts: { type: Type.STRING },
+    inferredSuggestions: { type: Type.STRING },
+    targetTaskId: { type: Type.STRING, description: 'For Complete: id of the existing open task; otherwise empty string' },
+    habitId: { type: Type.STRING, description: 'For Habit: id of the existing habit; otherwise empty string' },
+    mood: { type: Type.STRING, description: 'For Journal: one word mood the user stated (e.g. happy, tired), or empty string' },
+  },
+  required: [
+    'category', 'title', 'description', 'priority', 'dueDate', 'needsDateClarification',
+    'clarificationQuestion', 'projectAssociationName', 'suggestedSubtasks', 'tags',
+    'duplicateWarning', 'confirmedFacts', 'inferredSuggestions', 'targetTaskId', 'habitId', 'mood',
+  ],
+};
 
-    const ai = getGeminiClient();
-    const response = await generateContentWithRetry(ai, {
-      contents: `Current local date/time: ${currentDate || new Date().toISOString()}
-
-Existing Projects:
-${JSON.stringify(existingProjects.slice(0, 30))}
-
-Existing Tasks (for duplicate detection):
-${JSON.stringify(existingTasks.slice(0, 60))}
-
-Brain Dump to organise:
-"""
-${text}
-"""`,
-      config: {
-        systemInstruction: `You are MindSpace's calm, precise personal thought organiser.
-Analyse the user's Brain Dump and split multiple independent thoughts into distinct structured items.
-Categories MUST be one of: "Task", "Reminder", "Note", "Idea", "Learning", "ProjectInfo", "Thought".
+const SUGGESTION_RULES = `Categories MUST be one of:
+- "Task": something to do. "Reminder": something to do at a stated time.
+- "Note": information, learning or reference. "Idea": something they might build or try.
+- "Journal": how their day went or how they feel. Put any stated mood in "mood".
+- "Goal": a longer-term outcome they want ("I want to gain 5 kg"). Title = the goal.
+- "Habit": they did something matching one of the Existing Habits ("went to the gym" and a habit "Gym"). Set habitId to that habit's id. If no habit matches, use Journal or Note instead.
+- "Complete": they say they finished or did something that matches an Existing open Task ("I finished the ILP dashboard"). Set targetTaskId to that task's exact id and title to that task's title. Only use Complete when one existing task clearly matches; never invent ids. If nothing matches, use Journal.
 Priorities MUST be one of: "High", "Medium", "Low".
 
 STRICT RULES:
-1. NEVER invent deadlines or due dates. Only populate dueDate (YYYY-MM-DD) if a concrete date or clear relative day (like "tomorrow", "Friday") is explicitly stated in the Brain Dump.
-2. If a date or timeframe is ambiguous (e.g. "soon", "next week sometime", "before the trip"), set dueDate to null, set needsDateClarification to true, and write a brief clarificationQuestion.
-3. Clearly distinguish confirmedFacts (explicitly written by the user) from inferredSuggestions (what you inferred, such as priority, category, subtasks, or project match).
-4. Detect potential duplicates against the provided Existing Tasks list and put a brief warning in duplicateWarning (or empty string if none).
-5. Preserve all meaningful user detail without silently dropping thoughts.`,
+1. NEVER invent deadlines. Only set dueDate (YYYY-MM-DD) when a concrete date or clear relative day ("tomorrow", "Friday") is stated.
+2. If a timeframe is vague ("soon", "next week sometime"), leave dueDate empty, set needsDateClarification true and write a short clarificationQuestion.
+3. confirmedFacts = what the user actually wrote; inferredSuggestions = what you inferred (category, priority, project, subtasks).
+4. Put a short duplicateWarning when a new Task looks like an Existing Task (empty string otherwise).
+5. Split several independent thoughts into separate items. Never silently drop a thought.
+6. Use empty strings for fields that don't apply.`;
+
+app.post('/api/ai/organise', async (req, res) => {
+  try {
+    const {
+      text,
+      existingProjects = [],
+      existingTasks = [],
+      existingHabits = [],
+      existingGoals = [],
+      currentDate,
+      rewrite,
+    } = req.body;
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      res.status(400).json({ error: 'Capture text is required.' });
+      return;
+    }
+
+    const context = `Current local date/time: ${currentDate || new Date().toISOString()}
+
+Existing Projects: ${JSON.stringify(existingProjects.slice(0, 30))}
+Existing open Tasks: ${JSON.stringify(existingTasks.slice(0, 80))}
+Existing Habits: ${JSON.stringify(existingHabits.slice(0, 30))}
+Existing Goals: ${JSON.stringify(existingGoals.slice(0, 20))}
+
+What the user captured:
+"""
+${text}
+"""`;
+
+    const rewriteBlock =
+      rewrite && typeof rewrite.instruction === 'string'
+        ? `
+
+Rewrite ONLY this one suggestion, following the user's instruction. Return exactly one item.
+Current suggestion: ${JSON.stringify(rewrite.item)}
+User's instruction: "${rewrite.instruction.slice(0, 500)}"`
+        : '';
+
+    const ai = getGeminiClient();
+    const response = await generateContentWithRetry(ai, {
+      contents: context + rewriteBlock,
+      config: {
+        systemInstruction: `You are MindSpace's calm, precise assistant. The user captured some thoughts. Suggest where each one belongs; the user will approve, edit or ask you to rewrite each suggestion before anything is saved.
+${SUGGESTION_RULES}`,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            summary: { type: Type.STRING, description: 'A 1-sentence calm summary of what was found in the brain dump.' },
-            items: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  title: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                  category: {
-                    type: Type.STRING,
-                    description: 'One of: Task, Reminder, Note, Idea, Learning, ProjectInfo, Thought',
-                  },
-                  priority: {
-                    type: Type.STRING,
-                    description: 'One of: High, Medium, Low',
-                  },
-                  dueDate: {
-                    type: Type.STRING,
-                    description: 'YYYY-MM-DD ONLY if explicitly stated; otherwise empty string',
-                  },
-                  reminderTime: {
-                    type: Type.STRING,
-                    description: 'Optional HH:mm or ISO time if explicitly stated; otherwise empty string',
-                  },
-                  needsDateClarification: { type: Type.BOOLEAN },
-                  clarificationQuestion: { type: Type.STRING },
-                  projectAssociationName: {
-                    type: Type.STRING,
-                    description: 'Best matching existing project name, or empty string if none',
-                  },
-                  suggestedSubtasks: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                  },
-                  tags: {
-                    type: Type.ARRAY,
-                    items: { type: Type.STRING },
-                  },
-                  duplicateWarning: { type: Type.STRING },
-                  confirmedFacts: { type: Type.STRING },
-                  inferredSuggestions: { type: Type.STRING },
-                },
-                required: [
-                  'title',
-                  'description',
-                  'category',
-                  'priority',
-                  'dueDate',
-                  'needsDateClarification',
-                  'clarificationQuestion',
-                  'projectAssociationName',
-                  'suggestedSubtasks',
-                  'tags',
-                  'duplicateWarning',
-                  'confirmedFacts',
-                  'inferredSuggestions',
-                ],
-              },
-            },
+            summary: { type: Type.STRING, description: 'One calm sentence on what was found.' },
+            items: { type: Type.ARRAY, items: SUGGESTION_ITEM_SCHEMA },
           },
           required: ['summary', 'items'],
         },
       },
     });
 
-    const parsed = JSON.parse((response.text ?? '{"summary":"","items":[]}').trim());
-    res.json(parsed);
+    res.json(JSON.parse((response.text ?? '{"summary":"","items":[]}').trim()));
   } catch (err) {
     handleGeminiError(res, err);
   }
 });
 
-// Screen 7: AI Companion chat with grounded records and approval-gated proposed actions
-app.post('/api/ai/chat', async (req, res) => {
+// Day Report: written once a day from the user's own records. Goal statuses are computed
+// by the app; the model only words the report.
+app.post('/api/ai/day-report', async (req, res) => {
   try {
-    const { message, history = [], context, currentDate } = req.body;
-    if (!message || typeof message !== 'string') {
-      res.status(400).json({ error: 'Message is required.' });
+    const { facts, currentDate } = req.body;
+    if (!facts) {
+      res.status(400).json({ error: 'Day facts are required.' });
       return;
     }
-
     const ai = getGeminiClient();
     const response = await generateContentWithRetry(ai, {
-      contents: `Current local date/time: ${currentDate || new Date().toISOString()}
-
-USER'S ACTUAL MINDSPACE RECORDS (use ONLY these real records as source truth):
-${JSON.stringify(context)}
-
-CONVERSATION HISTORY:
-${JSON.stringify(history.slice(-10))}
-
-USER MESSAGE:
-${message}`,
+      contents: `Date: ${currentDate || new Date().toISOString()}
+The user's real records for today and the last 7 days:
+${JSON.stringify(facts)}`,
       config: {
-        systemInstruction: `You are MindSpace's AI Companion — a calm, grounded thinking partner.
+        systemInstruction: `Write the user's end-of-day report. Speak to them as "you", warm and honest, like a good coach.
 RULES:
-1. Ground every answer in the user's actual saved MindSpace records provided in the context.
-2. NEVER pretend to have access to data or records not present in the context. If something is missing, say so honestly.
-3. Reference relevant source records in referencedRecords using their exact id, type, and title.
-4. When the user asks to create tasks, notes, ideas, or a daily plan, put them in proposedActions so the user can review and approve them before saving. Never claim an action has already been saved.
-5. Keep responses concise, structured, and calming.`,
+1. Use ONLY the records given. Every point must name the real task, habit, goal or entry it is based on. Never invent achievements.
+2. "standing": one short sentence on where they stand today compared with their usual week.
+3. "wentWell": 2-3 short points on what they did well. If almost nothing happened, say one kind, true thing.
+4. "toImprove": 2-3 short, specific points on what to improve tomorrow (overdue tasks, missed habits, goals with no activity). No nagging, no shame, no scores.
+5. Keep each point under 20 words.`,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
-            reply: { type: Type.STRING, description: 'Clear, helpful response in clean markdown prose.' },
-            referencedRecords: {
+            standing: { type: Type.STRING },
+            wentWell: { type: Type.ARRAY, items: { type: Type.STRING } },
+            toImprove: { type: Type.ARRAY, items: { type: Type.STRING } },
+          },
+          required: ['standing', 'wentWell', 'toImprove'],
+        },
+      },
+    });
+    res.json(JSON.parse((response.text ?? '{}').trim()));
+  } catch (err) {
+    handleGeminiError(res, err);
+  }
+});
+
+// Ask: answer questions about the user's own records, including date ranges. Read-only.
+app.post('/api/ai/ask', async (req, res) => {
+  try {
+    const { question, history = [], records = [], currentDate } = req.body;
+    if (!question || typeof question !== 'string') {
+      res.status(400).json({ error: 'Question is required.' });
+      return;
+    }
+    const ai = getGeminiClient();
+    const response = await generateContentWithRetry(ai, {
+      contents: `Current local date/time: ${currentDate || new Date().toISOString()}
+
+THE USER'S RECORDS (the only source of truth). Each has an id, type, title and dates:
+${JSON.stringify(records.slice(0, 900))}
+
+EARLIER IN THIS CONVERSATION:
+${JSON.stringify(history.slice(-8))}
+
+QUESTION:
+${question}`,
+      config: {
+        systemInstruction: `You are MindSpace's Ask feature. Answer questions about the user's own records.
+RULES:
+1. Use ONLY the records given. If nothing matches, say so plainly. Never invent records, dates or ids.
+2. For time questions ("between 1 and 15 Nov", "last week", "yesterday"), work out the exact date range from the current date and use each record's dates: completedAt for finished tasks, date for journal entries, createdAt for captures, notes and ideas, checkins for habits.
+3. Keep answers short and scannable: a one-line answer, then grouped bullet points with dates.
+4. List every record you used in "sources" with its exact id, type and title.
+5. You cannot change anything. If the user asks you to create or change something, tell them to capture it from Home.`,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            answer: { type: Type.STRING, description: 'Markdown answer.' },
+            sources: {
               type: Type.ARRAY,
               items: {
                 type: Type.OBJECT,
                 properties: {
                   id: { type: Type.STRING },
-                  type: { type: Type.STRING, description: 'task | note | idea | project | brainDump | review' },
+                  type: { type: Type.STRING },
                   title: { type: Type.STRING },
                 },
                 required: ['id', 'type', 'title'],
               },
             },
-            proposedActions: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  actionType: { type: Type.STRING, description: 'create_task | create_note | create_idea | update_task_due' },
-                  title: { type: Type.STRING },
-                  description: { type: Type.STRING },
-                  priority: { type: Type.STRING },
-                  dueDate: { type: Type.STRING },
-                  projectId: { type: Type.STRING },
-                  targetTaskId: { type: Type.STRING },
-                  rationale: { type: Type.STRING },
-                },
-                required: ['actionType', 'title', 'description', 'rationale'],
-              },
-            },
           },
-          required: ['reply', 'referencedRecords', 'proposedActions'],
+          required: ['answer', 'sources'],
         },
       },
     });
-
-    const parsed = JSON.parse((response.text ?? '{}').trim());
-    res.json(parsed);
+    res.json(JSON.parse((response.text ?? '{}').trim()));
   } catch (err) {
     handleGeminiError(res, err);
   }
@@ -489,89 +518,6 @@ Linked Ideas: ${JSON.stringify(ideas)}`,
   }
 });
 
-// Screen 8: Daily or Weekly Review AI preparation
-app.post('/api/ai/review', async (req, res) => {
-  try {
-    const { type, data, currentDate } = req.body;
-    if (!type || !data) {
-      res.status(400).json({ error: 'Review type and data are required.' });
-      return;
-    }
-
-    const ai = getGeminiClient();
-    const response = await generateContentWithRetry(ai, {
-      contents: `Review Type: ${type}
-Current Local Date: ${currentDate || new Date().toISOString()}
-Actual Records Snapshot:
-${JSON.stringify(data)}`,
-      config: {
-        systemInstruction: `Prepare a calm, honest ${type} review grounded strictly in the user's real completed tasks, unfinished/overdue tasks, projects, notes, and ideas. Do not invent achievements.`,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            summary: { type: Type.STRING },
-            keyAccomplishments: { type: Type.ARRAY, items: { type: Type.STRING } },
-            attentionAreas: { type: Type.ARRAY, items: { type: Type.STRING } },
-            nextPeriodSuggestions: { type: Type.ARRAY, items: { type: Type.STRING } },
-          },
-          required: ['summary', 'keyAccomplishments', 'attentionAreas', 'nextPeriodSuggestions'],
-        },
-      },
-    });
-
-    res.json(JSON.parse((response.text ?? '{}').trim()));
-  } catch (err) {
-    handleGeminiError(res, err);
-  }
-});
-
-// Screen 9: AI Semantic Search across user records
-app.post('/api/ai/semantic-search', async (req, res) => {
-  try {
-    const { query, corpus = [] } = req.body;
-    if (!query || typeof query !== 'string') {
-      res.status(400).json({ error: 'Query is required.' });
-      return;
-    }
-
-    const ai = getGeminiClient();
-    const response = await generateContentWithRetry(ai, {
-      contents: `Search Query: "${query}"
-
-Records Corpus:
-${JSON.stringify(corpus.slice(0, 100))}`,
-      config: {
-        systemInstruction: `Match the user's search query semantically against ONLY the provided records. Return up to 12 genuine matches ordered by relevance. Never fabricate record IDs.`,
-        responseMimeType: 'application/json',
-        responseSchema: {
-          type: Type.OBJECT,
-          properties: {
-            matches: {
-              type: Type.ARRAY,
-              items: {
-                type: Type.OBJECT,
-                properties: {
-                  id: { type: Type.STRING },
-                  recordType: { type: Type.STRING },
-                  reason: { type: Type.STRING },
-                },
-                required: ['id', 'recordType', 'reason'],
-              },
-            },
-          },
-          required: ['matches'],
-        },
-      },
-    });
-
-    res.json(JSON.parse((response.text ?? '{"matches":[]}').trim()));
-  } catch (err) {
-    handleGeminiError(res, err);
-  }
-});
-
-// Optional Google Apps Script proxy to avoid browser CORS issues with Apps Script 302 redirects
 app.post('/api/sheets/proxy', async (req, res) => {
   try {
     const { scriptUrl, payload } = req.body;
