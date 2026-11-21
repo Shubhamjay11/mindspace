@@ -52,7 +52,6 @@ export const SettingsScreen: React.FC = () => {
     cloudEmailVerified,
     cloudAuthLoading,
     cloudAuthError,
-    pendingCloudChanges,
     setTheme,
     updateSettings,
     syncNowWithSheets,
@@ -549,11 +548,6 @@ export const SettingsScreen: React.FC = () => {
                             : 'Ready to sync to Cloud Firestore'}
                         </span>
                       </div>
-                      {pendingCloudChanges > 0 && (
-                        <span className="text-[12px] font-mono-tabular text-zinc-500">
-                          {pendingCloudChanges} pending
-                        </span>
-                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">

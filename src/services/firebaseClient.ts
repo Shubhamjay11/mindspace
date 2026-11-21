@@ -1,6 +1,14 @@
 import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
-import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
+import {
+  doc,
+  Firestore,
+  getDocFromServer,
+  getFirestore,
+  initializeFirestore,
+  persistentLocalCache,
+  persistentMultipleTabManager,
+} from 'firebase/firestore';
 import firebaseConfig from '../../firebase-applet-config.json';
 
 export const firebaseApp =
@@ -9,10 +17,21 @@ export const firebaseApp =
 export const firebaseAuth = getAuth(firebaseApp);
 
 // CRITICAL: pass firestoreDatabaseId from firebase-applet-config.json
-export const firestoreDb = getFirestore(
-  firebaseApp,
-  firebaseConfig.firestoreDatabaseId
-);
+// Firestore is the only copy of cloud data; its IndexedDB cache keeps the app working offline
+// and queues writes until the device is back online.
+function createFirestore(): Firestore {
+  try {
+    return initializeFirestore(
+      firebaseApp,
+      { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) },
+      firebaseConfig.firestoreDatabaseId
+    );
+  } catch {
+    // Already initialized (hot reload) or no IndexedDB: use the existing/in-memory instance.
+    return getFirestore(firebaseApp, firebaseConfig.firestoreDatabaseId);
+  }
+}
+export const firestoreDb = createFirestore();
 
 export enum OperationType {
   CREATE = 'create',

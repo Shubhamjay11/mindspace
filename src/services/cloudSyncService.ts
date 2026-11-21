@@ -141,7 +141,7 @@ export async function refreshEmailVerificationStatus(): Promise<User | null> {
 // Defensive Sanitization Helpers (Matches firebase-blueprint.json & firestore.rules)
 // ------------------------------------------------------------------
 
-function safeId(raw: string, fallbackPrefix: string): string {
+export function safeId(raw: string, fallbackPrefix: string): string {
   const cleaned = String(raw || '').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 128);
   return cleaned.length > 0 ? cleaned : `${fallbackPrefix}_${Date.now()}`;
 }
@@ -222,94 +222,10 @@ function snapSafeOp(err: unknown): OperationType {
   return /not-found|no document/i.test(msg) ? OperationType.CREATE : OperationType.WRITE;
 }
 
-type DocRecordMap = Record<string, { existingCreatedAt: unknown }>;
+type PayloadItem = { id: string; payload: Record<string, unknown> };
 
-async function fetchExistingMetaMap(userId: string, subcollectionName: string): Promise<DocRecordMap> {
-  const path = `users/${userId}/${subcollectionName}`;
-  try {
-    const q = query(
-      collection(firestoreDb, 'users', userId, subcollectionName),
-      where('ownerId', '==', userId)
-    );
-    const snap = await getDocs(q);
-    const map: DocRecordMap = {};
-    snap.forEach((docSnap) => {
-      map[docSnap.id] = { existingCreatedAt: docSnap.data()?.createdAt };
-    });
-    return map;
-  } catch (err) {
-    handleFirestoreError(err, OperationType.LIST, path);
-  }
-}
-
-async function syncCollectionDocs(
-  userId: string,
-  subcollectionName: string,
-  items: { id: string; payload: Record<string, unknown> }[]
-): Promise<void> {
-  const existingMap = await fetchExistingMetaMap(userId, subcollectionName);
-  const targetIds = new Set(items.map((item) => item.id));
-  const toDelete = Object.keys(existingMap).filter((id) => !targetIds.has(id));
-
-  const ops: Array<() => void> = [];
-  let batch = writeBatch(firestoreDb);
-  let count = 0;
-
-  const commitBatchIfNeeded = async (force = false) => {
-    if (count >= 380 || (force && count > 0)) {
-      const path = `users/${userId}/${subcollectionName}`;
-      try {
-        await batch.commit();
-      } catch (err) {
-        handleFirestoreError(err, OperationType.WRITE, path);
-      }
-      batch = writeBatch(firestoreDb);
-      count = 0;
-    }
-  };
-
-  for (const item of items) {
-    const docRef = doc(firestoreDb, 'users', userId, subcollectionName, item.id);
-    const prev = existingMap[item.id];
-    if (prev && prev.existingCreatedAt) {
-      batch.update(docRef, {
-        ...item.payload,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      batch.set(docRef, {
-        ...item.payload,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-    count++;
-    await commitBatchIfNeeded(false);
-  }
-
-  for (const delId of toDelete) {
-    const docRef = doc(firestoreDb, 'users', userId, subcollectionName, delId);
-    batch.delete(docRef);
-    count++;
-    await commitBatchIfNeeded(false);
-  }
-
-  void ops;
-  await commitBatchIfNeeded(true);
-}
-
-export async function pushWorkspaceToFirestore(
-  user: User,
-  db: MindSpaceDatabase
-): Promise<string> {
-  if (!user.emailVerified) {
-    throw new Error('Verify your email address first before syncing to Cloud Firestore.');
-  }
-  const uid = safeId(user.uid, 'user');
-  const syncedAt = new Date().toISOString();
-
-  await ensureCloudUserProfile(user, db.settings.userName);
-
+/** Firestore-safe payloads for every synced record, keyed by subcollection. */
+export function buildPayloads(db: MindSpaceDatabase, uid: string, syncedAt: string): Record<string, PayloadItem[]> {
   // 1. Settings
   const settingPayload: Record<string, unknown> = {
     id: 'settings_default',
@@ -328,13 +244,11 @@ export async function pushWorkspaceToFirestore(
       showRecentActivity: Boolean(db.settings.dashboardWidgets?.showRecentActivity ?? true),
     },
   };
-  await syncCollectionDocs(uid, 'settings', [{ id: 'settings_default', payload: settingPayload }]);
 
+  return {
+    settings: [{ id: 'settings_default', payload: settingPayload }],
   // 2. Projects
-  await syncCollectionDocs(
-    uid,
-    'projects',
-    db.projects.map((p) => {
+    projects: db.projects.map((p) => {
       const id = safeId(p.id, 'proj');
       const validStatus = ['Active', 'On Hold', 'Completed', 'Archived'].includes(p.status)
         ? p.status
@@ -367,13 +281,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // 3. Tasks
-  await syncCollectionDocs(
-    uid,
-    'tasks',
-    db.tasks.map((t) => {
+    tasks: db.tasks.map((t) => {
       const id = safeId(t.id, 'task');
       const priority = ['High', 'Medium', 'Low'].includes(t.priority) ? t.priority : 'Medium';
       const status = ['To Do', 'In Progress', 'Done', 'Someday', 'Waiting For'].includes(t.status)
@@ -404,13 +315,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // 4. Subtasks
-  await syncCollectionDocs(
-    uid,
-    'subtasks',
-    db.subtasks.map((s) => {
+    subtasks: db.subtasks.map((s) => {
       const id = safeId(s.id, 'sub');
       return {
         id,
@@ -427,13 +335,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // 5. Notes
-  await syncCollectionDocs(
-    uid,
-    'notes',
-    db.notes.map((n) => {
+    notes: db.notes.map((n) => {
       const id = safeId(n.id, 'note');
       return {
         id,
@@ -455,13 +360,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // 6. Ideas
-  await syncCollectionDocs(
-    uid,
-    'ideas',
-    db.ideas.map((i) => {
+    ideas: db.ideas.map((i) => {
       const id = safeId(i.id, 'idea');
       const status = ['Captured', 'Exploring', 'Validated', 'Building', 'Archived'].includes(i.status)
         ? i.status
@@ -486,13 +388,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // 7. Brain Dumps
-  await syncCollectionDocs(
-    uid,
-    'brainDumps',
-    db.brainDumps.map((b) => {
+    brainDumps: db.brainDumps.map((b) => {
       const id = safeId(b.id, 'dump');
       return {
         id,
@@ -521,13 +420,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // 8. Project Links
-  await syncCollectionDocs(
-    uid,
-    'projectLinks',
-    db.projectLinks.map((l) => {
+    projectLinks: db.projectLinks.map((l) => {
       const id = safeId(l.id, 'plink');
       const targetType = ['task', 'note', 'idea', 'resource'].includes(l.targetType)
         ? l.targetType
@@ -548,13 +444,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // 9. Reviews
-  await syncCollectionDocs(
-    uid,
-    'reviews',
-    db.reviews.map((r) => {
+    reviews: db.reviews.map((r) => {
       const id = safeId(r.id, 'rev');
       return {
         id,
@@ -588,13 +481,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // 10. AI Conversations
-  await syncCollectionDocs(
-    uid,
-    'aiConversations',
-    db.aiConversations.map((c) => {
+    aiConversations: db.aiConversations.map((c) => {
       const id = safeId(c.id, 'conv');
       return {
         id,
@@ -617,13 +507,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // Goals
-  await syncCollectionDocs(
-    uid,
-    'goals',
-    (db.goals || []).map((g) => {
+    goals: (db.goals || []).map((g) => {
       const id = safeId(g.id, 'goal');
       return {
         id,
@@ -640,13 +527,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // Habits
-  await syncCollectionDocs(
-    uid,
-    'habits',
-    (db.habits || []).map((h) => {
+    habits: (db.habits || []).map((h) => {
       const id = safeId(h.id, 'habit');
       return {
         id,
@@ -663,13 +547,10 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
   // 11. Activity Logs (cap recent 60)
-  await syncCollectionDocs(
-    uid,
-    'activityLogs',
-    db.activityLogs.slice(0, 60).map((a) => {
+    activityLogs: db.activityLogs.slice(0, 60).map((a) => {
       const id = safeId(a.id, 'act');
       const action = ['created', 'updated', 'completed', 'deleted', 'archived', 'organised', 'converted'].includes(a.action)
         ? a.action
@@ -687,9 +568,9 @@ export async function pushWorkspaceToFirestore(
         },
       };
     })
-  );
+  ,
 
-  return syncedAt;
+  };
 }
 
 async function fetchSubcollectionDocs<T>(
@@ -709,6 +590,30 @@ async function fetchSubcollectionDocs<T>(
   }
 }
 
+export const SYNC_COLLECTIONS = [
+  'settings',
+  'projects',
+  'tasks',
+  'subtasks',
+  'notes',
+  'ideas',
+  'brainDumps',
+  'projectLinks',
+  'reviews',
+  'aiConversations',
+  'activityLogs',
+  'goals',
+  'habits',
+] as const;
+export type SyncCollection = (typeof SYNC_COLLECTIONS)[number];
+export type RawWorkspace = Record<SyncCollection, any[]>;
+
+export async function fetchRawWorkspace(user: User): Promise<RawWorkspace> {
+  const uid = safeId(user.uid, 'user');
+  const lists = await Promise.all(SYNC_COLLECTIONS.map((c) => fetchSubcollectionDocs<any>(uid, c)));
+  return Object.fromEntries(SYNC_COLLECTIONS.map((c, i) => [c, lists[i]])) as RawWorkspace;
+}
+
 export async function pullWorkspaceFromFirestore(
   user: User,
   localFallbackSettings: Settings
@@ -716,50 +621,38 @@ export async function pullWorkspaceFromFirestore(
   if (!user.emailVerified) {
     throw new Error('Verify your email address first before loading from Cloud Firestore.');
   }
-  const uid = safeId(user.uid, 'user');
-  const nowIso = new Date().toISOString();
-
-  const [
-    settingsDocs,
-    projectsRaw,
-    tasksRaw,
-    subtasksRaw,
-    notesRaw,
-    ideasRaw,
-    dumpsRaw,
-    linksRaw,
-    reviewsRaw,
-    convRaw,
-    logsRaw,
-    goalsRaw,
-    habitsRaw,
-  ] = await Promise.all([
-    fetchSubcollectionDocs<any>(uid, 'settings'),
-    fetchSubcollectionDocs<any>(uid, 'projects'),
-    fetchSubcollectionDocs<any>(uid, 'tasks'),
-    fetchSubcollectionDocs<any>(uid, 'subtasks'),
-    fetchSubcollectionDocs<any>(uid, 'notes'),
-    fetchSubcollectionDocs<any>(uid, 'ideas'),
-    fetchSubcollectionDocs<any>(uid, 'brainDumps'),
-    fetchSubcollectionDocs<any>(uid, 'projectLinks'),
-    fetchSubcollectionDocs<any>(uid, 'reviews'),
-    fetchSubcollectionDocs<any>(uid, 'aiConversations'),
-    fetchSubcollectionDocs<any>(uid, 'activityLogs'),
-    fetchSubcollectionDocs<any>(uid, 'goals'),
-    fetchSubcollectionDocs<any>(uid, 'habits'),
-  ]);
-
-  const hasRemoteData =
-    settingsDocs.length > 0 ||
-    projectsRaw.length > 0 ||
-    tasksRaw.length > 0 ||
-    notesRaw.length > 0 ||
-    ideasRaw.length > 0 ||
-    dumpsRaw.length > 0;
-
+  const raw = await fetchRawWorkspace(user);
+  const hasRemoteData = ['settings', 'projects', 'tasks', 'notes', 'ideas', 'brainDumps'].some(
+    (c) => raw[c as SyncCollection].length > 0
+  );
   if (!hasRemoteData) {
     return { database: createEmptyDatabase(localFallbackSettings), hasRemoteData: false };
   }
+  return { hasRemoteData: true, database: rawToDatabase(raw, user, localFallbackSettings) };
+}
+
+/** Convert raw Firestore docs into the app's database shape. */
+export function rawToDatabase(
+  raw: RawWorkspace,
+  user: Pick<User, 'displayName'>,
+  localFallbackSettings: Settings
+): MindSpaceDatabase {
+  const nowIso = new Date().toISOString();
+  const {
+    settings: settingsDocs,
+    projects: projectsRaw,
+    tasks: tasksRaw,
+    subtasks: subtasksRaw,
+    notes: notesRaw,
+    ideas: ideasRaw,
+    brainDumps: dumpsRaw,
+    projectLinks: linksRaw,
+    reviews: reviewsRaw,
+    aiConversations: convRaw,
+    activityLogs: logsRaw,
+    goals: goalsRaw,
+    habits: habitsRaw,
+  } = raw;
 
   const remoteSettings = settingsDocs[0];
   const mergedSettings: Settings = {
@@ -952,8 +845,6 @@ export async function pullWorkspaceFromFirestore(
   }));
 
   return {
-    hasRemoteData: true,
-    database: {
       goals,
       habits,
       brainDumps,
@@ -967,6 +858,5 @@ export async function pullWorkspaceFromFirestore(
       aiConversations,
       settings: mergedSettings,
       activityLogs,
-    },
   };
 }

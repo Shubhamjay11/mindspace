@@ -39,7 +39,6 @@ import {
 } from '../services/googleWorkspaceSheetsService';
 import {
   pullWorkspaceFromFirestore,
-  pushWorkspaceToFirestore,
   refreshEmailVerificationStatus,
   resendVerificationEmailForCurrentUser,
   sendPasswordResetForEmail,
@@ -47,6 +46,7 @@ import {
   signUpWithEmailPassword,
 } from '../services/cloudSyncService';
 import { formatCloudErrorMessage } from '../services/firebaseClient';
+import { startCloudStore } from '../services/cloudStore';
 import { ToastContainer, ToastItem } from '../components/ui/ToastContainer';
 import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { createId } from '../utils/id';
@@ -89,7 +89,6 @@ interface AppContextValue {
   cloudEmailVerified: boolean;
   cloudAuthLoading: boolean;
   cloudAuthError: string | null;
-  pendingCloudChanges: number;
   screen: ScreenId;
   navOptions: NavigationOptions;
   navigateTo: (screen: ScreenId, options?: NavigationOptions) => void;
@@ -177,7 +176,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [cloudEmailVerified, setCloudEmailVerified] = useState(false);
   const [cloudAuthLoading, setCloudAuthLoading] = useState(false);
   const [cloudAuthError, setCloudAuthError] = useState<string | null>(null);
-  const [pendingCloudChanges, setPendingCloudChanges] = useState(0);
 
   const [screen, setScreen] = useState<ScreenId>('home');
   const [navOptions, setNavOptions] = useState<NavigationOptions>({});
@@ -279,8 +277,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setDb(latest);
         if (latest.settings.storageMode === 'google-oauth') {
           setPendingSheetsChanges((c) => c + 1);
-        } else if (latest.settings.storageMode === 'cloud') {
-          setPendingCloudChanges((c) => c + 1);
         }
         return res;
       } catch (err) {
@@ -438,13 +434,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setDb(latest);
     }
     setPendingSheetsChanges(0);
-    setPendingCloudChanges(0);
     setCloudEmailVerified(false);
     setCloudAuthError(null);
     setSyncError(null);
     showToast('Signed out of cloud account', 'info');
   }, [db.settings.storageMode, localService, showToast]);
 
+  /** Turn on Cloud mode for this device. Its own records move into the cloud automatically. */
   const syncNowToCloud = useCallback(
     async (silent = false) => {
       if (!googleUser) {
@@ -453,33 +449,36 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!googleUser.emailVerified) {
         throw new Error('Verify your email address first before syncing to Cloud Firestore.');
       }
-      setIsSyncing(true);
-      setSyncError(null);
-      try {
-        const latestLocal = await localService.loadDatabase();
-        const syncedAt = await pushWorkspaceToFirestore(googleUser, latestLocal);
-        await localService.updateSettings({
-          storageMode: 'cloud',
-          lastSyncedAt: syncedAt,
-        });
-        const refreshed = await localService.loadDatabase();
-        setDb(refreshed);
-        setPendingCloudChanges(0);
-        if (!silent) {
-          showToast('Workspace synced to Cloud Firestore', 'success');
-        }
-      } catch (err) {
-        const msg = formatCloudErrorMessage(err);
-        setSyncError(msg);
-        if (!silent) showToast(msg, 'error');
-        throw new Error(msg);
-      } finally {
-        setIsSyncing(false);
+      if ((await localService.loadDatabase()).settings.storageMode !== 'cloud') {
+        await localService.updateSettings({ storageMode: 'cloud' });
+        setDb(await localService.loadDatabase());
       }
+      setSyncError(null);
+      if (!silent) showToast('Cloud Sync is on. Changes save to your account on every device.', 'success');
     },
     [googleUser, localService, showToast]
   );
 
+  // Cloud mode: Firestore is the only copy of records. It serves reads from its offline cache,
+  // queues writes while offline and pushes every change to all signed-in devices live.
+  useEffect(() => {
+    if (db.settings.storageMode !== 'cloud' || !googleUser || !cloudEmailVerified) return;
+    const stop = startCloudStore(googleUser, {
+      onChange: () => {
+        localService.loadDatabase().then((latest) => {
+          setDb(latest);
+          applyThemeClass(latest.settings.theme);
+        });
+      },
+      onError: (err) => setSyncError(formatCloudErrorMessage(err)),
+    });
+    return () => {
+      stop();
+      localService.loadDatabase().then(setDb);
+    };
+  }, [applyThemeClass, cloudEmailVerified, db.settings.storageMode, googleUser, localService]);
+
+  /** Use the workspace saved in the cloud account on this device. Returns false when the account is empty. */
   const pullFromCloud = useCallback(
     async (silent = false): Promise<boolean> => {
       if (!googleUser) {
@@ -492,22 +491,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setSyncError(null);
       try {
         const latestLocal = await localService.loadDatabase();
-        const { database, hasRemoteData } = await pullWorkspaceFromFirestore(
-          googleUser,
-          latestLocal.settings
-        );
+        if (latestLocal.settings.storageMode === 'cloud') {
+          if (!silent) showToast('Already showing your cloud workspace', 'info');
+          return true;
+        }
+        const { hasRemoteData } = await pullWorkspaceFromFirestore(googleUser, latestLocal.settings);
         if (!hasRemoteData) {
-          await localService.updateSettings({ storageMode: 'cloud' });
-          const next = await localService.loadDatabase();
-          setDb(next);
-          if (!silent) showToast('Connected to Cloud Firestore (no prior cloud backup yet)', 'info');
+          if (!silent) showToast('Your cloud account is empty. Use "Push & Enable Auto-Sync" to start.', 'info');
           return false;
         }
-        replaceLocalDatabase(database);
-        setDb(database);
-        applyThemeClass(database.settings.theme);
-        setPendingCloudChanges(0);
-        if (!silent) showToast('Loaded latest workspace from Cloud Firestore', 'success');
+        // The cloud copy replaces whatever this device had (e.g. sample data), as before.
+        await localService.clearToEmptyWorkspace({ storageMode: 'cloud', onboardingCompleted: true });
+        setDb(await localService.loadDatabase());
+        if (!silent) showToast('Loaded your workspace from Cloud Firestore', 'success');
         return true;
       } catch (err) {
         const msg = formatCloudErrorMessage(err);
@@ -518,7 +514,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setIsSyncing(false);
       }
     },
-    [applyThemeClass, googleUser, localService, showToast]
+    [googleUser, localService, showToast]
   );
 
   const signUpCloudAccount = useCallback(
@@ -559,9 +555,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         setGoogleUser(user);
         setCloudEmailVerified(Boolean(user.emailVerified));
         if (user.emailVerified) {
-          await localService.updateSettings({ storageMode: 'cloud' });
-          const latest = await localService.loadDatabase();
-          setDb(latest);
           showToast(`Signed in as ${user.email}`, 'success');
         } else {
           showToast('Signed in! Verify your email address to enable Cloud Firestore sync.', 'info');
@@ -625,9 +618,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setGoogleUser(refreshedUser);
       setCloudEmailVerified(verified);
       if (verified && refreshedUser) {
-        await localService.updateSettings({ storageMode: 'cloud' });
-        const latest = await localService.loadDatabase();
-        setDb(latest);
         showToast('Email verified! Cloud Firestore sync is now unlocked.', 'success');
         return true;
       }
@@ -642,31 +632,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setCloudAuthLoading(false);
     }
   }, [localService, showToast]);
-
-  useEffect(() => {
-    if (
-      db.settings.storageMode !== 'cloud' ||
-      !googleUser ||
-      !cloudEmailVerified ||
-      pendingCloudChanges === 0 ||
-      isSyncing
-    ) {
-      return;
-    }
-    const timer = window.setTimeout(() => {
-      syncNowToCloud(true).catch(() => {
-        // Error already surfaced via syncError state
-      });
-    }, 2200);
-    return () => window.clearTimeout(timer);
-  }, [
-    cloudEmailVerified,
-    db.settings.storageMode,
-    googleUser,
-    isSyncing,
-    pendingCloudChanges,
-    syncNowToCloud,
-  ]);
 
   const createAndConnectGoogleSheet = useCallback(
     async (title?: string) => {
@@ -1124,7 +1089,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         cloudEmailVerified,
         cloudAuthLoading,
         cloudAuthError,
-        pendingCloudChanges,
         screen,
         navOptions,
         navigateTo,

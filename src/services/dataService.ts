@@ -694,7 +694,20 @@ export function withDefaults(db: MindSpaceDatabase): MindSpaceDatabase {
   return { ...db, goals: db.goals || [], habits: db.habits || [] };
 }
 
-function readLocalDB(): MindSpaceDatabase {
+/**
+ * Where records live in Cloud mode. When set, Firestore (with its offline cache) is the only copy of
+ * the user's records; localStorage keeps just this device's settings.
+ */
+export interface RecordStore {
+  read(localSettings: Settings): MindSpaceDatabase;
+  write(db: MindSpaceDatabase): void;
+}
+let recordStore: RecordStore | null = null;
+export function setRecordStore(store: RecordStore | null): void {
+  recordStore = store;
+}
+
+function readLocalBlob(): MindSpaceDatabase {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
@@ -708,8 +721,31 @@ function readLocalDB(): MindSpaceDatabase {
   return seeded;
 }
 
+function readLocalDB(): MindSpaceDatabase {
+  const local = readLocalBlob();
+  return recordStore ? recordStore.read(local.settings) : local;
+}
+
 function writeLocalDB(db: MindSpaceDatabase): void {
+  if (recordStore) {
+    const local = readLocalBlob();
+    local.settings = db.settings;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+    recordStore.write(db);
+    return;
+  }
   localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+}
+
+/** Records saved on this device outside Cloud mode (guest use, or before the cloud copy loaded). */
+export function readDeviceRecords(): MindSpaceDatabase {
+  return readLocalBlob();
+}
+
+/** Drop this device's own record copy once it has been moved into the cloud. Keeps settings. */
+export function clearDeviceRecords(): void {
+  const local = readLocalBlob();
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(createEmptyDatabase(local.settings)));
 }
 
 export function replaceLocalDatabase(db: MindSpaceDatabase): void {
@@ -1000,9 +1036,10 @@ export class LocalDemoDataService implements IDataService {
     const existing = db.projects.find((p) => p.id === id);
     db.projects = db.projects.filter((p) => p.id !== id);
     db.projectLinks = db.projectLinks.filter((l) => l.projectId !== id);
-    db.tasks = db.tasks.map((t) => (t.projectId === id ? { ...t, projectId: null } : t));
-    db.notes = db.notes.map((n) => (n.projectId === id ? { ...n, projectId: null } : n));
-    db.ideas = db.ideas.map((i) => (i.projectId === id ? { ...i, projectId: null } : i));
+    const now = new Date().toISOString();
+    db.tasks = db.tasks.map((t) => (t.projectId === id ? { ...t, projectId: null, updatedAt: now } : t));
+    db.notes = db.notes.map((n) => (n.projectId === id ? { ...n, projectId: null, updatedAt: now } : n));
+    db.ideas = db.ideas.map((i) => (i.projectId === id ? { ...i, projectId: null, updatedAt: now } : i));
     if (existing) appendActivity(db, 'deleted', 'project', id, existing.name);
     writeLocalDB(db);
   }
