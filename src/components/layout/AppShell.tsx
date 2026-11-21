@@ -97,12 +97,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
     pendingSheetsChanges,
     cloudUser,
     cloudEmailVerified,
-    pendingCloudChanges,
-    isSyncing,
     signInWithGoogleAccount,
-    syncNowToGoogleWorkspaceSheet,
-    syncNowToCloud,
-    askConfirm,
   } = useApp();
   const isOnline = useOnlineStatus();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -238,16 +233,10 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                     ? 'Sign in to resume sync'
                     : !cloudEmailVerified
                     ? 'Verify email to unlock sync'
-                    : pendingCloudChanges > 0
-                    ? isSyncing
-                      ? 'Syncing…'
-                      : `${pendingCloudChanges} change(s) waiting`
                     : 'Up to date'
                   : db.settings.storageMode === 'google-oauth'
                   ? !hasGoogleToken
                     ? 'Sign in to resume sync'
-                    : pendingSheetsChanges > 0
-                    ? `${pendingSheetsChanges} change(s) ready`
                     : db.settings.googleSpreadsheetName || 'Connected'
                   : db.settings.storageMode === 'sheets'
                   ? syncError
@@ -363,53 +352,6 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
-          </div>
-        )}
-
-        {db.settings.storageMode === 'cloud' && cloudUser && cloudEmailVerified && pendingCloudChanges > 0 && (
-          <div className="px-4 py-2 bg-accent-soft/70 dark:bg-accent/10 border-b border-accent/20 flex items-center justify-between gap-2 text-xs text-zinc-700 dark:text-zinc-200">
-            <span className="truncate">
-              {isSyncing
-                ? 'Syncing recent changes to Cloud Firestore...'
-                : `${pendingCloudChanges} change${pendingCloudChanges === 1 ? '' : 's'} queued for Cloud Sync.`}
-            </span>
-            <button
-              type="button"
-              disabled={isSyncing}
-              onClick={() => syncNowToCloud(false).catch(() => {})}
-              className="font-semibold text-accent-ink underline whitespace-nowrap shrink-0"
-            >
-              {isSyncing ? 'Syncing...' : 'Sync Now'}
-            </button>
-          </div>
-        )}
-
-        {db.settings.storageMode === 'google-oauth' && hasGoogleToken && pendingSheetsChanges > 0 && (
-          <div className="px-4 py-2 bg-accent-soft/70 dark:bg-accent/10 border-b border-accent/20 flex items-center justify-between gap-2 text-xs text-zinc-700 dark:text-zinc-200">
-            <span className="truncate">
-              {pendingSheetsChanges} local change{pendingSheetsChanges === 1 ? '' : 's'} ready to sync to &ldquo;{db.settings.googleSpreadsheetName || 'Google Sheet'}&rdquo;.
-            </span>
-            <button
-              type="button"
-              disabled={isSyncing}
-              onClick={() =>
-                askConfirm({
-                  title: 'Sync changes to Google Sheets?',
-                  message: `Update "${db.settings.googleSpreadsheetName || db.settings.googleSpreadsheetId}" with your ${pendingSheetsChanges} recent change(s)?`,
-                  confirmLabel: 'Sync Now',
-                  onConfirm: async () => {
-                    try {
-                      await syncNowToGoogleWorkspaceSheet();
-                    } catch {
-                      // AppContext already surfaces toast and syncError banner
-                    }
-                  },
-                })
-              }
-              className="font-semibold text-accent-ink underline whitespace-nowrap shrink-0"
-            >
-              {isSyncing ? 'Syncing...' : 'Sync Now'}
-            </button>
           </div>
         )}
 

@@ -108,7 +108,7 @@ interface AppContextValue {
   signOutGoogleAccount: () => Promise<void>;
   createAndConnectGoogleSheet: (title?: string) => Promise<void>;
   connectExistingGoogleSheet: (spreadsheetId: string, mode: 'pull' | 'push') => Promise<void>;
-  syncNowToGoogleWorkspaceSheet: () => Promise<void>;
+  syncNowToGoogleWorkspaceSheet: (silent?: boolean) => Promise<void>;
   pullFromGoogleWorkspaceSheet: () => Promise<void>;
   signUpCloudAccount: (email: string, password: string, displayName: string) => Promise<User | null>;
   signInCloudAccount: (email: string, password: string) => Promise<User | null>;
@@ -756,7 +756,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [applyThemeClass, db, localService, showToast]
   );
 
-  const syncNowToGoogleWorkspaceSheet = useCallback(async () => {
+  const syncNowToGoogleWorkspaceSheet = useCallback(async (silent = false) => {
     const id = db.settings.googleSpreadsheetId?.trim();
     if (!id) throw new Error('No Google Sheet connected yet.');
     setIsSyncing(true);
@@ -776,16 +776,44 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const latest = await localService.loadDatabase();
       setDb(latest);
       setPendingSheetsChanges(0);
-      showToast(`Synced to "${metadata.title}"`, 'success');
+      if (!silent) showToast(`Synced to "${metadata.title}"`, 'success');
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Failed to sync with Google Sheets';
       setSyncError(msg);
-      showToast(msg, 'error');
+      if (!silent) showToast(msg, 'error');
       throw err;
     } finally {
       setIsSyncing(false);
     }
   }, [db, localService, showToast]);
+
+  // Background push to Google Sheets, debounced; on error waits for the next edit (runMutation clears syncError).
+  useEffect(() => {
+    if (
+      db.settings.storageMode !== 'google-oauth' ||
+      !hasGoogleToken ||
+      !db.settings.googleSpreadsheetId ||
+      pendingSheetsChanges === 0 ||
+      isSyncing ||
+      syncError
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      syncNowToGoogleWorkspaceSheet(true).catch(() => {
+        // Error already surfaced via syncError state
+      });
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [
+    db.settings.storageMode,
+    db.settings.googleSpreadsheetId,
+    hasGoogleToken,
+    isSyncing,
+    pendingSheetsChanges,
+    syncError,
+    syncNowToGoogleWorkspaceSheet,
+  ]);
 
   const pullFromGoogleWorkspaceSheet = useCallback(async () => {
     const id = db.settings.googleSpreadsheetId?.trim();
