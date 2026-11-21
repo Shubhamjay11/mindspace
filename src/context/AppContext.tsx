@@ -249,7 +249,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setToasts((prev) => [...prev.slice(-2), { id, message, variant, onUndo }]);
       setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, onUndo ? 6000 : 3500);
+      }, onUndo ? 8000 : 3500);
     },
     []
   );
@@ -895,7 +895,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const saveBrainDump = useCallback(
     async (input: Partial<BrainDump> & { content: string }) => {
       const saved = await runMutation((svc) => svc.saveBrainDump(input));
-      showToast('Brain dump saved', 'success');
+      showToast('Saved', 'success');
       return saved;
     },
     [runMutation, showToast]

@@ -198,15 +198,16 @@ const SUGGESTION_RULES = `Categories MUST be one of:
 - "Note": information, learning or reference. "Idea": something they might build or try.
 - "Journal": how their day went or how they feel. Put any stated mood in "mood".
 - "Goal": a longer-term outcome they want ("I want to gain 5 kg"). Title = the goal.
-- "Habit": they did something matching one of the Existing Habits ("went to the gym" and a habit "Gym"). Set habitId to that habit's id. If no habit matches, use Journal or Note instead.
-- "Complete": they say they finished or did something that matches an Existing open Task ("I finished the ILP dashboard"). Set targetTaskId to that task's exact id and title to that task's title. Only use Complete when one existing task clearly matches; never invent ids. If nothing matches, use Journal.
+- "Habit": they say they ALREADY did something (past tense) matching one of the Existing Habits ("went to the gym" and a habit "Gym"). Set habitId to that habit's id. If no habit matches, use Journal or Note instead.
+- "Complete": they say they finished or did something that matches an Existing open Task ("I finished the ILP dashboard"). Set targetTaskId to that task's exact id and title to that task's title. Only use Complete when they say it is already done and one existing task clearly matches; never invent ids. If nothing matches, use Journal.
+- Plans for later ("tonight", "tomorrow", "need to") are Task or Reminder, never Habit or Complete.
 Priorities MUST be one of: "High", "Medium", "Low".
 
 STRICT RULES:
 1. NEVER invent deadlines. Only set dueDate (YYYY-MM-DD) when a concrete date or clear relative day ("tomorrow", "Friday") is stated.
 2. If a timeframe is vague ("soon", "next week sometime"), leave dueDate empty, set needsDateClarification true and write a short clarificationQuestion.
 3. confirmedFacts = what the user actually wrote; inferredSuggestions = what you inferred (category, priority, project, subtasks).
-4. Put a short duplicateWarning when a new Task looks like an Existing Task (empty string otherwise).
+4. Put a short duplicateWarning when a new Task looks like an Existing Task, naming that task by its title, never its id (empty string otherwise).
 5. Split several independent thoughts into separate items. Never silently drop a thought.
 6. Use empty strings for fields that don't apply.`;
 
@@ -226,7 +227,7 @@ app.post('/api/ai/organise', async (req, res) => {
       return;
     }
 
-    const context = `Current local date/time: ${currentDate || new Date().toISOString()}
+    const context = `The user captured this at: ${currentDate || new Date().toISOString()}. Work out relative days ("tomorrow", "Friday") from that moment.
 
 Existing Projects: ${JSON.stringify(existingProjects.slice(0, 30))}
 Existing open Tasks: ${JSON.stringify(existingTasks.slice(0, 80))}
@@ -335,14 +336,16 @@ ${question}`,
         systemInstruction: `You are MindSpace's Ask feature. Answer questions about the user's own records.
 RULES:
 1. Use ONLY the records given. If nothing matches, say so plainly. Never invent records, dates or ids.
-2. For time questions ("between 1 and 15 Nov", "last week", "yesterday"), work out the exact date range from the current date and use each record's dates: completedAt for finished tasks, date for journal entries, createdAt for captures, notes and ideas, checkins for habits.
-3. Keep answers short and scannable: a one-line answer, then grouped bullet points with dates.
-4. List every record you used in "sources" with its exact id, type and title.
+2. For time questions ("between 1 and 15 Nov", "last week", "yesterday"), first set rangeStart and rangeEnd from the current date. Then include a record only if its date is on or after rangeStart and on or before rangeEnd (compare the YYYY-MM-DD strings). Use completedAt for finished tasks, date for journal entries, createdAt for captures, notes and ideas, checkins for habits.
+3. The answer text itself must list every matching item by name with its date, as bullet lines starting with "- ", one per line. Never write "the following:" without the list. Start with a one-line summary.
+4. Also list every record you used in "sources" with its exact id, type and title. Check every record against the date range; don't skip any.
 5. You cannot change anything. If the user asks you to create or change something, tell them to capture it from Home.`,
         responseMimeType: 'application/json',
         responseSchema: {
           type: Type.OBJECT,
           properties: {
+            rangeStart: { type: Type.STRING, description: 'If the question is about a time period: its first day, YYYY-MM-DD. Otherwise empty.' },
+            rangeEnd: { type: Type.STRING, description: 'If the question is about a time period: its last day, YYYY-MM-DD. Otherwise empty.' },
             answer: { type: Type.STRING, description: 'Markdown answer.' },
             sources: {
               type: Type.ARRAY,
@@ -357,7 +360,8 @@ RULES:
               },
             },
           },
-          required: ['answer', 'sources'],
+          required: ['rangeStart', 'rangeEnd', 'answer', 'sources'],
+          propertyOrdering: ['rangeStart', 'rangeEnd', 'answer', 'sources'],
         },
       },
     });

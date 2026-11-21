@@ -134,7 +134,7 @@ export const DayReportCard: React.FC = () => {
 const ReportBody: React.FC<{ report: Review; compact?: boolean }> = ({ report, compact }) => (
   <div className={compact ? 'mt-1 space-y-3' : 'mt-3 space-y-4'}>
     <p className={`${compact ? 'text-[15px]' : 'text-[17px]'} font-bold text-ink leading-snug`}>{report.aiSummary}</p>
-    <div className={`grid gap-3 ${compact ? '' : 'sm:grid-cols-2'}`}>
+    <div className={`grid gap-3 ${compact ? '' : 'sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2'}`}>
       {report.keyAccomplishments.length > 0 && (
         <div className={compact ? '' : 'rounded-[20px] bg-surface/70 p-4'}>
           <p className="flex items-center gap-1.5 text-[13px] font-extrabold text-health-ink">

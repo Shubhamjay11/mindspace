@@ -54,7 +54,7 @@ export const AIOrganisationReview: React.FC = () => {
     setAnalysing((p) => new Set(p).add(dump.id));
     setErrors(({ [dump.id]: _, ...rest }) => rest);
     try {
-      const res = await organiseBrainDumpWithAI(dump.content, db);
+      const res = await organiseBrainDumpWithAI(dump.content, db, dump.createdAt);
       await updateBrainDump(dump.id, { suggestions: res.items, aiSummary: res.summary, organised: res.items.length === 0 });
     } catch (err) {
       setErrors((p) => ({ ...p, [dump.id]: err instanceof Error ? err.message : 'AI could not sort this capture.' }));
@@ -245,7 +245,7 @@ export const AIOrganisationReview: React.FC = () => {
                   onSave={(edited) => replaceItem(dump, edited)}
                   onDiscard={() => replaceItem(dump, { ...item, reviewState: 'dismissed' })}
                   onRewrite={async (instruction) => {
-                    const next = await rewriteSuggestionWithAI(dump.content, item, instruction, db);
+                    const next = await rewriteSuggestionWithAI(dump.content, item, instruction, db, dump.createdAt);
                     await replaceItem(dump, next);
                   }}
                 />
@@ -364,8 +364,8 @@ const SuggestionCard: React.FC<{
           <span className={`rounded-full px-3 py-1 text-[13px] font-extrabold ${kind.tone}`}>{kind.label}</span>
         )}
         {isTaskLike && draft.priority === 'High' && <span className="rounded-full bg-goals-soft px-2.5 py-1 text-[12px] font-extrabold text-goals-ink">High</span>}
-        {draft.dueDate && <span className="text-[13px] font-semibold tabular-nums text-muted">{formatReadableDate(draft.dueDate)}{draft.reminderTime ? ` · ${draft.reminderTime}` : ''}</span>}
-        {draft.projectAssociationName && <span className="rounded-full bg-tasks-soft px-2.5 py-1 text-[12px] font-bold text-tasks-ink">{draft.projectAssociationName}</span>}
+        {draft.dueDate && (isTaskLike || draft.category === 'Goal') && <span className="text-[13px] font-semibold tabular-nums text-muted">{formatReadableDate(draft.dueDate)}{draft.reminderTime ? ` · ${draft.reminderTime}` : ''}</span>}
+        {draft.projectAssociationName && isTaskLike && <span className="rounded-full bg-tasks-soft px-2.5 py-1 text-[12px] font-bold text-tasks-ink">{draft.projectAssociationName}</span>}
         {draft.category === 'Journal' && draft.mood && <span className="rounded-full bg-mood-soft px-2.5 py-1 text-[12px] font-bold capitalize text-mood-ink">{draft.mood}</span>}
       </div>
 

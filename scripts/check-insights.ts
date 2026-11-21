@@ -42,3 +42,28 @@ db.habits = [{ ...gym, timesPerWeek: 7, checkins: ['2026-11-21'] }];
 assert.equal(goalStatus(goal, db, today).status, 'behind');
 
 console.log('insights: all checks passed');
+
+// Ask answers for a period are corrected against the real records.
+{
+  const { fixAskAnswer } = await import('../src/utils/insights');
+  const records = [
+    { id: 'a', type: 'task', title: 'Buy a water bottle', status: 'Done', completedAt: '2026-11-01' },
+    { id: 'b', type: 'task', title: 'Interview users', status: 'Done', completedAt: '2026-11-04' },
+    { id: 'c', type: 'task', title: 'Review copy', status: 'Done', completedAt: '2026-11-16' },
+    { id: 'n', type: 'note', title: 'Some note', createdAt: '2026-11-03' },
+  ] as any;
+  const fixed = fixAskAnswer(
+    'You finished these: - Interview users (2026-11-04) - Review copy (2026-11-16)',
+    [{ id: 'b', type: 'task', title: 'Interview users' }, { id: 'c', type: 'task', title: 'Review copy' }],
+    records,
+    '2026-11-01',
+    '2026-11-15'
+  );
+  assert.deepEqual(fixed.sources.map((s) => s.id), ['a', 'b'], 'drops out-of-range, adds missed of same kind, not notes');
+  assert.equal(fixed.answer, 'You finished these:\n- Buy a water bottle (2026-11-01)\n- Interview users (2026-11-04)');
+  const plain = fixAskAnswer('Found it.', [{ id: 'n', type: 'note', title: 'Some note' }], records);
+  assert.equal(plain.answer, 'Found it.\n- Some note');
+  const habit = fixAskAnswer('Gym 8 times this month.', [{ id: 'h', type: 'habit', title: 'Gym' }], [...records, { id: 'h', type: 'habit', title: 'Gym', checkins: [] }], '2026-11-01', '2026-11-30');
+  assert.equal(habit.answer, 'Gym 8 times this month.', 'undated records keep the model answer');
+  console.log('ask fix: all checks passed');
+}

@@ -366,7 +366,7 @@ export const BrainDumpScreen: React.FC = () => {
                 className="min-h-[42px] px-4 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold disabled:opacity-40 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
               >
                 <Lightbulb className="w-3.5 h-3.5" />
-                Organise with AI
+                Get suggestions
               </button>
             </div>
           </div>
@@ -493,7 +493,7 @@ export const BrainDumpScreen: React.FC = () => {
                       className="min-h-[38px] px-3 rounded-xl bg-accent-soft dark:bg-accent/20 text-accent-ink text-[13px] font-semibold inline-flex items-center gap-1.5 hover:opacity-90 whitespace-nowrap"
                     >
                       <Lightbulb className="w-3.5 h-3.5" />
-                      Organise with AI
+                      Get suggestions
                     </button>
                   </div>
                 </div>
@@ -554,7 +554,7 @@ export const BrainDumpScreen: React.FC = () => {
                     className="min-h-[44px] px-5 rounded-xl bg-accent text-white text-sm font-semibold inline-flex items-center gap-1.5"
                   >
                     <Lightbulb className="w-4 h-4" />
-                    Organise with AI
+                    Get suggestions
                   </button>
                 </>
               )}

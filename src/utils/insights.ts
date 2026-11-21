@@ -138,3 +138,54 @@ export function askRecords(db: MindSpaceDatabase) {
     })),
   ];
 }
+
+type AskRecord = ReturnType<typeof askRecords>[number] & Record<string, unknown>;
+const recordDay = (r: AskRecord) => (r.completedAt || r.date || r.createdAt) as string | undefined;
+const dayField = (r: AskRecord) => (r.completedAt ? 'completedAt' : r.date ? 'date' : 'createdAt');
+
+/**
+ * Makes an Ask answer trustworthy for a time period: the small model sometimes lists items
+ * outside the range, misses some inside it, or writes the list on one line / only in sources.
+ * Rebuilds the list from the real records: drops items outside the range and adds missed
+ * records of the same kind (same type and date field) inside it.
+ */
+export function fixAskAnswer(
+  answer: string,
+  sources: Array<{ id: string; type: string; title: string }>,
+  records: ReturnType<typeof askRecords>,
+  rangeStart?: string,
+  rangeEnd?: string
+) {
+  const isDay = (v?: string) => Boolean(v && /^\d{4}-\d{2}-\d{2}$/.test(v));
+  const byId = new Map(records.map((r) => [r.id, r as AskRecord]));
+  const dated = (s: { id: string }) => Boolean(byId.get(s.id) && recordDay(byId.get(s.id)!));
+  // Habits, goals and projects have no single date: leave those answers as the model wrote them.
+  if (!isDay(rangeStart) || !isDay(rangeEnd) || !sources.some(dated)) {
+    // Not about a period: just make sure the listed items appear in the answer.
+    if (sources.length && !sources.some((s) => answer.includes(s.title))) {
+      answer += '\n' + sources.map((s) => `- ${s.title}`).join('\n');
+    }
+    return { answer, sources };
+  }
+  const inRange = (r?: AskRecord) => {
+    const d = r && recordDay(r);
+    return Boolean(d && d >= rangeStart! && d <= rangeEnd!);
+  };
+  const kept = sources.filter((s) => dated(s) && inRange(byId.get(s.id)));
+  const kinds = new Set(kept.map((s) => byId.get(s.id)).filter(Boolean).map((r) => `${r!.type}:${dayField(r!)}`));
+  const keptIds = new Set(kept.map((s) => s.id));
+  const missed = records
+    .map((r) => r as AskRecord)
+    .filter((r) => !keptIds.has(r.id) && kinds.has(`${r.type}:${dayField(r)}`) && inRange(r));
+  const finalSources = [...kept, ...missed.map((r) => ({ id: r.id, type: r.type, title: r.title }))].sort((a, b) =>
+    (recordDay(byId.get(a.id)!) || '').localeCompare(recordDay(byId.get(b.id)!) || '')
+  );
+  if (finalSources.length === 0) return { answer, sources: finalSources };
+  // Keep the model's opening sentence, then the corrected list with dates.
+  const intro = answer.split(/\n|\s-\s/)[0].replace(/[:\s]+$/, '');
+  const list = finalSources.map((s) => {
+    const d = recordDay(byId.get(s.id)!);
+    return `- ${s.title}${d ? ` (${d})` : ''}`;
+  });
+  return { answer: `${intro}:\n${list.join('\n')}`, sources: finalSources };
+}

@@ -1170,9 +1170,11 @@ export class LocalDemoDataService implements IDataService {
       ...input,
       updatedAt: now,
     } as Goal & Habit;
+    // A new habit tick reads as "completed" in the timeline; untick and edits as "updated".
+    const ticked = kind === 'habits' && idx !== -1 && record.checkins.length > (list[idx] as Habit).checkins.length;
     if (idx !== -1) list[idx] = record;
     else list.unshift(record);
-    appendActivity(db, idx !== -1 ? 'updated' : 'created', kind === 'goals' ? 'goal' : 'habit', record.id, record.name);
+    appendActivity(db, ticked ? 'completed' : idx !== -1 ? 'updated' : 'created', kind === 'goals' ? 'goal' : 'habit', record.id, record.name);
     writeLocalDB(db);
     return record;
   }

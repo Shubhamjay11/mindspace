@@ -12,7 +12,7 @@ import {
 } from '../types/mindspace';
 import { createId } from '../utils/id';
 import { apiHeaders } from './firebaseClient';
-import { askRecords } from '../utils/insights';
+import { askRecords, fixAskAnswer } from '../utils/insights';
 
 async function postAI<T>(endpoint: string, body: unknown): Promise<T> {
   const res = await fetch(endpoint, {
@@ -69,7 +69,7 @@ function toSuggestion(item: RawSuggestion, db: MindSpaceDatabase): OrganisedThou
   };
 }
 
-function organiseContext(db: MindSpaceDatabase) {
+function organiseContext(db: MindSpaceDatabase, capturedAt?: string) {
   return {
     existingProjects: db.projects.filter((p) => !p.archived).map((p) => ({ id: p.id, name: p.name, status: p.status })),
     existingTasks: db.tasks
@@ -77,12 +77,12 @@ function organiseContext(db: MindSpaceDatabase) {
       .map((t) => ({ id: t.id, title: t.title, status: t.status, dueDate: t.dueDate })),
     existingHabits: db.habits.filter((h) => !h.archived).map((h) => ({ id: h.id, name: h.name })),
     existingGoals: db.goals.filter((g) => !g.archived).map((g) => ({ id: g.id, name: g.name })),
-    currentDate: new Date().toString(),
+    currentDate: (capturedAt ? new Date(capturedAt) : new Date()).toString(),
   };
 }
 
-export async function organiseBrainDumpWithAI(text: string, db: MindSpaceDatabase): Promise<AIOrganiseResponse> {
-  const raw = await postAI<{ summary: string; items: RawSuggestion[] }>('/api/ai/organise', { text, ...organiseContext(db) });
+export async function organiseBrainDumpWithAI(text: string, db: MindSpaceDatabase, capturedAt?: string): Promise<AIOrganiseResponse> {
+  const raw = await postAI<{ summary: string; items: RawSuggestion[] }>('/api/ai/organise', { text, ...organiseContext(db, capturedAt) });
   return { summary: raw.summary || '', items: (raw.items || []).map((i) => toSuggestion(i, db)) };
 }
 
@@ -91,12 +91,13 @@ export async function rewriteSuggestionWithAI(
   text: string,
   item: OrganisedThoughtItem,
   instruction: string,
-  db: MindSpaceDatabase
+  db: MindSpaceDatabase,
+  capturedAt?: string
 ): Promise<OrganisedThoughtItem> {
   const { id: _id, reviewState: _rs, ...current } = item;
   const raw = await postAI<{ items: RawSuggestion[] }>('/api/ai/organise', {
     text,
-    ...organiseContext(db),
+    ...organiseContext(db, capturedAt),
     rewrite: { item: current, instruction },
   });
   const first = raw.items?.[0];
@@ -114,13 +115,20 @@ export async function askMindSpace(
   history: Array<{ role: 'user' | 'assistant'; content: string }>,
   db: MindSpaceDatabase
 ): Promise<AskAnswer> {
-  const raw = await postAI<AskAnswer>('/api/ai/ask', {
+  const records = askRecords(db);
+  const raw = await postAI<AskAnswer & { rangeStart?: string; rangeEnd?: string }>('/api/ai/ask', {
     question,
     history,
-    records: askRecords(db),
+    records,
     currentDate: new Date().toString(),
   });
-  return { answer: raw.answer || 'No answer returned.', sources: Array.isArray(raw.sources) ? raw.sources : [] };
+  return fixAskAnswer(
+    raw.answer || 'No answer returned.',
+    Array.isArray(raw.sources) ? raw.sources : [],
+    records,
+    raw.rangeStart,
+    raw.rangeEnd
+  );
 }
 
 export async function writeDayReportWithAI(facts: unknown, dateKey: string): Promise<{
