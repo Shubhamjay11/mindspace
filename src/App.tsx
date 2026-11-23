@@ -9,7 +9,7 @@ import { NotesIdeasScreen } from './components/screens/NotesIdeasScreen';
 import { ProjectsScreen } from './components/screens/ProjectsScreen';
 import { SettingsScreen } from './components/screens/SettingsScreen';
 import { WelcomeAuthScreen } from './components/screens/WelcomeAuthScreen';
-import { JournalScreen } from './components/screens/JournalScreen';
+import { DiaryScreen } from './components/screens/DiaryScreen';
 import { GoalsScreen } from './components/screens/GoalsScreen';
 import { HabitsScreen } from './components/screens/HabitsScreen';
 import { AskScreen } from './components/screens/AskScreen';
@@ -43,7 +43,7 @@ const ScreenBody: React.FC = () => {
     case 'tasks':
       return <TaskManagerScreen />;
     case 'journal':
-      return <JournalScreen />;
+      return <DiaryScreen />;
     case 'notes-ideas':
       return <NotesIdeasScreen />;
     case 'projects':

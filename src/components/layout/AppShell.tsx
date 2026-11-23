@@ -38,7 +38,7 @@ const SCREEN_TITLES: Record<ScreenId, string> = {
   'brain-dump': 'Capture',
   'ai-organise': 'Review',
   tasks: 'Tasks',
-  journal: 'Journal',
+  journal: 'Diary',
   'notes-ideas': 'Notes & Ideas',
   projects: 'Projects',
   ask: 'Ask',
@@ -56,7 +56,7 @@ const PRIMARY_NAV: NavItem[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'tasks', label: 'Tasks', icon: CheckSquare },
   { id: 'notes-ideas', label: 'Notes', icon: FileText },
-  { id: 'journal', label: 'Journal', icon: BookOpen },
+  { id: 'journal', label: 'Diary', icon: BookOpen },
   { id: 'ask', label: 'Ask', icon: MessageCircle },
 ];
 

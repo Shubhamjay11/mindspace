@@ -3,6 +3,26 @@ import { addDaysToDateKey, getLocalDateKey, isOverdueDateKey } from './date';
 
 const dayOf = (iso: string | null | undefined) => (iso ? getLocalDateKey(new Date(iso)) : null);
 
+export interface DoneItem {
+  id: string;
+  kind: 'task' | 'habit';
+  title: string;
+  /** ISO time it was done; null when only the day is known. */
+  at: string | null;
+}
+
+/** What actually got done on `dateKey`: finished tasks and habit check-ins, earliest first. */
+export function doneOnDay(db: MindSpaceDatabase, dateKey: string): DoneItem[] {
+  const tasks: DoneItem[] = db.tasks
+    .filter((t) => !t.archived && t.status === 'Done' && dayOf(t.completedAt) === dateKey)
+    .map((t) => ({ id: t.id, kind: 'task', title: t.title, at: t.completedAt }));
+  // Check-ins store only the day; the habit's last edit is when it was ticked if that was the same day.
+  const habits: DoneItem[] = db.habits
+    .filter((h) => !h.archived && h.checkins.includes(dateKey))
+    .map((h) => ({ id: h.id, kind: 'habit', title: h.name, at: dayOf(h.updatedAt) === dateKey ? h.updatedAt : null }));
+  return [...tasks, ...habits].sort((a, b) => (a.at || '').localeCompare(b.at || ''));
+}
+
 /** Check-ins in the 7 days ending on `todayKey`. */
 export function habitWeekCount(habit: Habit, todayKey: string): number {
   const from = addDaysToDateKey(todayKey, -6);

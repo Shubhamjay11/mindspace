@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Archive,
   ArrowRight,
-  BookOpen,
   Check,
   CheckSquare,
   FileText,
@@ -21,7 +20,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { Idea, IdeaStatus, Note } from '../../types/mindspace';
 import { expandIdeaWithAI, runNoteAIAction } from '../../services/aiService';
-import { formatRelativeTime, getLocalDateKey } from '../../utils/date';
+import { formatRelativeTime } from '../../utils/date';
 import { BottomSheet } from '../ui/BottomSheet';
 
 export const NotesIdeasScreen: React.FC = () => {
@@ -53,7 +52,7 @@ export const NotesIdeasScreen: React.FC = () => {
   const [noteTags, setNoteTags] = useState('');
   const [noteProjectId, setNoteProjectId] = useState('');
   const [noteCategoryFilter, setNoteCategoryFilter] = useState<
-    'all' | 'journal' | 'learning' | 'projectinfo' | 'thought'
+    'all' | 'learning' | 'projectinfo'
   >('all');
   const [noteMode, setNoteMode] = useState<'edit' | 'preview'>('edit');
   const [noteAILoading, setNoteAILoading] = useState(false);
@@ -151,20 +150,16 @@ export const NotesIdeasScreen: React.FC = () => {
     const q = search.trim().toLowerCase();
     return db.notes
       .filter((n) => (showArchived ? n.archived : !n.archived))
+      // Day entries and feelings live in the Diary; Notes is for what you learned.
+      .filter((n) => !n.isJournalEntry)
       .filter((n) => {
         if (noteCategoryFilter === 'all') return true;
-        if (noteCategoryFilter === 'journal') {
-          return Boolean(n.isJournalEntry) || n.tags.some((t) => t.toLowerCase() === 'journal');
-        }
         if (noteCategoryFilter === 'learning') {
           return n.tags.some((t) => t.toLowerCase() === 'learning');
         }
-        if (noteCategoryFilter === 'projectinfo') {
-          return n.tags.some((t) =>
-            ['projectinfo', 'project-info', 'project info'].includes(t.toLowerCase())
-          );
-        }
-        return n.tags.some((t) => t.toLowerCase() === 'thought');
+        return n.tags.some((t) =>
+          ['projectinfo', 'project-info', 'project info'].includes(t.toLowerCase())
+        );
       })
       .filter((n) =>
         !q
@@ -218,15 +213,8 @@ export const NotesIdeasScreen: React.FC = () => {
     }
   };
 
-  const handleCreateNewNote = async (isJournal = false) => {
-    const today = getLocalDateKey();
-    const created = await createNote({
-      title: isJournal ? `Daily Journal · ${today}` : 'New Note',
-      content: isJournal ? `# Daily Journal — ${today}\n\n## What is on my mind\n- ` : '# ',
-      tags: isJournal ? ['journal'] : [],
-      isJournalEntry: isJournal,
-      journalDate: isJournal ? today : null,
-    });
+  const handleCreateNewNote = async () => {
+    const created = await createNote({ title: 'New Note', content: '# ', tags: [] });
     loadNoteIntoEditor(created);
     setNoteMode('edit');
   };
@@ -400,34 +388,25 @@ export const NotesIdeasScreen: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => handleCreateNewNote(false)}
+                onClick={() => handleCreateNewNote()}
                 className="flex-1 min-h-[44px] px-3.5 rounded-2xl bg-accent hover:bg-accent-hover text-white text-[13px] font-bold inline-flex items-center justify-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none"
               >
                 <Plus className="w-4 h-4" /> New Note
-              </button>
-              <button
-                type="button"
-                onClick={() => handleCreateNewNote(true)}
-                className="min-h-[44px] px-3.5 rounded-2xl border border-hairline bg-white dark:bg-surface text-[13px] font-semibold inline-flex items-center gap-1.5"
-              >
-                <BookOpen className="w-3.5 h-3.5 text-accent" /> Journal
               </button>
             </div>
 
             <div className="flex flex-wrap items-center gap-1 p-1 rounded-xl bg-white dark:bg-surface border border-hairline">
               {[
                 { id: 'all', label: 'All' },
-                { id: 'journal', label: 'Journal' },
                 { id: 'learning', label: 'Learning' },
                 { id: 'projectinfo', label: 'Project Info' },
-                { id: 'thought', label: 'Thoughts' },
               ].map((cat) => (
                 <button
                   key={cat.id}
                   type="button"
                   onClick={() =>
                     setNoteCategoryFilter(
-                      cat.id as 'all' | 'journal' | 'learning' | 'projectinfo' | 'thought'
+                      cat.id as 'all' | 'learning' | 'projectinfo'
                     )
                   }
                   className={`min-h-[34px] px-2.5 rounded-lg text-[13px] font-semibold transition-colors whitespace-nowrap shrink-0 ${

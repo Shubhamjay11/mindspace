@@ -7,7 +7,7 @@ import { GlobalSearchResult, ReferencedRecord } from '../../types/mindspace';
 const EXAMPLES = ['What did I do last week?', 'What did I finish between 1 and 15 Nov?', 'How is my gym habit this month?', 'Find my notes about the API'];
 
 const TYPE_LABEL: Record<string, string> = {
-  task: 'Task', note: 'Note', journal: 'Journal', idea: 'Idea', capture: 'Capture', brainDump: 'Capture',
+  task: 'Task', note: 'Note', journal: 'Diary', idea: 'Idea', capture: 'Capture', brainDump: 'Capture',
   project: 'Project', goal: 'Goal', habit: 'Habit', dayReport: 'Day Report', dailyReview: 'Day Report',
 };
 

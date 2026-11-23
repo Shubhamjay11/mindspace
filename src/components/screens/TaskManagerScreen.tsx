@@ -21,7 +21,16 @@ import {
 } from '../../utils/date';
 import { TaskEditorSheet } from '../tasks/TaskEditorSheet';
 
-type TaskViewFilter = 'Today' | 'Upcoming' | 'Overdue' | 'All Tasks' | 'Waiting For' | 'Someday' | 'Completed';
+type TaskViewFilter = 'Today' | 'Upcoming' | 'Backlog' | 'Done';
+type BacklogFilter = 'All' | 'To Do' | 'Waiting For' | 'Someday';
+
+/** Which tab a task lives in. No date = Backlog; overdue shows in Today. */
+function viewOf(t: Task, todayKey: string): TaskViewFilter {
+  if (t.status === 'Done') return 'Done';
+  if (isUpcomingDateKey(t.dueDate, todayKey) && !t.isFocusToday) return 'Upcoming';
+  if (t.status !== 'Someday' && (t.isFocusToday || isTodayDateKey(t.dueDate, todayKey) || isOverdueDateKey(t.dueDate, todayKey))) return 'Today';
+  return 'Backlog';
+}
 type DisplayMode = 'list' | 'kanban' | 'calendar';
 type SortMode = 'dueDate' | 'priority' | 'updated';
 
@@ -29,6 +38,7 @@ export const TaskManagerScreen: React.FC = () => {
   const { db, navOptions, clearNavOptions, createTask, toggleTaskDone, updateTask, showToast } = useApp();
 
   const [viewFilter, setViewFilter] = useState<TaskViewFilter>('Today');
+  const [backlogFilter, setBacklogFilter] = useState<BacklogFilter>('All');
   const [displayMode, setDisplayMode] = useState<DisplayMode>('list');
   const [sortMode, setSortMode] = useState<SortMode>('priority');
   const [priorityFilter, setPriorityFilter] = useState<'All' | TaskPriority>('All');
@@ -52,13 +62,13 @@ export const TaskManagerScreen: React.FC = () => {
       const found = db.tasks.find((t) => t.id === navOptions.taskId);
       if (found) {
         if (found.archived) setShowArchived(true);
-        setViewFilter('All Tasks');
+        setViewFilter(viewOf(found, todayKey));
         setEditingTask(found);
         setEditorOpen(true);
       }
       clearNavOptions();
     }
-  }, [clearNavOptions, db.tasks, navOptions.taskId]);
+  }, [clearNavOptions, db.tasks, navOptions.taskId, todayKey]);
 
   const filteredTasks = useMemo(() => {
     const prioScore: Record<TaskPriority, number> = { High: 3, Medium: 2, Low: 1 };
@@ -66,27 +76,8 @@ export const TaskManagerScreen: React.FC = () => {
 
     return db.tasks
       .filter((t) => (showArchived ? t.archived : !t.archived))
-      .filter((t) => {
-        if (viewFilter === 'Today') {
-          return t.status !== 'Done' && t.status !== 'Someday' && (isTodayDateKey(t.dueDate, todayKey) || t.isFocusToday);
-        }
-        if (viewFilter === 'Upcoming') {
-          return t.status !== 'Done' && isUpcomingDateKey(t.dueDate, todayKey);
-        }
-        if (viewFilter === 'Overdue') {
-          return t.status !== 'Done' && isOverdueDateKey(t.dueDate, todayKey);
-        }
-        if (viewFilter === 'Completed') {
-          return t.status === 'Done';
-        }
-        if (viewFilter === 'Someday') {
-          return t.status === 'Someday';
-        }
-        if (viewFilter === 'Waiting For') {
-          return t.status === 'Waiting For';
-        }
-        return true; // All Tasks
-      })
+      .filter((t) => viewOf(t, todayKey) === viewFilter)
+      .filter((t) => viewFilter !== 'Backlog' || backlogFilter === 'All' || t.status === backlogFilter)
       .filter((t) => (priorityFilter === 'All' ? true : t.priority === priorityFilter))
       .filter((t) => (projectFilter === 'All' ? true : (t.projectId || 'none') === projectFilter))
       .filter((t) => {
@@ -98,6 +89,11 @@ export const TaskManagerScreen: React.FC = () => {
         );
       })
       .sort((a, b) => {
+        if (viewFilter === 'Today') {
+          // Overdue first, so nothing slips.
+          const od = Number(isOverdueDateKey(b.dueDate, todayKey)) - Number(isOverdueDateKey(a.dueDate, todayKey));
+          if (od !== 0) return od;
+        }
         if (sortMode === 'priority') {
           const diff = prioScore[b.priority] - prioScore[a.priority];
           if (diff !== 0) return diff;
@@ -108,20 +104,17 @@ export const TaskManagerScreen: React.FC = () => {
         }
         return b.updatedAt.localeCompare(a.updatedAt);
       });
-  }, [db.tasks, priorityFilter, projectFilter, searchQuery, showArchived, sortMode, todayKey, viewFilter]);
+  }, [backlogFilter, db.tasks, priorityFilter, projectFilter, searchQuery, showArchived, sortMode, todayKey, viewFilter]);
 
   const counts = useMemo(() => {
-    const active = db.tasks.filter((t) => !t.archived);
-    return {
-      Today: active.filter((t) => t.status !== 'Done' && t.status !== 'Someday' && (isTodayDateKey(t.dueDate, todayKey) || t.isFocusToday)).length,
-      Upcoming: active.filter((t) => t.status !== 'Done' && isUpcomingDateKey(t.dueDate, todayKey)).length,
-      Overdue: active.filter((t) => t.status !== 'Done' && isOverdueDateKey(t.dueDate, todayKey)).length,
-      'All Tasks': active.length,
-      'Waiting For': active.filter((t) => t.status === 'Waiting For').length,
-      Someday: active.filter((t) => t.status === 'Someday').length,
-      Completed: active.filter((t) => t.status === 'Done').length,
-    };
+    const c: Record<TaskViewFilter, number> = { Today: 0, Upcoming: 0, Backlog: 0, Done: 0 };
+    db.tasks.filter((t) => !t.archived).forEach((t) => c[viewOf(t, todayKey)]++);
+    return c;
   }, [db.tasks, todayKey]);
+  const overdueCount = useMemo(
+    () => db.tasks.filter((t) => !t.archived && t.status !== 'Done' && isOverdueDateKey(t.dueDate, todayKey)).length,
+    [db.tasks, todayKey]
+  );
 
   const handleQuickAdd = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -133,7 +126,7 @@ export const TaskManagerScreen: React.FC = () => {
         ? addDaysToDateKey(todayKey, 1)
         : null;
     const status: TaskStatus =
-      viewFilter === 'Someday' ? 'Someday' : viewFilter === 'Waiting For' ? 'Waiting For' : 'To Do';
+      viewFilter === 'Backlog' && backlogFilter !== 'All' ? backlogFilter : 'To Do';
     const created = await createTask({
       title: quickTitle.trim(),
       status,
@@ -142,9 +135,7 @@ export const TaskManagerScreen: React.FC = () => {
     });
     if (created) {
       setQuickTitle('');
-      if (viewFilter === 'Overdue' || viewFilter === 'Completed') {
-        setViewFilter('All Tasks');
-      }
+      if (viewFilter === 'Done') setViewFilter('Backlog');
     }
   };
 
@@ -182,6 +173,9 @@ export const TaskManagerScreen: React.FC = () => {
             >
               <span>{tab}</span>
               <span className="font-mono-tabular opacity-80">{counts[tab]}</span>
+              {tab === 'Today' && overdueCount > 0 && (
+                <span className="text-[12px] font-bold text-red-600 dark:text-red-400">{overdueCount} late</span>
+              )}
             </button>
           ))}
         </div>
@@ -220,7 +214,7 @@ export const TaskManagerScreen: React.FC = () => {
             type="text"
             value={quickTitle}
             onChange={(e) => setQuickTitle(e.target.value)}
-            placeholder={`Add task to ${viewFilter}...`}
+            placeholder={viewFilter === 'Backlog' || viewFilter === 'Done' ? 'Add to Backlog (no date)...' : `Add task to ${viewFilter}...`}
             className="flex-1 min-w-0 min-h-[44px] px-3.5 rounded-xl bg-white dark:bg-surface border border-hairline text-sm focus:outline-none focus:border-accent"
           />
           <button
@@ -308,16 +302,36 @@ export const TaskManagerScreen: React.FC = () => {
         </div>
       </div>
 
+      {viewFilter === 'Backlog' && (
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Backlog filter">
+          {(['All', 'To Do', 'Waiting For', 'Someday'] as BacklogFilter[]).map((f) => (
+            <button
+              key={f}
+              type="button"
+              onClick={() => setBacklogFilter(f)}
+              aria-pressed={backlogFilter === f}
+              className={`min-h-[36px] px-3 rounded-full text-[13px] font-semibold transition-colors ${
+                backlogFilter === f ? 'bg-accent-soft text-accent-ink dark:bg-accent/20' : 'text-zinc-600 dark:text-zinc-300 hover:bg-subtle'
+              }`}
+            >
+              {f === 'All' ? 'All undated' : f}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* LIST VIEW */}
       {displayMode === 'list' && (
         <section className="card overflow-hidden">
           {filteredTasks.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                No tasks in {viewFilter}
+                {viewFilter === 'Backlog' ? 'Backlog is empty' : `No tasks in ${viewFilter}`}
               </p>
               <p className="text-[13px] text-zinc-500">
-                Use the quick input above or organise a Brain Dump to populate tasks.
+                {viewFilter === 'Backlog'
+                  ? 'Tasks without a date land here, so nothing gets lost.'
+                  : 'Use the quick input above or organise a Brain Dump to populate tasks.'}
               </p>
             </div>
           ) : (
@@ -593,7 +607,7 @@ export const TaskManagerScreen: React.FC = () => {
         open={editorOpen}
         task={editingTask}
         initialStatus={
-          viewFilter === 'Someday' ? 'Someday' : viewFilter === 'Waiting For' ? 'Waiting For' : 'To Do'
+          viewFilter === 'Backlog' && backlogFilter !== 'All' ? backlogFilter : 'To Do'
         }
         onClose={() => {
           setEditorOpen(false);

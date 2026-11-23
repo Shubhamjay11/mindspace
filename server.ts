@@ -195,8 +195,8 @@ const SUGGESTION_ITEM_SCHEMA = {
 
 const SUGGESTION_RULES = `Categories MUST be one of:
 - "Task": something to do. "Reminder": something to do at a stated time.
-- "Note": information, learning or reference. "Idea": something they might build or try.
-- "Journal": how their day went or how they feel. Put any stated mood in "mood".
+- "Note": something they learned or want to remember (a fact, lesson, how-to, reference). "Idea": something they might build or try.
+- "Journal": a diary moment: how their day went, what they did, or how they feel, including about work. Put any stated mood in "mood". Never make a Note from feelings or a day recap.
 - "Goal": a longer-term outcome they want ("I want to gain 5 kg"). Title = the goal.
 - "Habit": they say they ALREADY did something (past tense) matching one of the Existing Habits ("went to the gym" and a habit "Gym"). Set habitId to that habit's id. If no habit matches, use Journal or Note instead.
 - "Complete": they say they finished or did something that matches an Existing open Task ("I finished the ILP dashboard"). Set targetTaskId to that task's exact id and title to that task's title. Only use Complete when they say it is already done and one existing task clearly matches; never invent ids. If nothing matches, use Journal.
@@ -303,6 +303,48 @@ RULES:
             toImprove: { type: Type.ARRAY, items: { type: Type.STRING } },
           },
           required: ['standing', 'wentWell', 'toImprove'],
+        },
+      },
+    });
+    res.json(JSON.parse((response.text ?? '{}').trim()));
+  } catch (err) {
+    handleGeminiError(res, err);
+  }
+});
+
+// Diary: turn one day's captures and finished things into a short first-person diary page.
+app.post('/api/ai/diary', async (req, res) => {
+  try {
+    const { dateKey, captures = [], done = [], entries = [] } = req.body;
+    if (!dateKey || typeof dateKey !== 'string') {
+      res.status(400).json({ error: 'dateKey is required.' });
+      return;
+    }
+    const ai = getGeminiClient();
+    const response = await generateContentWithRetry(ai, {
+      contents: `Day: ${dateKey}
+What the user captured that day (time + their own words):
+${JSON.stringify(captures.slice(0, 60))}
+What they finished that day:
+${JSON.stringify(done.slice(0, 60))}
+Diary lines they wrote themselves:
+${JSON.stringify(entries.slice(0, 20))}`,
+      config: {
+        systemInstruction: `Write the user's personal diary page for this day, in first person ("I"), as if they wrote it.
+RULES:
+1. Use ONLY what is given. Never invent events, people, places or feelings.
+2. Include how they felt whenever they said so, in their own tone. Work notes count too: say what they worked on.
+3. Tell the day in time order where times are given. Warm, plain, honest. No headings, no lists, no advice.
+4. 3 to 8 sentences. If there is very little, write 1 or 2 true sentences.
+5. "mood": one word for how the day felt, only if they expressed a feeling; otherwise empty string.`,
+        responseMimeType: 'application/json',
+        responseSchema: {
+          type: Type.OBJECT,
+          properties: {
+            text: { type: Type.STRING },
+            mood: { type: Type.STRING },
+          },
+          required: ['text', 'mood'],
         },
       },
     });

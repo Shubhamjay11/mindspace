@@ -139,6 +139,15 @@ export async function writeDayReportWithAI(facts: unknown, dateKey: string): Pro
   return postAI('/api/ai/day-report', { facts, currentDate: `${dateKey} (local date of the report)` });
 }
 
+export async function writeDiaryWithAI(input: {
+  dateKey: string;
+  captures: { time: string; text: string }[];
+  done: { time: string; title: string }[];
+  entries: string[];
+}): Promise<{ text: string; mood: string }> {
+  return postAI('/api/ai/diary', input);
+}
+
 export async function runNoteAIAction(
   action: 'summarise' | 'extract_actions' | 'key_points' | 'find_related',
   note: Note,

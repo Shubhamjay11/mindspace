@@ -11,7 +11,7 @@ const KINDS: Array<{ id: OrganiseCategory; label: string; tone: string }> = [
   { id: 'Complete', label: 'Mark done', tone: 'bg-health-soft text-health-ink' },
   { id: 'Note', label: 'Note', tone: 'bg-learn-soft text-learn-ink' },
   { id: 'Idea', label: 'Idea', tone: 'bg-learn-soft text-learn-ink' },
-  { id: 'Journal', label: 'Journal', tone: 'bg-mood-soft text-mood-ink' },
+  { id: 'Journal', label: 'Diary', tone: 'bg-mood-soft text-mood-ink' },
   { id: 'Goal', label: 'New goal', tone: 'bg-goals-soft text-goals-ink' },
   { id: 'Habit', label: 'Habit tick', tone: 'bg-health-soft text-health-ink' },
 ];
@@ -126,30 +126,13 @@ export const AIOrganisationReview: React.FC = () => {
       case 'Idea':
         await createIdea({ title: item.title, description: item.description, problemStatement: item.confirmedFacts, tags: item.tags, status: 'Captured', projectId });
         return;
-      case 'Journal': {
-        // One journal entry per day: add to it rather than making a second one.
-        const entry = db.notes.find((n) => !n.archived && n.isJournalEntry && n.journalDate === dayKey);
-        const mood = (item.mood || '').trim().toLowerCase();
-        const line = [item.title, item.description].filter(Boolean).join(' — ');
-        if (entry) {
-          await updateNote(entry.id, {
-            content: `${entry.content.trim()}\n\n${line}`.trim(),
-            tags: Array.from(new Set([...entry.tags, ...(mood ? [mood] : [])])),
-          });
-          showToast('Added to your journal', 'success');
-        } else {
-          await createNote({
-            title: `Daily Reflection · ${formatReadableDate(dayKey)}`,
-            content: line,
-            tags: ['journal', ...(mood ? [mood] : [])],
-            isJournalEntry: true,
-            journalDate: dayKey,
-          });
-        }
+      case 'Journal':
+        // The capture itself is already on that day's Diary page; nothing else to save.
+        showToast('In your diary', 'success');
         return;
-      }
       default:
-        await createNote({ title: item.title, content: item.description, tags: item.tags, projectId });
+        // Notes hold what you learned; tag it so it shows under Learning.
+        await createNote({ title: item.title, content: item.description, tags: Array.from(new Set([...item.tags, 'learning'])), projectId });
     }
   };
 

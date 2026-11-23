@@ -4,25 +4,13 @@ import { ProgressRing, SkyHero, isLightSlot, timeSlot } from '../ui/SkyHero';
 import { useApp } from '../../context/AppContext';
 import { formatFullHeaderDate, formatReadableDate, getLocalDateKey, isOverdueDateKey } from '../../utils/date';
 import { useVoiceCapture } from '../../hooks/useVoiceCapture';
-import { ActivityLog, Task, TaskPriority } from '../../types/mindspace';
-import { habitStreak, habitWeekCount } from '../../utils/insights';
+import { Task, TaskPriority } from '../../types/mindspace';
+import { doneOnDay, habitStreak, habitWeekCount } from '../../utils/insights';
 import { TaskEditorSheet } from '../tasks/TaskEditorSheet';
 import { DayReportCard } from '../home/DayReportCard';
 
 const dayOf = (iso: string | null | undefined) => (iso ? getLocalDateKey(new Date(iso)) : null);
 const timeOf = (iso: string) => new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-
-// Timeline dot colour follows the life-area palette.
-const DOT: Partial<Record<ActivityLog['entityType'], string>> = {
-  task: 'bg-tasks',
-  note: 'bg-mood',
-  idea: 'bg-learn',
-  project: 'bg-goals',
-  goal: 'bg-goals',
-  habit: 'bg-health',
-  brainDump: 'bg-health',
-};
-const ENTITY_WORD: Partial<Record<ActivityLog['entityType'], string>> = { brainDump: 'capture', dailyReview: 'Day Report', weeklyReview: 'review' };
 
 export const HomeDashboard: React.FC = () => {
   const { db, loading, loadError, navigateTo, saveBrainDump, toggleTaskDone, toggleHabitCheckin, showToast } = useApp();
@@ -45,7 +33,7 @@ export const HomeDashboard: React.FC = () => {
   }, [tasks, todayKey]);
   const done = useMemo(() => tasks.filter((t) => t.status === 'Done' && dayOf(t.completedAt) === todayKey), [tasks, todayKey]);
   const habits = db.habits.filter((h) => !h.archived);
-  const timeline = db.activityLogs.filter((a) => dayOf(a.timestamp) === todayKey && a.entityType !== 'dailyReview');
+  const doneToday = useMemo(() => doneOnDay(db, todayKey), [db, todayKey]);
 
   // Review badge: suggestions waiting plus captures not sorted yet.
   const toReview = useMemo(
@@ -310,26 +298,25 @@ export const HomeDashboard: React.FC = () => {
             )}
           </section>
 
-          <section className="card p-5" aria-labelledby="timeline-heading">
-            <h3 id="timeline-heading" className={h}>
-              Timeline
-            </h3>
-            {timeline.length === 0 ? (
-              <p className="mt-2 text-[15px] text-ink-2">What you capture, finish and create today shows up here.</p>
-            ) : (
-              <ol className="mt-4 space-y-4 border-l-2 border-hairline pl-5">
-                {timeline.slice(0, 12).map((a) => (
-                  <li key={a.id} className="relative">
-                    <span className={`absolute -left-[27px] top-1.5 h-3 w-3 rounded-full ring-4 ring-surface ${DOT[a.entityType] || 'bg-zinc-400'}`} aria-hidden="true" />
-                    <span className="block text-[13px] font-bold tabular-nums text-muted">{timeOf(a.timestamp)}</span>
-                    <span className="block text-[15px] text-ink">
-                      <span className="font-semibold first-letter:uppercase">{a.action}</span> {ENTITY_WORD[a.entityType] || a.entityType}: {a.entityTitle}
-                    </span>
+          {doneToday.length > 0 && (
+            <section className="card p-5" aria-labelledby="done-today-heading">
+              <h3 id="done-today-heading" className={h}>
+                Done today
+              </h3>
+              <ol className="mt-4 space-y-3 border-l-2 border-hairline pl-5">
+                {doneToday.map((d) => (
+                  <li key={`${d.kind}-${d.id}`} className="relative">
+                    <span
+                      className={`absolute -left-[27px] top-1.5 h-3 w-3 rounded-full ring-4 ring-surface ${d.kind === 'habit' ? 'bg-health' : 'bg-tasks'}`}
+                      aria-hidden="true"
+                    />
+                    <span className="block text-[13px] font-bold tabular-nums text-muted">{d.at ? timeOf(d.at) : 'Today'}</span>
+                    <span className="block text-[15px] text-ink">{d.title}</span>
                   </li>
                 ))}
               </ol>
-            )}
-          </section>
+            </section>
+          )}
         </div>
       </div>
 
