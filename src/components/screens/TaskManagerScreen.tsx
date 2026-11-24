@@ -6,6 +6,7 @@ import {
   Columns3,
   List,
   Plus,
+  RotateCcw,
   Search,
   SlidersHorizontal,
   Trash2,
@@ -462,9 +463,9 @@ export const TaskManagerScreen: React.FC = () => {
                       type="button"
                       onClick={() => archiveWithUndo(task)}
                       aria-label={task.archived ? 'Restore task' : 'Archive task'}
-                      className="hidden sm:flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0"
+                      className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 shrink-0"
                     >
-                      <Archive className="w-4 h-4" />
+                      {task.archived ? <RotateCcw className="w-4 h-4" /> : <Archive className="w-4 h-4" />}
                     </button>
                     {task.archived && (
                       <button

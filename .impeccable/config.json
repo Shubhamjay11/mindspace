@@ -1,1 +1,18 @@
-{ "buildPath": "code" }
+{
+  "buildPath": "code",
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gray-on-color",
+        "value": "*",
+        "files": [
+          "src/components/screens/TaskManagerScreen.tsx"
+        ],
+        "createdAt": "2026-11-24T04:00:58.155Z",
+        "reason": "Claude: delete icon is gray only at rest on a transparent row; it turns red-600 on the red-50 hover background, so gray never sits on color"
+      }
+    ]
+  }
+}
