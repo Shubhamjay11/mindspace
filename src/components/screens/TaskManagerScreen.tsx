@@ -8,6 +8,7 @@ import {
   Plus,
   Search,
   SlidersHorizontal,
+  Trash2,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Task, TaskPriority, TaskStatus } from '../../types/mindspace';
@@ -31,11 +32,14 @@ function viewOf(t: Task, todayKey: string): TaskViewFilter {
   if (t.status !== 'Someday' && (t.isFocusToday || isTodayDateKey(t.dueDate, todayKey) || isOverdueDateKey(t.dueDate, todayKey))) return 'Today';
   return 'Backlog';
 }
+/** Finished today: stays in Today, ticked, so completing a task is visible. */
+const finishedToday = (t: Task, todayKey: string) =>
+  t.status === 'Done' && Boolean(t.completedAt) && getLocalDateKey(new Date(t.completedAt!)) === todayKey;
 type DisplayMode = 'list' | 'kanban' | 'calendar';
 type SortMode = 'dueDate' | 'priority' | 'updated';
 
 export const TaskManagerScreen: React.FC = () => {
-  const { db, navOptions, clearNavOptions, createTask, toggleTaskDone, updateTask, showToast } = useApp();
+  const { db, navOptions, clearNavOptions, createTask, toggleTaskDone, updateTask, deleteTask, askConfirm, showToast } = useApp();
 
   const [viewFilter, setViewFilter] = useState<TaskViewFilter>('Today');
   const [backlogFilter, setBacklogFilter] = useState<BacklogFilter>('All');
@@ -76,7 +80,8 @@ export const TaskManagerScreen: React.FC = () => {
 
     return db.tasks
       .filter((t) => (showArchived ? t.archived : !t.archived))
-      .filter((t) => viewOf(t, todayKey) === viewFilter)
+      // The archive shows every archived task, whatever tab it came from.
+      .filter((t) => showArchived || viewOf(t, todayKey) === viewFilter || (viewFilter === 'Today' && finishedToday(t, todayKey)))
       .filter((t) => viewFilter !== 'Backlog' || backlogFilter === 'All' || t.status === backlogFilter)
       .filter((t) => (priorityFilter === 'All' ? true : t.priority === priorityFilter))
       .filter((t) => (projectFilter === 'All' ? true : (t.projectId || 'none') === projectFilter))
@@ -89,6 +94,9 @@ export const TaskManagerScreen: React.FC = () => {
         );
       })
       .sort((a, b) => {
+        // Finished tasks sink below open ones.
+        const dn = Number(a.status === 'Done') - Number(b.status === 'Done');
+        if (dn !== 0) return dn;
         if (viewFilter === 'Today') {
           // Overdue first, so nothing slips.
           const od = Number(isOverdueDateKey(b.dueDate, todayKey)) - Number(isOverdueDateKey(a.dueDate, todayKey));
@@ -174,7 +182,7 @@ export const TaskManagerScreen: React.FC = () => {
               <span>{tab}</span>
               <span className="font-mono-tabular opacity-80">{counts[tab]}</span>
               {tab === 'Today' && overdueCount > 0 && (
-                <span className="text-[12px] font-bold text-red-600 dark:text-red-400">{overdueCount} late</span>
+                <span className="rounded-full bg-red-50 px-1.5 text-[12px] font-bold text-red-700 dark:bg-red-950 dark:text-red-300">{overdueCount} late</span>
               )}
             </button>
           ))}
@@ -326,10 +334,12 @@ export const TaskManagerScreen: React.FC = () => {
           {filteredTasks.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <p className="text-sm font-semibold text-zinc-800 dark:text-zinc-200">
-                {viewFilter === 'Backlog' ? 'Backlog is empty' : `No tasks in ${viewFilter}`}
+                {showArchived ? 'Nothing archived' : viewFilter === 'Backlog' ? 'Backlog is empty' : `No tasks in ${viewFilter}`}
               </p>
               <p className="text-[13px] text-zinc-500">
-                {viewFilter === 'Backlog'
+                {showArchived
+                  ? 'Archived tasks show here. You can restore them or delete them forever.'
+                  : viewFilter === 'Backlog'
                   ? 'Tasks without a date land here, so nothing gets lost.'
                   : 'Use the quick input above or organise a Brain Dump to populate tasks.'}
               </p>
@@ -456,6 +466,26 @@ export const TaskManagerScreen: React.FC = () => {
                     >
                       <Archive className="w-4 h-4" />
                     </button>
+                    {task.archived && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          askConfirm({
+                            title: 'Delete forever?',
+                            message: `"${task.title}" and its subtasks will be removed from every device. This can't be undone.`,
+                            confirmLabel: 'Delete forever',
+                            destructive: true,
+                            onConfirm: async () => {
+                              await deleteTask(task.id);
+                            },
+                          })
+                        }
+                        aria-label={`Delete ${task.title} forever`}
+                        className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 shrink-0"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 );
               })}

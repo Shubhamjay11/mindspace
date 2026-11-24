@@ -3,7 +3,7 @@ import { AlertTriangle, Check, CheckCheck, Edit3, HelpCircle, Loader2, RefreshCw
 import { useApp } from '../../context/AppContext';
 import { organiseBrainDumpWithAI, rewriteSuggestionWithAI } from '../../services/aiService';
 import { BrainDump, OrganiseCategory, OrganisedThoughtItem, TaskPriority } from '../../types/mindspace';
-import { formatReadableDate, formatRelativeTime, getLocalDateKey } from '../../utils/date';
+import { addDaysToDateKey, formatReadableDate, formatRelativeTime, getLocalDateKey } from '../../utils/date';
 
 const KINDS: Array<{ id: OrganiseCategory; label: string; tone: string }> = [
   { id: 'Task', label: 'Task', tone: 'bg-tasks-soft text-tasks-ink' },
@@ -300,6 +300,18 @@ const SuggestionCard: React.FC<{
   const habit = draft.category === 'Habit' ? db.habits.find((h) => h.id === draft.habitId) : undefined;
   const isTaskLike = draft.category === 'Task' || draft.category === 'Reminder';
   const set = (patch: Partial<OrganisedThoughtItem>) => setDraft((d) => ({ ...d, ...patch }));
+  // Picking a date is saved on the suggestion right away, so "Approve all" keeps it too.
+  const pickDate = (dueDate: string) => {
+    const next = { ...draft, dueDate, needsDateClarification: false };
+    setDraft(next);
+    onSave(next).catch(() => {});
+  };
+  const todayKey = getLocalDateKey();
+  const DATE_CHIPS = [
+    { label: 'Today', date: todayKey },
+    { label: 'Tomorrow', date: addDaysToDateKey(todayKey, 1) },
+    { label: 'Next week', date: addDaysToDateKey(todayKey, 7) },
+  ];
 
   // Kinds that point at an existing record can only switch to kinds that make sense without one.
   const kindChoices = KINDS.filter((k) => (k.id === 'Complete' ? Boolean(item.targetTaskId) : k.id === 'Habit' ? Boolean(item.habitId) : true));
@@ -427,12 +439,31 @@ const SuggestionCard: React.FC<{
           <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" /> Might be a duplicate: {draft.duplicateWarning}
         </p>
       )}
-      {draft.needsDateClarification && !draft.dueDate && isTaskLike && (
+      {!draft.dueDate && isTaskLike && mode !== 'edit' && (
         <div className="rounded-2xl bg-subtle px-3 py-2.5 space-y-2">
           <p className="flex items-start gap-2 text-[14px] text-ink-2">
-            <HelpCircle className="w-4 h-4 shrink-0 mt-0.5 text-accent" /> {draft.clarificationQuestion || 'No date was given. Pick one if you like.'}
+            <HelpCircle className="w-4 h-4 shrink-0 mt-0.5 text-accent" />
+            {draft.clarificationQuestion || 'When should this happen? With no date it goes to Backlog.'}
           </p>
-          <input type="date" aria-label="Due date" value={draft.dueDate} onChange={(e) => set({ dueDate: e.target.value, needsDateClarification: false })} className={field} />
+          <div className="flex flex-wrap items-center gap-1.5">
+            {DATE_CHIPS.map((c) => (
+              <button
+                key={c.label}
+                type="button"
+                onClick={() => pickDate(c.date)}
+                className="min-h-[36px] px-3 rounded-full bg-surface border border-hairline text-[13px] font-semibold text-ink hover:border-accent"
+              >
+                {c.label}
+              </button>
+            ))}
+            <input
+              type="date"
+              aria-label="Pick a date"
+              value=""
+              onChange={(e) => e.target.value && pickDate(e.target.value)}
+              className="min-h-[36px] px-2.5 rounded-full bg-surface border border-hairline text-[13px] text-ink"
+            />
+          </div>
         </div>
       )}
 
