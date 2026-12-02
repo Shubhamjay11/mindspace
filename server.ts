@@ -118,7 +118,7 @@ function isTransientError(message: string): boolean {
 type GenParams = Omit<Parameters<GoogleGenAI['models']['generateContent']>[0], 'model'>;
 
 const EXPLABS_URL = 'https://api.experientiallabs.ai/v1/chat/completions';
-const EXPLABS_MODEL = process.env.EXPLABS_MODEL || 'claude-haiku-5.5';
+const EXPLABS_MODEL = process.env.EXPLABS_MODEL || 'gpt-6-luna'; // in the gateway's free daily tier
 
 // Gemini schemas use 'OBJECT'/'STRING'…; JSON Schema wants lowercase.
 function toJsonSchema(schema: unknown): unknown {
