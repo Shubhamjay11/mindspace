@@ -5,6 +5,7 @@ import {
   GlobalSearchResult,
   Goal,
   Habit,
+  WorkItem,
   Idea,
   MindSpaceDatabase,
   Note,
@@ -584,9 +585,24 @@ export function createSeedDatabase(): MindSpaceDatabase {
     { id: 'habit_gym', name: 'Gym', timesPerWeek: 3, goalId: goalEnergyId, checkins: daysAgo([2, 4, 9, 11]), createdAt: isoNow, updatedAt: isoNow, archived: false },
   ];
 
+  // A few work lines so the Work tab isn't empty in the demo.
+  const work = (id: string, date: string, text: string, status: WorkItem['status'], extra: Partial<WorkItem> = {}): WorkItem => ({
+    id, date, text, kind: 'task', status, doneAt: status === 'done' ? isoNow : null, blockReason: '', carriedFrom: null,
+    createdAt: isoNow, updatedAt: isoNow, archived: false, ...extra,
+  });
+  const workItems: WorkItem[] = [
+    work('work_1', today, 'Standup and pick up the habits sync ticket #mindspace', 'done'),
+    work('work_2', today, 'Fix habits sync dropping streaks #mindspace', 'open'),
+    work('work_3', today, 'Review PR for the Day Report layout #mindspace', 'blocked', { blockReason: 'waiting on design' }),
+    work('work_4', today, 'Client wants PDF export next sprint', 'open', { kind: 'note' }),
+    work('work_5', addDaysToDateKey(today, -1), 'Fix Firestore rules test on CI #infra', 'done'),
+    work('work_6', addDaysToDateKey(today, -1), 'Write onboarding doc for new joiner #team', 'open'),
+  ];
+
   return {
     goals,
     habits,
+    workItems,
     brainDumps,
     tasks: [...tasks, ...seedHistory],
     subtasks,
@@ -627,6 +643,7 @@ export function createEmptyDatabase(baseSettings?: Partial<Settings>): MindSpace
   return {
     goals: [],
     habits: [],
+    workItems: [],
     brainDumps: [],
     tasks: [],
     subtasks: [],
@@ -689,9 +706,9 @@ export interface IDataService {
   clearToEmptyWorkspace(settingsPatch?: Partial<Settings>): Promise<MindSpaceDatabase>;
 }
 
-// Workspaces saved before goals/habits existed get empty lists.
+// Workspaces saved before goals/habits/work existed get empty lists.
 export function withDefaults(db: MindSpaceDatabase): MindSpaceDatabase {
-  return { ...db, goals: db.goals || [], habits: db.habits || [] };
+  return { ...db, goals: db.goals || [], habits: db.habits || [], workItems: db.workItems || [] };
 }
 
 /**
@@ -1231,6 +1248,37 @@ export class LocalDemoDataService implements IDataService {
     writeLocalDB(db);
   }
 
+  /** Create or update work lines in one write (one line, or a batch like "move all to today"). */
+  async saveWorkItems(inputs: Array<Partial<WorkItem> & { text: string }>): Promise<WorkItem[]> {
+    const db = readLocalDB();
+    const now = new Date().toISOString();
+    const saved = inputs.map((input) => {
+      const idx = input.id ? db.workItems.findIndex((w) => w.id === input.id) : -1;
+      const record: WorkItem = {
+        kind: 'task',
+        status: 'open',
+        date: getLocalDateKey(),
+        doneAt: null,
+        blockReason: '',
+        carriedFrom: null,
+        ...(idx !== -1 ? db.workItems[idx] : { id: createId('work'), createdAt: now, archived: false }),
+        ...input,
+        updatedAt: now,
+      } as WorkItem;
+      if (idx !== -1) db.workItems[idx] = record;
+      else db.workItems.push(record);
+      return record;
+    });
+    writeLocalDB(db);
+    return saved;
+  }
+
+  async deleteWorkItem(id: string): Promise<void> {
+    const db = readLocalDB();
+    db.workItems = db.workItems.filter((w) => w.id !== id);
+    writeLocalDB(db);
+  }
+
   async getSettings(): Promise<Settings> {
     return readLocalDB().settings;
   }
@@ -1432,6 +1480,7 @@ export class GoogleSheetsDataService extends LocalDemoDataService {
         ActivityLog: db.activityLogs,
         Goals: db.goals,
         Habits: db.habits,
+        WorkLog: db.workItems,
       },
     });
     return res.syncedAt || new Date().toISOString();
@@ -1445,6 +1494,7 @@ export class GoogleSheetsDataService extends LocalDemoDataService {
     const merged: MindSpaceDatabase = {
       goals: Array.isArray(d.Goals) ? d.Goals : base.goals,
       habits: Array.isArray(d.Habits) ? d.Habits : base.habits,
+      workItems: Array.isArray(d.WorkLog) ? d.WorkLog : base.workItems,
       brainDumps: Array.isArray(d.BrainDump) ? d.BrainDump : base.brainDumps,
       tasks: Array.isArray(d.Tasks) ? d.Tasks : base.tasks,
       subtasks: Array.isArray(d.Subtasks) ? d.Subtasks : base.subtasks,

@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   BookOpen,
+  Briefcase,
   CheckSquare,
   FileText,
   FolderKanban,
@@ -28,6 +29,7 @@ const TONES: Record<Tone, { band: string; tile: string; dot: string }> = {
 // One line per screen in the product's own words; dated where the screen is about a day or week.
 const SCREENS: Partial<Record<ScreenId, { title: string; line: string; icon: React.FC<{ className?: string }>; tone: Tone; date?: 'day' | 'week' }>> = {
   tasks: { title: 'Tasks', line: 'Everything you plan to do, by day, status and project.', icon: CheckSquare, tone: 'tasks' },
+  work: { title: 'Work', line: 'What you are working on, day by day. Tick it off and copy your standup.', icon: Briefcase, tone: 'tasks', date: 'day' },
   projects: { title: 'Projects', line: 'Bigger pieces of work and their tasks.', icon: FolderKanban, tone: 'goals' },
   goals: { title: 'Goals', line: 'What you are working towards, and how it is going.', icon: Target, tone: 'goals' },
   habits: { title: 'Habits', line: 'Things you want to do regularly. Tick them, or just say you did them.', icon: Repeat, tone: 'health' },

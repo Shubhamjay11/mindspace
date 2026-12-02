@@ -34,6 +34,7 @@ import {
   Settings,
   Subtask,
   Task,
+  WorkItem,
 } from '../types/mindspace';
 import { createEmptyDatabase } from './dataService';
 import {
@@ -549,6 +550,29 @@ export function buildPayloads(db: MindSpaceDatabase, uid: string, syncedAt: stri
     })
   ,
 
+  // Work log
+    workItems: (db.workItems || []).map((w) => {
+      const id = safeId(w.id, 'work');
+      return {
+        id,
+        payload: {
+          id,
+          ownerId: uid,
+          text: safeNonEmptyStr(w.text, 2000, 'Work'),
+          kind: w.kind === 'note' ? 'note' : 'task',
+          status: w.status === 'done' || w.status === 'blocked' ? w.status : 'open',
+          date: safeNonEmptyStr(w.date, 10, syncedAt.slice(0, 10)),
+          doneAt: isoOrEmpty(w.doneAt),
+          blockReason: safeStr(w.blockReason, 500),
+          carriedFrom: safeStr(w.carriedFrom, 10),
+          recordCreatedAt: isoOrEmpty(w.createdAt),
+          recordUpdatedAt: isoOrEmpty(w.updatedAt),
+          archived: Boolean(w.archived),
+        },
+      };
+    })
+  ,
+
   // 11. Activity Logs (cap recent 60)
     activityLogs: db.activityLogs.slice(0, 60).map((a) => {
       const id = safeId(a.id, 'act');
@@ -604,6 +628,7 @@ export const SYNC_COLLECTIONS = [
   'activityLogs',
   'goals',
   'habits',
+  'workItems',
 ] as const;
 export type SyncCollection = (typeof SYNC_COLLECTIONS)[number];
 export type RawWorkspace = Record<SyncCollection, any[]>;
@@ -652,6 +677,7 @@ export function rawToDatabase(
     activityLogs: logsRaw,
     goals: goalsRaw,
     habits: habitsRaw,
+    workItems: workRaw,
   } = raw;
 
   const remoteSettings = settingsDocs[0];
@@ -844,9 +870,24 @@ export function rawToDatabase(
     archived: Boolean(h.archived),
   }));
 
+  const workItems: WorkItem[] = (workRaw || []).map((w) => ({
+    id: w.id,
+    text: w.text,
+    kind: w.kind === 'note' ? 'note' : 'task',
+    status: w.status === 'done' || w.status === 'blocked' ? w.status : 'open',
+    date: w.date,
+    doneAt: w.doneAt || null,
+    blockReason: w.blockReason || '',
+    carriedFrom: w.carriedFrom || null,
+    createdAt: w.recordCreatedAt || timestampToIso(w.createdAt, nowIso),
+    updatedAt: w.recordUpdatedAt || timestampToIso(w.updatedAt, nowIso),
+    archived: Boolean(w.archived),
+  }));
+
   return {
       goals,
       habits,
+      workItems,
       brainDumps,
       tasks,
       subtasks,

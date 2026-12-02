@@ -143,32 +143,39 @@ export function startCloudStore(
     // Retried next time the store starts; existing accounts already have a profile.
   });
 
+  const apply = (c: SyncCollection, docs: Map<string, any>, confirmed: boolean) => {
+    if (stopped) return;
+    raw[c] = docs;
+    if (confirmed) fromServer.add(c);
+    if (!SYNC_COLLECTIONS.every((k) => raw[k])) return;
+    const lists = Object.fromEntries(SYNC_COLLECTIONS.map((k) => [k, [...raw[k]!.values()]])) as RawWorkspace;
+    records = rawToDatabase(lists, user, createEmptyDatabase().settings);
+    if (!installed) {
+      installed = true;
+      setRecordStore({ read, write });
+    }
+    opts.onChange();
+    // Only compare against the device's copy once the server has confirmed what the cloud holds.
+    if (!moved && SYNC_COLLECTIONS.every((k) => fromServer.has(k))) {
+      moved = true;
+      moveDeviceRecords().catch((err) => {
+        moved = false;
+        opts.onError(err);
+      });
+    }
+  };
+
   const unsubs = SYNC_COLLECTIONS.map((c) =>
     onSnapshot(
       query(collection(firestoreDb, 'users', uid, c), where('ownerId', '==', uid)),
       { includeMetadataChanges: true },
-      (snap) => {
-        if (stopped) return;
-        raw[c] = new Map(snap.docs.map((d) => [d.id, d.data({ serverTimestamps: 'estimate' })]));
-        if (!snap.metadata.fromCache) fromServer.add(c);
-        if (!SYNC_COLLECTIONS.every((k) => raw[k])) return;
-        const lists = Object.fromEntries(SYNC_COLLECTIONS.map((k) => [k, [...raw[k]!.values()]])) as RawWorkspace;
-        records = rawToDatabase(lists, user, createEmptyDatabase().settings);
-        if (!installed) {
-          installed = true;
-          setRecordStore({ read, write });
-        }
-        opts.onChange();
-        // Only compare against the device's copy once the server has confirmed what the cloud holds.
-        if (!moved && SYNC_COLLECTIONS.every((k) => fromServer.has(k))) {
-          moved = true;
-          moveDeviceRecords().catch((err) => {
-            moved = false;
-            opts.onError(err);
-          });
-        }
-      },
-      opts.onError
+      (snap) =>
+        apply(c, new Map(snap.docs.map((d) => [d.id, d.data({ serverTimestamps: 'estimate' })])), !snap.metadata.fromCache),
+      (err) => {
+        // ponytail: if the workItems rules aren't deployed yet, load everything else instead of nothing; remove once rules are live everywhere.
+        if (c === 'workItems' && (err as { code?: string })?.code === 'permission-denied') return apply(c, new Map(), true);
+        opts.onError(err);
+      }
     )
   );
 

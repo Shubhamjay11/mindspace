@@ -481,6 +481,30 @@ ${JSON.stringify(otherNotes.map((n: { id: string; title: string; tags: string[];
   }
 });
 
+// Work tab: tidy one log line
+app.post('/api/ai/work-refine', async (req, res) => {
+  try {
+    const text = typeof req.body?.text === 'string' ? req.body.text.slice(0, 2000).trim() : '';
+    if (!text) {
+      res.status(400).json({ error: 'Text is required.' });
+      return;
+    }
+    const ai = getGeminiClient();
+    const response = await generateContentWithRetry(ai, {
+      contents: text,
+      config: {
+        systemInstruction:
+          'Rewrite this work-log line so it is clear and short, like a standup bullet. Start with a verb when it is a task. Keep every fact, name and #tag exactly; add nothing new. No full stop at the end. Reply with the rewritten line only.',
+        responseMimeType: 'application/json',
+        responseSchema: { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ['text'] },
+      },
+    });
+    res.json(JSON.parse((response.text ?? '{}').trim()));
+  } catch (err) {
+    handleGeminiError(res, err);
+  }
+});
+
 // Screen 5: Expand Idea
 app.post('/api/ai/idea-expand', async (req, res) => {
   try {

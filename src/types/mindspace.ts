@@ -7,6 +7,7 @@ export type ScreenId =
   | 'brain-dump'
   | 'ai-organise'
   | 'tasks'
+  | 'work'
   | 'journal'
   | 'notes-ideas'
   | 'projects'
@@ -135,6 +136,17 @@ export interface Habit extends BaseRecord {
   timesPerWeek: number; // 7 = daily
   goalId: string | null;
   checkins: string[]; // YYYY-MM-DD, one per day ticked
+}
+
+// One line in the Work log: a to-do or a note, filed under the day it belongs to.
+export interface WorkItem extends BaseRecord {
+  text: string; // may contain #tags
+  kind: 'task' | 'note';
+  status: 'open' | 'done' | 'blocked'; // notes stay 'open'
+  date: string; // YYYY-MM-DD
+  doneAt: string | null; // ISO
+  blockReason: string;
+  carriedFrom: string | null; // YYYY-MM-DD it was first planned for
 }
 
 export type GoalStanding = 'on track' | 'behind' | 'no activity';
@@ -299,4 +311,5 @@ export interface MindSpaceDatabase {
   activityLogs: ActivityLog[];
   goals: Goal[];
   habits: Habit[];
+  workItems: WorkItem[];
 }

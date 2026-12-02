@@ -13,6 +13,7 @@ import { DiaryScreen } from './components/screens/DiaryScreen';
 import { GoalsScreen } from './components/screens/GoalsScreen';
 import { HabitsScreen } from './components/screens/HabitsScreen';
 import { AskScreen } from './components/screens/AskScreen';
+import { WorkScreen } from './components/screens/WorkScreen';
 import { ScreenHeader, hasScreenHeader } from './components/ui/ScreenHeader';
 import { ErrorBoundary } from './components/ui/ErrorBoundary';
 
@@ -42,6 +43,8 @@ const ScreenBody: React.FC = () => {
       return <AIOrganisationReview />;
     case 'tasks':
       return <TaskManagerScreen />;
+    case 'work':
+      return <WorkScreen />;
     case 'journal':
       return <DiaryScreen />;
     case 'notes-ideas':

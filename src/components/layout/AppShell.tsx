@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Bell,
   BookOpen,
+  Briefcase,
   CheckSquare,
   FileText,
   FolderKanban,
@@ -38,6 +39,7 @@ const SCREEN_TITLES: Record<ScreenId, string> = {
   'brain-dump': 'Capture',
   'ai-organise': 'Review',
   tasks: 'Tasks',
+  work: 'Work',
   journal: 'Diary',
   'notes-ideas': 'Notes & Ideas',
   projects: 'Projects',
@@ -55,6 +57,7 @@ interface NavItem {
 const PRIMARY_NAV: NavItem[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'tasks', label: 'Tasks', icon: CheckSquare },
+  { id: 'work', label: 'Work', icon: Briefcase },
   { id: 'notes-ideas', label: 'Notes', icon: FileText },
   { id: 'journal', label: 'Diary', icon: BookOpen },
   { id: 'ask', label: 'Ask', icon: MessageCircle },
@@ -76,9 +79,14 @@ const MORE_GROUPS: Array<{ heading: string; items: NavItem[] }> = [
   },
 ];
 
-const MOBILE_TABS: NavItem[] = PRIMARY_NAV;
+// The phone bar fits five; Notes moves into More there so Work gets a tab.
+const MOBILE_TABS: NavItem[] = PRIMARY_NAV.filter((i) => i.id !== 'notes-ideas');
+const MOBILE_MORE_GROUPS = [
+  { heading: 'Also', items: PRIMARY_NAV.filter((i) => !MOBILE_TABS.includes(i)) },
+  ...MORE_GROUPS,
+];
 
-const MORE_IDS = new Set<ScreenId>(MORE_GROUPS.flatMap((g) => g.items.map((i) => i.id)));
+const MORE_IDS = new Set<ScreenId>(MOBILE_MORE_GROUPS.flatMap((g) => g.items.map((i) => i.id)));
 
 function navClass(active: boolean, collapsed: boolean) {
   return `w-full min-h-[42px] flex items-center gap-3 rounded-2xl px-3 text-[15px] transition-colors whitespace-nowrap ${
@@ -425,7 +433,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
 
       <BottomSheet open={moreOpen} onClose={() => setMoreOpen(false)} title="More">
         <div>
-          {MORE_GROUPS.map((group) => (
+          {MOBILE_MORE_GROUPS.map((group) => (
             <section key={group.heading} className="py-2 first:pt-0">
               <h3 className="px-1 pb-1.5 text-[12px] font-semibold text-muted">{group.heading}</h3>
               <div className="grid grid-cols-3 gap-2">

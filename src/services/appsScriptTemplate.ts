@@ -25,7 +25,8 @@ const SHEETS = [
   'Settings',
   'ActivityLog',
   'Goals',
-  'Habits'
+  'Habits',
+  'WorkLog'
 ];
 
 function initializeMindSpaceSheets() {

@@ -15,6 +15,7 @@ export const MINDSPACE_SHEET_TABS = [
   'ActivityLog',
   'Goals',
   'Habits',
+  'WorkLog',
 ] as const;
 
 export type MindSpaceSheetTab = (typeof MINDSPACE_SHEET_TABS)[number];
@@ -132,6 +133,7 @@ function summarizeRecord(tab: MindSpaceSheetTab, r: any): string {
     return String(r.title || '').slice(0, 120);
   }
   if (tab === 'Projects' || tab === 'Goals' || tab === 'Habits') return String(r.name || '').slice(0, 120);
+  if (tab === 'WorkLog') return `${r.date || ''} · ${r.status || ''} · ${String(r.text || '')}`.slice(0, 120);
   if (tab === 'BrainDump') return String(r.content || '').split('\n')[0].slice(0, 120);
   if (tab === 'Reviews') return `${r.type || ''} · ${r.dateKey || ''}`.trim();
   if (tab === 'ProjectLinks') return String(r.label || r.url || r.targetType || '').slice(0, 120);
@@ -319,6 +321,7 @@ async function writeDatabaseValues(
     ActivityLog: dbWithMeta.activityLogs || [],
     Goals: dbWithMeta.goals || [],
     Habits: dbWithMeta.habits || [],
+    WorkLog: dbWithMeta.workItems || [],
   };
 
   if (!options.skipClear) {
@@ -416,6 +419,7 @@ export async function pullDatabaseFromSpreadsheet(
     activityLogs: parsedTabs.ActivityLog ?? currentLocalDb.activityLogs,
     goals: parsedTabs.Goals ?? currentLocalDb.goals ?? [],
     habits: parsedTabs.Habits ?? currentLocalDb.habits ?? [],
+    workItems: parsedTabs.WorkLog ?? currentLocalDb.workItems ?? [],
     settings: {
       ...currentLocalDb.settings,
       ...(remoteSettings || {}),

@@ -4,6 +4,7 @@ import {
   BrainDump,
   Goal,
   Habit,
+  WorkItem,
   Idea,
   MindSpaceDatabase,
   Note,
@@ -149,6 +150,9 @@ interface AppContextValue {
   saveHabit: (input: Partial<Habit> & { name: string }) => Promise<Habit>;
   deleteHabit: (id: string) => Promise<void>;
   toggleHabitCheckin: (id: string, dateKey: string) => Promise<void>;
+  // Work log
+  saveWorkItems: (inputs: Array<Partial<WorkItem> & { text: string }>) => Promise<WorkItem[]>;
+  deleteWorkItem: (id: string) => Promise<void>;
   // Reviews
   saveReview: (input: Partial<Review> & { type: 'daily' | 'weekly'; dateKey: string }) => Promise<Review>;
   // AI Conversations
@@ -1048,6 +1052,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     [db.habits, runMutation]
   );
 
+  const saveWorkItems = useCallback(
+    (inputs: Array<Partial<WorkItem> & { text: string }>) => runMutation((svc) => svc.saveWorkItems(inputs)),
+    [runMutation]
+  );
+
+  const deleteWorkItem = useCallback((id: string) => runMutation((svc) => svc.deleteWorkItem(id)), [runMutation]);
+
   const saveReview = useCallback(
     async (input: Partial<Review> & { type: 'daily' | 'weekly'; dateKey: string }) => {
       return runMutation((svc) => svc.saveReview(input));
@@ -1142,6 +1153,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         saveHabit,
         deleteHabit,
         toggleHabitCheckin,
+        saveWorkItems,
+        deleteWorkItem,
         saveReview,
         saveConversation,
         deleteConversation,

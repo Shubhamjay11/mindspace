@@ -422,6 +422,26 @@ service cloud.firestore {
         data.updatedAt is timestamp;
     }
 
+    function isValidWorkItem(data) {
+      return data.keys().hasAll(['id', 'ownerId', 'text', 'kind', 'status', 'date', 'doneAt', 'blockReason', 'carriedFrom', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'text', 'kind', 'status', 'date', 'doneAt', 'blockReason', 'carriedFrom', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt']) &&
+        isValidId(data.id) &&
+        isValidId(data.ownerId) &&
+        data.ownerId == request.auth.uid &&
+        isNonEmptyStr(data.text, 2000) &&
+        (data.kind == 'task' || data.kind == 'note') &&
+        (data.status == 'open' || data.status == 'done' || data.status == 'blocked') &&
+        isNonEmptyStr(data.date, 10) &&
+        isStr(data.doneAt, 64) &&
+        isStr(data.blockReason, 500) &&
+        isStr(data.carriedFrom, 10) &&
+        isStr(data.recordCreatedAt, 64) &&
+        isStr(data.recordUpdatedAt, 64) &&
+        data.archived is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
     function isValidActivityLog(data) {
       return data.keys().hasAll([
           'id', 'ownerId', 'action', 'entityType', 'entityId', 'entityTitle',
@@ -774,6 +794,30 @@ service cloud.firestore {
             'name', 'timesPerWeek', 'goalId', 'checkins', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(habitId) && hasMasterUserDoc(userId);
+      }
+
+      match /workItems/{workId} {
+        allow get: if isOwner(userId) && isValidId(workId) && hasMasterUserDoc(userId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isOwner(userId) &&
+          isValidId(workId) &&
+          isValidWorkItem(incoming()) &&
+          incoming().id == workId &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId);
+        allow update: if isOwner(userId) &&
+          isValidId(workId) &&
+          isValidWorkItem(incoming()) &&
+          incoming().id == existing().id &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          hasMasterUserDoc(userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'text', 'kind', 'status', 'date', 'doneAt', 'blockReason', 'carriedFrom', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+          ]);
+        allow delete: if isOwner(userId) && isValidId(workId) && hasMasterUserDoc(userId);
       }
 
       match /activityLogs/{logId} {
