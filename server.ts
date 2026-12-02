@@ -115,10 +115,69 @@ function isTransientError(message: string): boolean {
   );
 }
 
-async function generateContentWithRetry(
-  ai: GoogleGenAI,
-  params: Omit<Parameters<GoogleGenAI['models']['generateContent']>[0], 'model'>
-) {
+type GenParams = Omit<Parameters<GoogleGenAI['models']['generateContent']>[0], 'model'>;
+
+const EXPLABS_URL = 'https://api.experientiallabs.ai/v1/chat/completions';
+const EXPLABS_MODEL = process.env.EXPLABS_MODEL || 'claude-haiku-5.5';
+
+// Gemini schemas use 'OBJECT'/'STRING'…; JSON Schema wants lowercase.
+function toJsonSchema(schema: unknown): unknown {
+  if (Array.isArray(schema)) return schema.map(toJsonSchema);
+  if (!schema || typeof schema !== 'object') return schema;
+  return Object.fromEntries(
+    Object.entries(schema).map(([k, v]) => [k, k === 'type' && typeof v === 'string' ? v.toLowerCase() : toJsonSchema(v)])
+  );
+}
+
+/** Backup when Gemini is down: same prompt through the Experiential Labs gateway (OpenAI-style). */
+async function generateWithBackup(params: GenParams): Promise<{ text: string }> {
+  const config = (params.config || {}) as { systemInstruction?: unknown; responseSchema?: unknown; responseMimeType?: string };
+  const wantsJson = config.responseMimeType === 'application/json';
+  const system = [
+    typeof config.systemInstruction === 'string' ? config.systemInstruction : '',
+    wantsJson
+      ? `Reply with one JSON object only, no markdown, matching this JSON Schema:\n${JSON.stringify(toJsonSchema(config.responseSchema))}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  const res = await fetch(EXPLABS_URL, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${process.env.EXPLABS_API_KEY}`, 'Content-Type': 'application/json' },
+    // Model + messages only: some gateway models reject sampling params.
+    body: JSON.stringify({
+      model: EXPLABS_MODEL,
+      messages: [...(system ? [{ role: 'system', content: system }] : []), { role: 'user', content: String(params.contents) }],
+    }),
+    signal: AbortSignal.timeout(30000),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(`Backup AI failed (${res.status}): ${data?.error?.message || 'no details'}`);
+  const text = String(data?.choices?.[0]?.message?.content ?? '')
+    .trim()
+    .replace(/^```(?:json)?\s*|\s*```$/g, '');
+  if (!text) throw new Error('Backup AI returned an empty answer');
+  return { text };
+}
+
+/** Gemini first (with retries); if it still fails and a gateway key is set, the backup answers instead. */
+async function generateContentWithRetry(ai: GoogleGenAI, params: GenParams): Promise<{ text?: string }> {
+  try {
+    return await geminiWithRetry(ai, params);
+  } catch (err) {
+    if (!process.env.EXPLABS_API_KEY) throw err;
+    try {
+      const out = await generateWithBackup(params);
+      console.warn('[ai] Gemini failed, answered by backup:', err instanceof Error ? err.message.slice(0, 120) : err);
+      return out;
+    } catch (backupErr) {
+      console.error('[ai] Backup also failed:', backupErr instanceof Error ? backupErr.message : backupErr);
+      throw err; // show the original Gemini error
+    }
+  }
+}
+
+async function geminiWithRetry(ai: GoogleGenAI, params: GenParams) {
   const models = [MODEL_ID, MODEL_ID, FALLBACK_MODEL_ID];
   let lastError: unknown;
 
