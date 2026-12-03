@@ -548,12 +548,15 @@ app.post('/api/ai/work-refine', async (req, res) => {
       res.status(400).json({ error: 'Text is required.' });
       return;
     }
+    const str = (v: unknown, n: number) => (typeof v === 'string' ? v.slice(0, n).trim() : '');
+    const instruction = str(req.body?.instruction, 300) || 'Clear and short, like a standup bullet. Start with a verb when it is a task.';
+    const avoid = str(req.body?.avoid, 2000); // "Try again": give something different from this
     const ai = getGeminiClient();
     const response = await generateContentWithRetry(ai, {
-      contents: text,
+      contents: `Line: ${text}\nHow to rewrite it: ${instruction}${avoid ? `\nDo not repeat this earlier version; word it differently: ${avoid}` : ''}`,
       config: {
         systemInstruction:
-          'Rewrite this work-log line so it is clear and short, like a standup bullet. Start with a verb when it is a task. Keep every fact, name and #tag exactly; add nothing new. No full stop at the end. Reply with the rewritten line only.',
+          'You rewrite one work-log line the way the user asks. Keep every fact, name, number and #tag exactly; add nothing that is not in the line or the instruction. Keep it one line. No full stop at the end. Reply with the rewritten line only.',
         responseMimeType: 'application/json',
         responseSchema: { type: Type.OBJECT, properties: { text: { type: Type.STRING } }, required: ['text'] },
       },

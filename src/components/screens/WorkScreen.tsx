@@ -28,6 +28,7 @@ export const WorkScreen: React.FC = () => {
   const [tag, setTag] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [blocking, setBlocking] = useState<WorkItem | null>(null);
+  const [rewriting, setRewriting] = useState<WorkItem | null>(null);
   const [standupOpen, setStandupOpen] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
@@ -227,7 +228,7 @@ export const WorkScreen: React.FC = () => {
               ) : (
                 <ul>
                   {dayItems.map((w) => (
-                    <WorkRow key={w.id} item={w} todayKey={todayKey} dayLabel={dayLabel} onTag={setTag} onBlock={() => setBlocking(w)} />
+                    <WorkRow key={w.id} item={w} todayKey={todayKey} dayLabel={dayLabel} onTag={setTag} onBlock={() => setBlocking(w)} onRewrite={() => setRewriting(w)} />
                   ))}
                 </ul>
               )}
@@ -237,6 +238,7 @@ export const WorkScreen: React.FC = () => {
       })}
 
       <BlockSheet item={blocking} onClose={() => setBlocking(null)} />
+      <RewriteSheet item={rewriting} onClose={() => setRewriting(null)} />
       <StandupSheet open={standupOpen} onClose={() => setStandupOpen(false)} text={buildStandup(items, todayKey)} />
     </div>
   );
@@ -255,11 +257,11 @@ const WorkRow: React.FC<{
   dayLabel: (d: string) => string;
   onTag: (t: string) => void;
   onBlock: () => void;
-}> = ({ item, todayKey, dayLabel, onTag, onBlock }) => {
+  onRewrite: () => void;
+}> = ({ item, todayKey, dayLabel, onTag, onBlock, onRewrite }) => {
   const { saveWorkItems, deleteWorkItem, showToast } = useApp();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(item.text);
-  const [refining, setRefining] = useState(false);
   const isTask = item.kind === 'task';
   const done = item.status === 'done';
   const save = (patch: Partial<WorkItem>) => saveWorkItems([{ id: item.id, text: item.text, ...patch }]);
@@ -274,27 +276,6 @@ const WorkRow: React.FC<{
     const next = text.trim();
     if (next && next !== item.text) await save({ text: next });
     else setText(item.text);
-  };
-
-  const refine = async () => {
-    setRefining(true);
-    try {
-      const res = await refineWorkLineWithAI(item.text);
-      const next = res.text?.trim();
-      if (next && next !== item.text) {
-        const before = item.text;
-        await save({ text: next });
-        setText(next);
-        showToast('Rewritten', 'success', () => {
-          save({ text: before });
-          setText(before);
-        });
-      }
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not rewrite right now', 'error');
-    } finally {
-      setRefining(false);
-    }
   };
 
   const remove = async () => {
@@ -356,8 +337,8 @@ const WorkRow: React.FC<{
       </div>
 
       <div className="flex shrink-0 flex-wrap justify-end gap-0.5 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:focus-within:opacity-100">
-        <button type="button" onClick={refine} disabled={refining} title="Rewrite with AI" aria-label="Rewrite with AI" className={`${iconBtn} text-mood-ink hover:bg-mood-soft disabled:opacity-40`}>
-          <Sparkles className={`h-4 w-4 ${refining ? 'animate-pulse' : ''}`} />
+        <button type="button" onClick={onRewrite} title="Rewrite with AI" aria-label="Rewrite with AI" className={`${iconBtn} text-mood-ink hover:bg-mood-soft`}>
+          <Sparkles className="h-4 w-4" />
         </button>
         {isTask && !done && (
           item.status === 'blocked' ? (
@@ -375,7 +356,10 @@ const WorkRow: React.FC<{
             <ArrowRight className="h-4 w-4" />
           </button>
         )}
-        <button type="button" onClick={() => setEditing(true)} title="Edit" aria-label="Edit" className={iconBtn}>
+        <button type="button" onClick={() => {
+            setText(item.text);
+            setEditing(true);
+          }} title="Edit" aria-label="Edit" className={iconBtn}>
           <Pencil className="h-4 w-4" />
         </button>
         <button type="button" onClick={remove} title="Delete" aria-label="Delete" className={`${iconBtn} hover:text-goals-ink`}>
@@ -383,6 +367,120 @@ const WorkRow: React.FC<{
         </button>
       </div>
     </li>
+  );
+};
+
+const STYLES = ['Standup style', 'Shorter', 'More detail', 'Fix spelling only', 'Formal'] as const;
+const STYLE_KEY = 'ms-work-rewrite-style';
+
+/** Rewrite with a preview: pick a style or type your own; nothing changes until "Use this". */
+const RewriteSheet: React.FC<{ item: WorkItem | null; onClose: () => void }> = ({ item, onClose }) => {
+  const { saveWorkItems, showToast } = useApp();
+  const [style, setStyle] = useState<string>(() => localStorage.getItem(STYLE_KEY) || STYLES[0]);
+  const [custom, setCustom] = useState('');
+  const [suggestion, setSuggestion] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  const close = () => {
+    setSuggestion('');
+    setCustom('');
+    setError('');
+    onClose();
+  };
+
+  const generate = async (avoid = '') => {
+    if (!item) return;
+    const instruction = custom.trim() || style;
+    setLoading(true);
+    setError('');
+    try {
+      const res = await refineWorkLineWithAI(item.text, instruction, avoid);
+      setSuggestion(res.text?.trim() || '');
+      if (!custom.trim()) localStorage.setItem(STYLE_KEY, style); // remember the favourite button
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not rewrite right now');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const use = async () => {
+    if (!item || !suggestion) return;
+    await saveWorkItems([{ id: item.id, text: suggestion }]);
+    showToast('Line updated', 'success');
+    close();
+  };
+
+  return (
+    <BottomSheet
+      open={Boolean(item)}
+      onClose={close}
+      title="Rewrite this line"
+      subtitle={item ? stripTags(item.text) : undefined}
+      footer={
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <button type="button" onClick={close} className="min-h-[44px] px-4 rounded-2xl text-[15px] font-bold text-ink-2 hover:bg-subtle">
+            Cancel
+          </button>
+          {suggestion ? (
+            <>
+              <button type="button" onClick={() => generate(suggestion)} disabled={loading} className="min-h-[44px] px-4 rounded-2xl border border-hairline bg-surface text-[15px] font-extrabold text-ink hover:bg-subtle disabled:opacity-40">
+                {loading ? 'Writing…' : 'Try again'}
+              </button>
+              <button type="button" onClick={use} disabled={loading} className={primaryBtn}>
+                Use this
+              </button>
+            </>
+          ) : (
+            <button type="button" onClick={() => generate()} disabled={loading} className={primaryBtn}>
+              <Sparkles className="w-4 h-4" /> {loading ? 'Writing…' : 'Rewrite'}
+            </button>
+          )}
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <fieldset>
+          <legend className="text-[14px] font-bold text-ink-2">How should I rewrite it?</legend>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {STYLES.map((st) => (
+              <button
+                key={st}
+                type="button"
+                aria-pressed={!custom.trim() && style === st}
+                onClick={() => {
+                  setStyle(st);
+                  setCustom('');
+                }}
+                className={pill(!custom.trim() && style === st)}
+              >
+                {st}
+              </button>
+            ))}
+          </div>
+        </fieldset>
+        <label className="block">
+          <span className="text-[14px] font-bold text-ink-2">Or say it your way</span>
+          <input
+            value={custom}
+            onChange={(e) => setCustom(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && generate(suggestion)}
+            placeholder='e.g. "mention it was a P1", "in Hindi", "for my manager"'
+            maxLength={300}
+            className="mt-1 w-full min-h-[48px] rounded-2xl bg-subtle px-3.5 text-[16px] text-ink focus:outline-none focus:ring-2 focus:ring-accent/40"
+          />
+        </label>
+        {(suggestion || loading) && (
+          <div aria-live="polite" className="rounded-2xl bg-mood-soft p-4">
+            <p className="text-[13px] font-bold text-mood-ink">Suggestion</p>
+            <p className={`mt-1 text-[16px] text-ink ${loading ? 'opacity-50' : ''}`}>{loading && !suggestion ? 'Writing…' : stripTags(suggestion)}</p>
+            {tagsOf(suggestion).length > 0 && <p className="mt-1 text-[13px] font-bold text-accent-ink">{tagsOf(suggestion).map((t) => `#${t}`).join(' ')}</p>}
+          </div>
+        )}
+        {error && <p className="text-[14px] font-bold text-goals-ink">{error}</p>}
+      </div>
+    </BottomSheet>
   );
 };
 

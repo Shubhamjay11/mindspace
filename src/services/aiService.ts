@@ -161,8 +161,8 @@ export async function runNoteAIAction(
   return postAI('/api/ai/note-action', { action, note, otherNotes });
 }
 
-export async function refineWorkLineWithAI(text: string): Promise<{ text: string }> {
-  return postAI('/api/ai/work-refine', { text });
+export async function refineWorkLineWithAI(text: string, instruction = '', avoid = ''): Promise<{ text: string }> {
+  return postAI('/api/ai/work-refine', { text, instruction, avoid });
 }
 
 export async function expandIdeaWithAI(idea: Idea): Promise<{
