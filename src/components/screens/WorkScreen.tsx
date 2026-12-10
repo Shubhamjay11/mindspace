@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, ClipboardList, Copy, OctagonAlert, Pencil, PenLine, Search, Sparkles, Trash2, Undo2 } from 'lucide-react';
+import { ArrowRight, Check, ClipboardList, Columns3, Copy, List, OctagonAlert, Pencil, PenLine, Search, Sparkles, Trash2, Undo2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { WorkItem } from '../../types/mindspace';
 import { addDaysToDateKey, formatReadableDate, getLocalDateKey } from '../../utils/date';
@@ -9,8 +9,19 @@ import { buildStandup, stripTags, tagsOf } from '../../utils/work';
 
 type Kind = 'task' | 'done' | 'note';
 type Filter = 'all' | 'open' | 'blocked' | 'done';
+type View = 'list' | 'board';
+const VIEW_KEY = 'ms-work-view';
+
+/** The local day a line was ticked off (can differ from the day it was planned for). */
+const doneDay = (w: WorkItem) => (w.doneAt ? getLocalDateKey(new Date(w.doneAt)) : null);
 
 const timeOf = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+/** "10:38 AM" when it happened on `refDay`, else "Thu, Dec 4, 10:38 AM", so a time is never read against the wrong day. */
+const stampOf = (iso: string | null, refDay: string, dayLabel: (d: string) => string) => {
+  if (!iso) return '';
+  const day = getLocalDateKey(new Date(iso));
+  return day === refDay ? timeOf(iso) : `${dayLabel(day)}, ${timeOf(iso)}`;
+};
 
 const primaryBtn =
   'min-h-[44px] px-5 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-40 text-white text-[15px] font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none';
@@ -30,15 +41,31 @@ export const WorkScreen: React.FC = () => {
   const [blocking, setBlocking] = useState<WorkItem | null>(null);
   const [rewriting, setRewriting] = useState<WorkItem | null>(null);
   const [standupOpen, setStandupOpen] = useState(false);
+  const [view, setViewState] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'board' ? 'board' : 'list'));
+  const setView = (v: View) => {
+    setViewState(v);
+    localStorage.setItem(VIEW_KEY, v);
+  };
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
   const items = useMemo(() => db.workItems.filter((w) => !w.archived), [db.workItems]);
   const tasksOn = (d: string) => items.filter((w) => w.date === d && w.kind === 'task');
-  const todayTasks = tasksOn(todayKey);
+  const allTasks = items.filter((w) => w.kind === 'task');
+  // Done = finished today, whichever day it was planned for. Open/blocked = everything still waiting.
   const stats = {
-    done: todayTasks.filter((w) => w.status === 'done').length,
-    open: todayTasks.filter((w) => w.status === 'open').length,
-    blocked: todayTasks.filter((w) => w.status === 'blocked').length,
+    done: allTasks.filter((w) => w.status === 'done' && doneDay(w) === todayKey).length,
+    open: allTasks.filter((w) => w.status === 'open').length,
+    blocked: allTasks.filter((w) => w.status === 'blocked').length,
+  };
+  const showStatus = (f: Filter) => {
+    setFilter(filter === f ? 'all' : f);
+    setView('list');
+  };
+  const setStatus = (w: WorkItem, status: WorkItem['status']) => {
+    if (status === w.status) return;
+    if (status === 'blocked') return setBlocking(w);
+    saveWorkItems([{ id: w.id, text: w.text, status, doneAt: status === 'done' ? new Date().toISOString() : null, blockReason: '' }]);
+    if (status === 'done') showToast('Done ✓', 'success');
   };
   const leftover = items.filter((w) => w.kind === 'task' && w.status !== 'done' && w.date < todayKey);
   const allTags = [...new Set(items.flatMap((w) => tagsOf(w.text)))].sort();
@@ -49,8 +76,10 @@ export const WorkScreen: React.FC = () => {
     (!query || w.text.toLowerCase().includes(query.toLowerCase())) &&
     (filter === 'all' || (w.kind === 'task' && w.status === filter));
   const filtering = filter !== 'all' || Boolean(tag) || Boolean(query);
+  // The Done list is grouped by the day work was finished; everything else by the day it was planned.
+  const dayOf = (w: WorkItem) => (filter === 'done' ? doneDay(w) || w.date : w.date);
   // Selected day first, then the rest newest first.
-  const dates = [...new Set([selected, ...items.map((w) => w.date)])].sort((a, b) =>
+  const dates = [...new Set([...(filtering ? [] : [selected]), ...items.filter(matches).map(dayOf)])].sort((a, b) =>
     a === selected ? -1 : b === selected ? 1 : b.localeCompare(a)
   );
 
@@ -84,9 +113,9 @@ export const WorkScreen: React.FC = () => {
     <div className="space-y-5 pb-8">
       <div className="flex items-center justify-between gap-3">
         <div className="grid grid-cols-3 gap-2 sm:gap-3 flex-1 max-w-md">
-          <Stat value={stats.done} label="done" tone="text-health" />
-          <Stat value={stats.open} label="open" tone="text-ink" />
-          <Stat value={stats.blocked} label="blocked" tone="text-goals" />
+          <Stat value={stats.done} label="done today" tone="text-health" on={filter === 'done'} onClick={() => showStatus('done')} />
+          <Stat value={stats.open} label="open" tone="text-ink" on={filter === 'open'} onClick={() => showStatus('open')} />
+          <Stat value={stats.blocked} label="blocked" tone="text-goals" on={filter === 'blocked'} onClick={() => showStatus('blocked')} />
         </div>
         <button type="button" onClick={() => setStandupOpen(true)} className="min-h-[44px] shrink-0 rounded-2xl border border-hairline bg-surface px-4 text-[15px] font-extrabold text-ink inline-flex items-center gap-2 hover:bg-subtle">
           <ClipboardList className="w-5 h-5" /> Standup
@@ -183,11 +212,28 @@ export const WorkScreen: React.FC = () => {
             className="w-full min-h-[40px] rounded-full border border-hairline bg-surface pl-9 pr-4 text-[15px] text-ink focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
         </label>
-        {(['all', 'open', 'blocked', 'done'] as const).map((f) => (
-          <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={pill(filter === f)}>
-            {f[0].toUpperCase() + f.slice(1)}
-          </button>
-        ))}
+        {view === 'list' &&
+          (['all', 'open', 'blocked', 'done'] as const).map((f) => (
+            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={pill(filter === f)}>
+              {f[0].toUpperCase() + f.slice(1)}
+            </button>
+          ))}
+        <div className="ml-auto flex rounded-full border border-hairline bg-surface p-0.5" role="group" aria-label="View">
+          {([
+            ['list', 'List', List],
+            ['board', 'Board', Columns3],
+          ] as const).map(([v, label, Icon]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={`min-h-[34px] rounded-full px-3 text-[14px] font-bold inline-flex items-center gap-1.5 ${view === v ? 'bg-accent-soft text-accent-ink' : 'text-ink-2 hover:bg-subtle'}`}
+            >
+              <Icon className="h-4 w-4" /> {label}
+            </button>
+          ))}
+        </div>
       </div>
       {allTags.length > 0 && (
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by tag">
@@ -199,9 +245,26 @@ export const WorkScreen: React.FC = () => {
         </div>
       )}
 
+      {view === 'board' ? (
+        <Board
+          items={allTasks.filter((w) => (!tag || tagsOf(w.text).includes(tag)) && (!query || w.text.toLowerCase().includes(query.toLowerCase())))}
+          todayKey={todayKey}
+          dayLabel={dayLabel}
+          onStatus={setStatus}
+        />
+      ) : (
+      <>
+      {filter !== 'all' && (
+        <p className="text-[14px] font-semibold text-muted">
+          Showing every {filter} item{filter === 'done' ? ', by the day it was finished' : ', by the day it was planned'}.{' '}
+          <button type="button" onClick={() => setFilter('all')} className="font-bold text-accent-ink hover:underline">
+            Show all
+          </button>
+        </p>
+      )}
       {dates.map((d) => {
         const dayItems = items
-          .filter((w) => w.date === d && matches(w))
+          .filter((w) => dayOf(w) === d && matches(w))
           // Open work first, finished work sinks; oldest first within each.
           .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || a.createdAt.localeCompare(b.createdAt));
         if (filtering && !dayItems.length) return null;
@@ -213,7 +276,11 @@ export const WorkScreen: React.FC = () => {
               <h2 id={`work-${d}`} className="font-display text-[18px] font-extrabold text-ink">
                 {dayLabel(d)}
               </h2>
-              {t.length > 0 && (
+              {filter !== 'all' ? (
+                <span className="text-[13px] font-bold text-muted tabular-nums">
+                  {dayItems.length} {filter}
+                </span>
+              ) : t.length > 0 && (
                 <span className="flex items-center gap-2 text-[13px] font-bold text-muted tabular-nums">
                   {done}/{t.length} done
                   <span className="block h-1.5 w-20 overflow-hidden rounded-full bg-subtle">
@@ -228,7 +295,7 @@ export const WorkScreen: React.FC = () => {
               ) : (
                 <ul>
                   {dayItems.map((w) => (
-                    <WorkRow key={w.id} item={w} todayKey={todayKey} dayLabel={dayLabel} onTag={setTag} onBlock={() => setBlocking(w)} onRewrite={() => setRewriting(w)} />
+                    <WorkRow key={w.id} item={w} groupDay={d} todayKey={todayKey} dayLabel={dayLabel} onTag={setTag} onBlock={() => setBlocking(w)} onRewrite={() => setRewriting(w)} />
                   ))}
                 </ul>
               )}
@@ -236,6 +303,8 @@ export const WorkScreen: React.FC = () => {
           </section>
         );
       })}
+      </>
+      )}
 
       <BlockSheet item={blocking} onClose={() => setBlocking(null)} />
       <RewriteSheet item={rewriting} onClose={() => setRewriting(null)} />
@@ -244,21 +313,28 @@ export const WorkScreen: React.FC = () => {
   );
 };
 
-const Stat: React.FC<{ value: number; label: string; tone: string }> = ({ value, label, tone }) => (
-  <div className="rounded-2xl border border-hairline bg-surface px-3 py-2">
+const Stat: React.FC<{ value: number; label: string; tone: string; on: boolean; onClick: () => void }> = ({ value, label, tone, on, onClick }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    aria-pressed={on}
+    title={`Show every ${label.replace(' today', '')} item`}
+    className={`rounded-2xl border px-3 py-2 text-left transition-colors ${on ? 'border-accent bg-accent-soft' : 'border-hairline bg-surface hover:bg-subtle'}`}
+  >
     <span className={`block font-display text-[26px] leading-none font-extrabold tabular-nums ${tone}`}>{value}</span>
     <span className="text-[13px] font-semibold text-muted">{label}</span>
-  </div>
+  </button>
 );
 
 const WorkRow: React.FC<{
   item: WorkItem;
+  groupDay: string;
   todayKey: string;
   dayLabel: (d: string) => string;
   onTag: (t: string) => void;
   onBlock: () => void;
   onRewrite: () => void;
-}> = ({ item, todayKey, dayLabel, onTag, onBlock, onRewrite }) => {
+}> = ({ item, groupDay, todayKey, dayLabel, onTag, onBlock, onRewrite }) => {
   const { saveWorkItems, deleteWorkItem, showToast } = useApp();
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState(item.text);
@@ -322,8 +398,11 @@ const WorkRow: React.FC<{
           <p className={`text-[16px] leading-snug break-words ${done ? 'text-muted line-through decoration-hairline' : 'text-ink'}`}>{stripTags(item.text)}</p>
         )}
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] font-semibold text-muted">
-          <span className="tabular-nums">{timeOf(item.createdAt)}</span>
-          {done && item.doneAt && <span className="rounded-full bg-health-soft px-2 py-0.5 font-bold text-health-ink">done {timeOf(item.doneAt)}</span>}
+          {item.date !== groupDay && <span className="rounded-full bg-subtle px-2 py-0.5 font-bold text-ink-2">planned {dayLabel(item.date)}</span>}
+          <span className="tabular-nums">added {stampOf(item.createdAt, item.date, dayLabel)}</span>
+          {done && item.doneAt && (
+            <span className="rounded-full bg-health-soft px-2 py-0.5 font-bold text-health-ink">done {stampOf(item.doneAt, item.date, dayLabel)}</span>
+          )}
           {item.status === 'blocked' && (
             <span className="rounded-full bg-goals-soft px-2 py-0.5 font-bold text-goals-ink">blocked{item.blockReason ? `: ${item.blockReason}` : ''}</span>
           )}
@@ -367,6 +446,95 @@ const WorkRow: React.FC<{
         </button>
       </div>
     </li>
+  );
+};
+
+const COLUMNS: Array<{ status: WorkItem['status']; title: string; dot: string }> = [
+  { status: 'open', title: 'Open', dot: 'bg-accent' },
+  { status: 'blocked', title: 'Blocked', dot: 'bg-goals' },
+  { status: 'done', title: 'Done', dot: 'bg-health' },
+];
+// ponytail: Done column shows the last 14 days so it doesn't grow forever; the List view's Done filter has the full history.
+const DONE_DAYS = 14;
+
+/** Kanban: drag a card between columns, or use its buttons (touch screens). Notes stay in the List view. */
+const Board: React.FC<{
+  items: WorkItem[];
+  todayKey: string;
+  dayLabel: (d: string) => string;
+  onStatus: (w: WorkItem, s: WorkItem['status']) => void;
+}> = ({ items, todayKey, dayLabel, onStatus }) => {
+  const [over, setOver] = useState<WorkItem['status'] | null>(null);
+  const since = addDaysToDateKey(todayKey, -DONE_DAYS);
+  const inColumn = (st: WorkItem['status']) =>
+    items
+      .filter((w) => w.status === st && (st !== 'done' || (doneDay(w) || w.date) >= since))
+      .sort((a, b) => (st === 'done' ? (b.doneAt || '').localeCompare(a.doneAt || '') : a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt)));
+
+  return (
+    <div className="grid gap-3 md:grid-cols-3">
+      {COLUMNS.map((col) => {
+        const cards = inColumn(col.status);
+        return (
+          <section
+            key={col.status}
+            aria-label={col.title}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(col.status);
+            }}
+            onDragLeave={() => setOver(null)}
+            onDrop={(e) => {
+              e.preventDefault();
+              setOver(null);
+              const w = items.find((i) => i.id === e.dataTransfer.getData('text/plain'));
+              if (w) onStatus(w, col.status);
+            }}
+            className={`rounded-[22px] p-2.5 transition-colors ${over === col.status ? 'bg-accent-soft' : 'bg-subtle'}`}
+          >
+            <h2 className="flex items-center gap-2 px-1.5 pb-2 font-display text-[16px] font-extrabold text-ink">
+              <span className={`h-2.5 w-2.5 rounded-full ${col.dot}`} /> {col.title}
+              <span className="ml-auto text-[13px] font-bold text-muted tabular-nums">{cards.length}</span>
+            </h2>
+            {col.status === 'done' && <p className="px-1.5 pb-2 text-[12px] font-semibold text-muted">Last {DONE_DAYS} days</p>}
+            <ul className="space-y-2 min-h-[60px]">
+              {cards.map((w) => (
+                <li
+                  key={w.id}
+                  draggable
+                  onDragStart={(e) => e.dataTransfer.setData('text/plain', w.id)}
+                  className="cursor-grab rounded-2xl bg-surface p-3 shadow-[var(--shadow-card)] active:cursor-grabbing"
+                >
+                  <p className={`text-[15px] leading-snug break-words ${w.status === 'done' ? 'text-muted line-through decoration-hairline' : 'text-ink'}`}>{stripTags(w.text)}</p>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] font-semibold text-muted">
+                    <span>{w.status === 'done' ? `done ${stampOf(w.doneAt, '', dayLabel)}` : `planned ${dayLabel(w.date)}`}</span>
+                    {w.status === 'open' && w.date < todayKey && (
+                      <span className="rounded-full bg-learn-soft px-2 py-0.5 font-bold text-learn-ink">waiting since {dayLabel(w.date)}</span>
+                    )}
+                    {w.status === 'blocked' && w.blockReason && <span className="rounded-full bg-goals-soft px-2 py-0.5 font-bold text-goals-ink">{w.blockReason}</span>}
+                    {tagsOf(w.text).map((t) => (
+                      <span key={t} className="rounded-full bg-accent-soft px-2 py-0.5 font-bold text-accent-ink">#{t}</span>
+                    ))}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-1">
+                    {COLUMNS.filter((c) => c.status !== w.status).map((c) => (
+                      <button
+                        key={c.status}
+                        type="button"
+                        onClick={() => onStatus(w, c.status)}
+                        className="min-h-[32px] rounded-full border border-hairline px-2.5 text-[12px] font-bold text-ink-2 hover:bg-subtle"
+                      >
+                        → {c.title}
+                      </button>
+                    ))}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      })}
+    </div>
   );
 };
 
