@@ -1,11 +1,11 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ArrowRight, CalendarDays, MoreHorizontal, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, Copy, List, OctagonAlert, Pencil, PenLine, Search, Sparkles, Trash2, Undo2 } from 'lucide-react';
+import { ArrowRight, CalendarDays, ListPlus, MoreHorizontal, X, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, Copy, List, OctagonAlert, Pencil, PenLine, Search, Sparkles, Trash2, Undo2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { WorkItem } from '../../types/mindspace';
+import { WorkItem, WorkStep } from '../../types/mindspace';
 import { addDaysToDateKey, formatReadableDate, getLocalDateKey } from '../../utils/date';
 import { refineWorkLineWithAI } from '../../services/aiService';
 import { BottomSheet } from '../ui/BottomSheet';
-import { buildStandup, stripTags, tagsOf } from '../../utils/work';
+import { buildStandup, stripTags, tagsOf, withSteps } from '../../utils/work';
 
 type Kind = 'task' | 'done' | 'note';
 type Filter = 'all' | 'open' | 'blocked' | 'done';
@@ -27,6 +27,17 @@ const primaryBtn =
   'min-h-[44px] px-5 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-40 text-white text-[15px] font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none';
 const pill = (on: boolean) =>
   `min-h-[36px] rounded-full px-3.5 text-[14px] font-bold transition-colors ${on ? 'bg-accent-soft text-accent-ink' : 'bg-surface border border-hairline text-ink-2 hover:bg-subtle'}`;
+/** Ticking a task ticks all its steps; unticking a finished task unticks them, so the count never disagrees with the tick. */
+const doneSteps = (w: WorkItem, status: WorkItem['status']) =>
+  !w.subtasks?.length
+    ? {}
+    : status === 'done'
+      ? { subtasks: w.subtasks.map((st) => ({ ...st, done: true })) }
+      : status === 'open' && w.status === 'done'
+        ? { subtasks: w.subtasks.map((st) => ({ ...st, done: false })) }
+        : {};
+const stepCount = (w: WorkItem) => (w.subtasks?.length ? `${w.subtasks.filter((st) => st.done).length}/${w.subtasks.length}` : '');
+
 const chipSelect =
   'min-h-[36px] [field-sizing:content] cursor-pointer appearance-none rounded-full bg-accent-soft bg-[length:14px] bg-[right_10px_center] bg-no-repeat bg-[url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%232C47B3%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E")] pl-3 pr-7 text-[14px] font-extrabold text-accent-ink hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-accent/40';
 const iconBtn = 'min-h-[36px] min-w-[36px] inline-flex items-center justify-center gap-1 rounded-xl px-2 text-[13px] font-bold text-ink-2 hover:bg-subtle';
@@ -68,7 +79,7 @@ export const WorkScreen: React.FC = () => {
   const setStatus = (w: WorkItem, status: WorkItem['status']) => {
     if (status === w.status) return;
     if (status === 'blocked') return setBlocking(w);
-    saveWorkItems([{ id: w.id, text: w.text, status, doneAt: status === 'done' ? new Date().toISOString() : null, blockReason: '' }]);
+    saveWorkItems([{ id: w.id, text: w.text, status, doneAt: status === 'done' ? new Date().toISOString() : null, blockReason: '', ...doneSteps(w, status) }]);
     if (status === 'done') showToast('Done ✓', 'success');
   };
   const leftover = items.filter((w) => w.kind === 'task' && w.status !== 'done' && w.date < todayKey);
@@ -392,15 +403,47 @@ const WorkRow: React.FC<{
   const { saveWorkItems, deleteWorkItem, showToast } = useApp();
   const [editing, setEditing] = useState(false);
   const [menu, setMenu] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const [stepDraft, setStepDraft] = useState('');
+  const steps = item.subtasks || [];
+  const saveSteps = (change: (cur: WorkStep[]) => WorkStep[]) => {
+    const patch = withSteps(latest.current, change(latest.current.subtasks || []));
+    save(patch).then(() => {
+      if (patch.status === 'done') showToast('All steps done, task complete ✓', 'success');
+    });
+  };
+  const addStep = () => {
+    const t = stepDraft.trim();
+    if (!t) return setAdding(false);
+    saveSteps((cur) => [...cur, { id: `step_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, text: t, done: false }]);
+    setStepDraft('');
+  };
   const [text, setText] = useState(item.text);
   const isTask = item.kind === 'task';
   const done = item.status === 'done';
-  const save = (patch: Partial<WorkItem>) => saveWorkItems([{ id: item.id, text: item.text, ...patch }]);
-
-  const toggleDone = () =>
-    save(done ? { status: 'open', doneAt: null } : { status: 'done', doneAt: new Date().toISOString(), blockReason: '' }).then(() => {
-      if (!done) showToast('Done ✓', 'success');
+  // Quick taps can land before the saved item comes back, so each change builds on the latest one, not the last render.
+  const latest = useRef(item);
+  const pending = useRef(0);
+  if (pending.current === 0) latest.current = item;
+  const save = (patch: Partial<WorkItem>) => {
+    latest.current = { ...latest.current, ...patch };
+    pending.current += 1;
+    return saveWorkItems([{ id: item.id, text: latest.current.text, ...patch }]).finally(() => {
+      pending.current -= 1;
     });
+  };
+
+  const toggleDone = () => {
+    const cur = latest.current;
+    const finishing = cur.status !== 'done';
+    return save(
+      finishing
+        ? { status: 'done', doneAt: new Date().toISOString(), blockReason: '', ...doneSteps(cur, 'done') }
+        : { status: 'open', doneAt: null, ...doneSteps(cur, 'open') }
+    ).then(() => {
+      if (finishing) showToast('Done ✓', 'success');
+    });
+  };
 
   const commitEdit = async () => {
     setEditing(false);
@@ -466,7 +509,66 @@ const WorkRow: React.FC<{
               #{t}
             </button>
           ))}
+          {steps.length > 0 && <span className="rounded-full bg-subtle px-2 py-0.5 font-bold text-ink-2 tabular-nums">{stepCount(item)} steps</span>}
         </div>
+        {isTask && (steps.length > 0 || adding) && (
+          <ul className="mt-2 space-y-0.5" aria-label="Steps">
+            {steps.map((st) => (
+              <li key={st.id} className="group/step flex items-center gap-2.5 rounded-lg py-0.5">
+                <button
+                  type="button"
+                  onClick={() => saveSteps((cur) => cur.map((x) => (x.id === st.id ? { ...x, done: !x.done } : x)))}
+                  aria-pressed={st.done}
+                  aria-label={st.done ? `Mark step "${st.text}" not done` : `Mark step "${st.text}" done`}
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-md border-2 transition-transform active:scale-90 ${
+                    st.done ? 'border-health bg-health text-white' : 'border-hairline bg-surface hover:border-health'
+                  }`}
+                >
+                  {st.done && <Check className="h-3 w-3" strokeWidth={4} />}
+                </button>
+                <span className={`min-w-0 flex-1 text-[15px] leading-snug break-words ${st.done ? 'text-muted line-through decoration-hairline' : 'text-ink-2'}`}>{st.text}</span>
+                <button
+                  type="button"
+                  onClick={() => saveSteps((cur) => cur.filter((x) => x.id !== st.id))}
+                  aria-label={`Remove step "${st.text}"`}
+                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-subtle hover:text-goals-ink md:opacity-0 md:group-hover/step:opacity-100 md:focus:opacity-100"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </li>
+            ))}
+            {adding ? (
+              <li className="flex items-center gap-2.5">
+                <span className="h-5 w-5 shrink-0 rounded-md border-2 border-dashed border-hairline" />
+                <input
+                  autoFocus
+                  value={stepDraft}
+                  onChange={(e) => setStepDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') addStep();
+                    if (e.key === 'Escape') {
+                      setStepDraft('');
+                      setAdding(false);
+                    }
+                  }}
+                  onBlur={() => {
+                    if (stepDraft.trim()) addStep();
+                    setAdding(false);
+                  }}
+                  placeholder="Add a step, press Enter"
+                  aria-label="New step"
+                  className="min-h-[36px] min-w-0 flex-1 rounded-lg bg-subtle px-2.5 text-[15px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/40"
+                />
+              </li>
+            ) : (
+              <li>
+                <button type="button" onClick={() => setAdding(true)} className="min-h-[32px] pl-[30px] text-[14px] font-bold text-accent-ink hover:underline">
+                  + Add step
+                </button>
+              </li>
+            )}
+          </ul>
+        )}
       </div>
 
       <button
@@ -496,6 +598,11 @@ const WorkRow: React.FC<{
         {isTask && !done && item.date !== todayKey && (
           <button type="button" onClick={() => save({ date: todayKey, carriedFrom: item.carriedFrom || item.date })} title="Move to today" aria-label="Move to today" className={iconBtn}>
             <ArrowRight className="h-4 w-4" />
+          </button>
+        )}
+        {isTask && !done && steps.length === 0 && (
+          <button type="button" onClick={() => setAdding(true)} title="Break into steps" aria-label="Break into steps" className={iconBtn}>
+            <ListPlus className="h-4 w-4" />
           </button>
         )}
         <button type="button" onClick={() => {
@@ -595,6 +702,7 @@ const WeekView: React.FC<{
                         <span className={`min-w-0 text-[15px] leading-snug break-words ${w.status === 'done' ? 'text-muted line-through decoration-hairline' : 'text-ink'}`}>
                           {stripTags(w.text)}
                           {w.status === 'blocked' && <span className="ml-1.5 text-[12px] font-bold text-goals-ink">blocked</span>}
+                          {stepCount(w) && <span className="ml-1.5 text-[12px] font-bold text-muted tabular-nums">{stepCount(w)}</span>}
                         </span>
                       </li>
                     ))}
@@ -670,6 +778,7 @@ const Board: React.FC<{
                   <p className={`text-[15px] leading-snug break-words ${w.status === 'done' ? 'text-muted line-through decoration-hairline' : 'text-ink'}`}>{stripTags(w.text)}</p>
                   <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[12px] font-semibold text-muted">
                     <span>{w.status === 'done' ? `done ${stampOf(w.doneAt, '', dayLabel)}` : `planned ${dayLabel(w.date)}`}</span>
+                    {stepCount(w) && <span className="rounded-full bg-subtle px-2 py-0.5 font-bold text-ink-2 tabular-nums">{stepCount(w)} steps</span>}
                     {w.status === 'open' && w.date < todayKey && (
                       <span className="rounded-full bg-learn-soft px-2 py-0.5 font-bold text-learn-ink">waiting since {dayLabel(w.date)}</span>
                     )}

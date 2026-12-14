@@ -424,7 +424,8 @@ service cloud.firestore {
 
     function isValidWorkItem(data) {
       return data.keys().hasAll(['id', 'ownerId', 'text', 'kind', 'status', 'date', 'doneAt', 'blockReason', 'carriedFrom', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt']) &&
-        data.keys().hasOnly(['id', 'ownerId', 'text', 'kind', 'status', 'date', 'doneAt', 'blockReason', 'carriedFrom', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'ownerId', 'text', 'kind', 'status', 'date', 'doneAt', 'blockReason', 'carriedFrom', 'subtasks', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'createdAt', 'updatedAt']) &&
+        (!data.keys().hasAny(['subtasks']) || (data.subtasks is list && data.subtasks.size() <= 30)) &&
         isValidId(data.id) &&
         isValidId(data.ownerId) &&
         data.ownerId == request.auth.uid &&
@@ -815,7 +816,7 @@ service cloud.firestore {
           incoming().updatedAt == request.time &&
           hasMasterUserDoc(userId) &&
           incoming().diff(existing()).affectedKeys().hasOnly([
-            'text', 'kind', 'status', 'date', 'doneAt', 'blockReason', 'carriedFrom', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
+            'text', 'kind', 'status', 'date', 'doneAt', 'blockReason', 'carriedFrom', 'subtasks', 'recordCreatedAt', 'recordUpdatedAt', 'archived', 'updatedAt'
           ]);
         allow delete: if isOwner(userId) && isValidId(workId) && hasMasterUserDoc(userId);
       }

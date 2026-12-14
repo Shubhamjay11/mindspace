@@ -147,6 +147,13 @@ export interface WorkItem extends BaseRecord {
   doneAt: string | null; // ISO
   blockReason: string;
   carriedFrom: string | null; // YYYY-MM-DD it was first planned for
+  subtasks?: WorkStep[]; // the task completes itself when every step is done
+}
+
+export interface WorkStep {
+  id: string;
+  text: string;
+  done: boolean;
 }
 
 export type GoalStanding = 'on track' | 'behind' | 'no activity';

@@ -15,3 +15,17 @@ assert.match(s, /Blockers:\n• Review PR \(waiting on design\)$/);
 assert.deepEqual(tagsOf('a #Infra b #team-x'), ['infra', 'team-x']);
 assert.equal(stripTags('fix bug #infra now'), 'fix bug now');
 console.log('WORK_CHECKS_OK');
+
+// Steps: the task finishes itself when the last step is ticked, and reopens if a step is unticked.
+{
+  const { withSteps } = await import('../src/utils/work');
+  const t = { id: 'w', text: 'Ship', kind: 'task', status: 'open', date: '2026-12-14', doneAt: null, blockReason: '', carriedFrom: null, createdAt: '', updatedAt: '', archived: false } as any;
+  const a = { id: 'a', text: 'A', done: true }, b = { id: 'b', text: 'B', done: false };
+  assert.deepEqual(withSteps(t, [a, b]), { subtasks: [a, b] });
+  const fin = withSteps(t, [a, { ...b, done: true }], 'NOW');
+  assert.equal(fin.status, 'done'); assert.equal(fin.doneAt, 'NOW');
+  const back = withSteps({ ...t, status: 'done', doneAt: 'NOW' }, [a, b]);
+  assert.equal(back.status, 'open'); assert.equal(back.doneAt, null);
+  assert.deepEqual(withSteps({ ...t, status: 'blocked' }, [a, b]), { subtasks: [a, b] });
+  console.log('STEP_CHECKS_OK');
+}

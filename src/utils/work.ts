@@ -1,4 +1,4 @@
-import { WorkItem } from '../types/mindspace';
+import { WorkItem, WorkStep } from '../types/mindspace';
 import { addDaysToDateKey, formatReadableDate } from './date';
 
 const TAG_RE = /#[\w-]+/g;
@@ -14,4 +14,15 @@ export function buildStandup(items: WorkItem[], todayKey: string): string {
   const blocked = live.filter((w) => w.status === 'blocked').map((w) => line(w) + (w.blockReason ? ` (${w.blockReason})` : ''));
   const label = prev ? (prev === addDaysToDateKey(todayKey, -1) ? 'Yesterday' : formatReadableDate(prev)) : 'Yesterday';
   return `${label}:\n${done.join('\n') || '• Nothing logged'}\n\nToday:\n${today.join('\n') || '• Nothing planned yet'}\n\nBlockers:\n${blocked.join('\n') || '• None'}`;
+}
+
+/**
+ * Patch for a task after its steps change: all steps done → task done; a step reopened → task open again.
+ * Ticking the last step also clears a block.
+ */
+export function withSteps(item: WorkItem, subtasks: WorkStep[], now = new Date().toISOString()): Partial<WorkItem> {
+  const allDone = subtasks.length > 0 && subtasks.every((s) => s.done);
+  if (allDone && item.status !== 'done') return { subtasks, status: 'done', doneAt: now, blockReason: '' };
+  if (!allDone && item.status === 'done' && subtasks.length > 0) return { subtasks, status: 'open', doneAt: null };
+  return { subtasks };
 }

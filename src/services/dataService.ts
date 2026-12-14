@@ -1261,6 +1261,7 @@ export class LocalDemoDataService implements IDataService {
         doneAt: null,
         blockReason: '',
         carriedFrom: null,
+        subtasks: [],
         ...(idx !== -1 ? db.workItems[idx] : { id: createId('work'), createdAt: now, archived: false }),
         ...input,
         updatedAt: now,
