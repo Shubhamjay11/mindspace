@@ -3,9 +3,9 @@ import React, { useState } from 'react';
 type Slot = 'morning' | 'afternoon' | 'evening' | 'night';
 
 export function timeSlot(hour = new Date().getHours()): Slot {
-  if (hour >= 5 && hour < 11) return 'morning';
-  if (hour >= 11 && hour < 17) return 'afternoon';
-  if (hour >= 17 && hour < 20) return 'evening';
+  if (hour >= 5 && hour < 12) return 'morning';
+  if (hour >= 12 && hour < 17) return 'afternoon';
+  if (hour >= 17 && hour < 21) return 'evening';
   return 'night';
 }
 

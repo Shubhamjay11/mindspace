@@ -1,5 +1,5 @@
 import React, { useMemo, useRef, useState } from 'react';
-import { ArrowRight, Check, ClipboardList, Columns3, Copy, List, OctagonAlert, Pencil, PenLine, Search, Sparkles, Trash2, Undo2 } from 'lucide-react';
+import { ArrowRight, CalendarDays, MoreHorizontal, Check, ChevronLeft, ChevronRight, ClipboardList, Columns3, Copy, List, OctagonAlert, Pencil, PenLine, Search, Sparkles, Trash2, Undo2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { WorkItem } from '../../types/mindspace';
 import { addDaysToDateKey, formatReadableDate, getLocalDateKey } from '../../utils/date';
@@ -9,7 +9,7 @@ import { buildStandup, stripTags, tagsOf } from '../../utils/work';
 
 type Kind = 'task' | 'done' | 'note';
 type Filter = 'all' | 'open' | 'blocked' | 'done';
-type View = 'list' | 'board';
+type View = 'list' | 'board' | 'week';
 const VIEW_KEY = 'ms-work-view';
 
 /** The local day a line was ticked off (can differ from the day it was planned for). */
@@ -27,6 +27,8 @@ const primaryBtn =
   'min-h-[44px] px-5 rounded-2xl bg-accent hover:bg-accent-hover disabled:opacity-40 text-white text-[15px] font-extrabold inline-flex items-center justify-center gap-1.5 shadow-[0_3px_0_var(--accent-ink)] active:translate-y-[2px] active:shadow-none';
 const pill = (on: boolean) =>
   `min-h-[36px] rounded-full px-3.5 text-[14px] font-bold transition-colors ${on ? 'bg-accent-soft text-accent-ink' : 'bg-surface border border-hairline text-ink-2 hover:bg-subtle'}`;
+const chipSelect =
+  'min-h-[36px] [field-sizing:content] cursor-pointer appearance-none rounded-full bg-accent-soft bg-[length:14px] bg-[right_10px_center] bg-no-repeat bg-[url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 24 24%27 fill=%27none%27 stroke=%27%232C47B3%27 stroke-width=%273%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27m6 9 6 6 6-6%27/%3E%3C/svg%3E")] pl-3 pr-7 text-[14px] font-extrabold text-accent-ink hover:brightness-95 focus:outline-none focus:ring-2 focus:ring-accent/40';
 const iconBtn = 'min-h-[36px] min-w-[36px] inline-flex items-center justify-center gap-1 rounded-xl px-2 text-[13px] font-bold text-ink-2 hover:bg-subtle';
 
 export const WorkScreen: React.FC = () => {
@@ -41,7 +43,9 @@ export const WorkScreen: React.FC = () => {
   const [blocking, setBlocking] = useState<WorkItem | null>(null);
   const [rewriting, setRewriting] = useState<WorkItem | null>(null);
   const [standupOpen, setStandupOpen] = useState(false);
-  const [view, setViewState] = useState<View>(() => (localStorage.getItem(VIEW_KEY) === 'board' ? 'board' : 'list'));
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const dateRef = useRef<HTMLInputElement>(null);
+  const [view, setViewState] = useState<View>(() => ((['board', 'week'] as const).find((v) => v === localStorage.getItem(VIEW_KEY)) || 'list'));
   const setView = (v: View) => {
     setViewState(v);
     localStorage.setItem(VIEW_KEY, v);
@@ -69,7 +73,6 @@ export const WorkScreen: React.FC = () => {
   };
   const leftover = items.filter((w) => w.kind === 'task' && w.status !== 'done' && w.date < todayKey);
   const allTags = [...new Set(items.flatMap((w) => tagsOf(w.text)))].sort();
-  const week = Array.from({ length: 7 }, (_, i) => addDaysToDateKey(todayKey, i - 6));
 
   const matches = (w: WorkItem) =>
     (!tag || tagsOf(w.text).includes(tag)) &&
@@ -109,57 +112,120 @@ export const WorkScreen: React.FC = () => {
 
   const dayLabel = (d: string) => (d === todayKey ? 'Today' : d === addDaysToDateKey(todayKey, -1) ? 'Yesterday' : formatReadableDate(d));
 
+  const filtersShown = filtersOpen || filtering;
+  const quickDays = [todayKey, addDaysToDateKey(todayKey, -1), addDaysToDateKey(todayKey, 1)];
+  const todayLong = new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' });
+
   return (
-    <div className="space-y-5 pb-8">
-      <div className="flex items-center justify-between gap-3">
-        <div className="grid grid-cols-3 gap-2 sm:gap-3 flex-1 max-w-md">
-          <Stat value={stats.done} label="done today" tone="text-health" on={filter === 'done'} onClick={() => showStatus('done')} />
-          <Stat value={stats.open} label="open" tone="text-ink" on={filter === 'open'} onClick={() => showStatus('open')} />
-          <Stat value={stats.blocked} label="blocked" tone="text-goals" on={filter === 'blocked'} onClick={() => showStatus('blocked')} />
-        </div>
-        <button type="button" onClick={() => setStandupOpen(true)} className="min-h-[44px] shrink-0 rounded-2xl border border-hairline bg-surface px-4 text-[15px] font-extrabold text-ink inline-flex items-center gap-2 hover:bg-subtle">
-          <ClipboardList className="w-5 h-5" /> Standup
-        </button>
-      </div>
-
-      <div className="grid grid-cols-7 gap-1 sm:gap-1.5" role="group" aria-label="Last 7 days">
-        {week.map((d) => {
-          const t = tasksOn(d);
-          const pct = t.length ? Math.round((100 * t.filter((w) => w.status === 'done').length) / t.length) : 0;
-          const on = d === selected;
-          return (
-            <button
-              key={d}
-              type="button"
-              onClick={() => setSelected(d)}
-              aria-pressed={on}
-              aria-label={`${dayLabel(d)}: ${t.length ? `${pct}% done` : 'nothing logged'}`}
-              className={`min-w-0 rounded-2xl border py-2 text-center transition-colors ${on ? 'bg-accent border-accent text-white' : 'bg-surface border-hairline text-ink-2 hover:bg-subtle'}`}
-            >
-              <span className={`block text-[12px] font-bold ${on ? 'text-white/85' : 'text-muted'}`}>
-                {new Date(`${d}T12:00:00`).toLocaleDateString([], { weekday: 'short' })}
-              </span>
-              <span className={`block font-display text-[18px] font-extrabold ${on ? 'text-white' : 'text-ink'}`}>{Number(d.slice(8))}</span>
-              <span className={`mx-2 mt-1 block h-1 overflow-hidden rounded-full ${on ? 'bg-white/30' : 'bg-subtle'}`}>
-                <span className={`block h-full ${on ? 'bg-white' : 'bg-health'}`} style={{ width: `${pct}%` }} />
-              </span>
+    <div className="mx-auto max-w-[920px] space-y-6 pb-10">
+      <header className="flex flex-wrap items-end gap-x-4 gap-y-3">
+        <div className="mr-auto min-w-0">
+          <h1 className="font-display text-[30px] leading-tight font-extrabold text-ink">Work</h1>
+          <p className="mt-1 text-[15px] font-semibold text-muted tabular-nums">
+            {todayLong}
+            <span aria-hidden="true"> · </span>
+            <button type="button" onClick={() => showStatus('done')} className={`hover:underline ${filter === 'done' ? 'text-health-ink font-extrabold' : ''}`}>
+              <b className="font-extrabold text-health-ink">{stats.done}</b> done today
             </button>
-          );
-        })}
-      </div>
-
-      {leftover.length > 0 && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl bg-learn-soft px-4 py-3 text-learn-ink">
-          <span className="text-[15px] font-bold">
-            {leftover.length} unfinished from earlier days
-          </span>
-          <button type="button" onClick={moveAllToToday} className="min-h-[40px] shrink-0 rounded-xl bg-surface px-3 text-[14px] font-extrabold hover:brightness-95">
-            Move all to today
+            <span aria-hidden="true"> · </span>
+            <button type="button" onClick={() => showStatus('open')} className={`hover:underline ${filter === 'open' ? 'text-ink font-extrabold' : ''}`}>
+              <b className="font-extrabold text-ink">{stats.open}</b> open
+            </button>
+            {stats.blocked > 0 && (
+              <>
+                <span aria-hidden="true"> · </span>
+                <button type="button" onClick={() => showStatus('blocked')} className={`hover:underline ${filter === 'blocked' ? 'text-goals-ink font-extrabold' : ''}`}>
+                  <b className="font-extrabold text-goals-ink">{stats.blocked}</b> blocked
+                </button>
+              </>
+            )}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex rounded-full bg-subtle p-1" role="group" aria-label="View">
+            {([
+              ['list', 'List', List],
+              ['board', 'Board', Columns3],
+              ['week', 'Week', CalendarDays],
+            ] as const).map(([v, label, Icon]) => (
+              <button
+                key={v}
+                type="button"
+                aria-pressed={view === v}
+                aria-label={label}
+                onClick={() => setView(v)}
+                className={`min-h-[36px] rounded-full px-3 text-[14px] font-bold inline-flex items-center gap-1.5 transition-colors ${
+                  view === v ? 'bg-surface text-ink shadow-[var(--shadow-card)]' : 'text-ink-2 hover:text-ink'
+                }`}
+              >
+                <Icon className="h-4 w-4" /> <span className="hidden sm:inline">{label}</span>
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setFiltersOpen(!filtersShown)}
+            aria-expanded={filtersShown}
+            aria-label="Search and filter"
+            className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-full transition-colors ${filtersShown ? 'bg-accent-soft text-accent-ink' : 'text-ink-2 hover:bg-subtle'}`}
+          >
+            <Search className="h-5 w-5" />
           </button>
+          <button
+            type="button"
+            onClick={() => setStandupOpen(true)}
+            className="min-h-[44px] rounded-full px-3 text-[14px] font-extrabold text-accent-ink inline-flex items-center gap-1.5 hover:bg-accent-soft"
+          >
+            <ClipboardList className="w-4 h-4" /> Standup
+          </button>
+        </div>
+      </header>
+
+      {filtersShown && (
+        <div className="space-y-2">
+          <label className="relative block">
+            <span className="sr-only">Search work log</span>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search your work log"
+              className="w-full min-h-[44px] rounded-2xl bg-subtle pl-10 pr-4 text-[15px] text-ink focus:outline-none focus:ring-2 focus:ring-accent/40"
+            />
+          </label>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {view === 'list' &&
+              (['all', 'open', 'blocked', 'done'] as const).map((f) => (
+                <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={pill(filter === f)}>
+                  {f === 'all' ? 'Everything' : f[0].toUpperCase() + f.slice(1)}
+                </button>
+              ))}
+            {allTags.length > 0 && view === 'list' && <span aria-hidden="true" className="mx-1 h-5 w-px bg-hairline" />}
+            {allTags.map((t) => (
+              <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)} className={pill(tag === t)}>
+                #{t}
+              </button>
+            ))}
+            {filtering && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFilter('all');
+                  setTag(null);
+                  setQuery('');
+                  setFiltersOpen(false);
+                }}
+                className="ml-auto min-h-[36px] px-2 text-[14px] font-bold text-accent-ink hover:underline"
+              >
+                Clear
+              </button>
+            )}
+          </div>
         </div>
       )}
 
-      <div className="card p-4">
+      <div className="card p-3 sm:p-4">
         <div className="flex items-end gap-2">
           <label className="sr-only" htmlFor="work-input">What are you working on?</label>
           <textarea
@@ -178,74 +244,75 @@ export const WorkScreen: React.FC = () => {
                 add();
               }
             }}
-            placeholder="What are you working on?"
-            className="flex-1 min-h-[44px] max-h-40 resize-none bg-transparent py-2.5 text-[16px] text-ink placeholder:text-muted focus:outline-none"
+            placeholder={kind === 'note' ? 'Write a note…' : kind === 'done' ? 'What did you finish?' : 'What are you working on?'}
+            className="min-w-0 flex-1 min-h-[48px] max-h-40 resize-none rounded-2xl bg-subtle px-4 py-3 text-[16px] text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/40"
           />
-          <button type="button" onClick={add} disabled={!draft.trim()} className={primaryBtn}>
+          <button type="button" onClick={add} disabled={!draft.trim()} className={`${primaryBtn} min-h-[48px]`}>
             Add
           </button>
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          {([
-            ['task', 'To-do'],
-            ['done', 'Already done'],
-            ['note', 'Note'],
-          ] as const).map(([k, label]) => (
-            <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)} className={pill(kind === k)}>
-              {label}
-            </button>
-          ))}
-          <span className="ml-auto text-[13px] text-muted">
-            Adds to <b className="text-ink-2">{dayLabel(selected)}</b> · #tag to group
-          </span>
-        </div>
+        <p className="relative mt-2 flex flex-wrap items-center gap-x-1 gap-y-1 px-1 text-[14px] font-semibold text-muted">
+          Adding to
+          <label className="sr-only" htmlFor="work-day">Day</label>
+          <select
+            id="work-day"
+            value={selected}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === 'pick') {
+                try {
+                  dateRef.current?.showPicker();
+                } catch {
+                  dateRef.current?.focus();
+                }
+              } else setSelected(v);
+            }}
+            className={chipSelect}
+          >
+            <option value={todayKey}>Today</option>
+            <option value={addDaysToDateKey(todayKey, -1)}>Yesterday</option>
+            <option value={addDaysToDateKey(todayKey, 1)}>Tomorrow</option>
+            {!quickDays.includes(selected) && <option value={selected}>{formatReadableDate(selected)}</option>}
+            <option value="pick">Pick a date…</option>
+          </select>
+          <input
+            ref={dateRef}
+            type="date"
+            tabIndex={-1}
+            aria-hidden="true"
+            value={selected}
+            onChange={(e) => e.target.value && setSelected(e.target.value)}
+            className="pointer-events-none absolute h-px w-px opacity-0"
+          />
+          as
+          <label className="sr-only" htmlFor="work-kind">Type</label>
+          <select id="work-kind" value={kind} onChange={(e) => setKind(e.target.value as Kind)} className={chipSelect}>
+            <option value="task">a to-do</option>
+            <option value="done">already done</option>
+            <option value="note">a note</option>
+          </select>
+          <span className="ml-auto hidden text-[13px] sm:inline">Tip: add #tag to group</span>
+        </p>
       </div>
 
-      <div className="flex flex-wrap items-center gap-1.5">
-        <label className="relative flex-1 min-w-[180px]">
-          <span className="sr-only">Search work log</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search work log"
-            className="w-full min-h-[40px] rounded-full border border-hairline bg-surface pl-9 pr-4 text-[15px] text-ink focus:outline-none focus:ring-2 focus:ring-accent/40"
-          />
-        </label>
-        {view === 'list' &&
-          (['all', 'open', 'blocked', 'done'] as const).map((f) => (
-            <button key={f} type="button" aria-pressed={filter === f} onClick={() => setFilter(f)} className={pill(filter === f)}>
-              {f[0].toUpperCase() + f.slice(1)}
-            </button>
-          ))}
-        <div className="ml-auto flex rounded-full border border-hairline bg-surface p-0.5" role="group" aria-label="View">
-          {([
-            ['list', 'List', List],
-            ['board', 'Board', Columns3],
-          ] as const).map(([v, label, Icon]) => (
-            <button
-              key={v}
-              type="button"
-              aria-pressed={view === v}
-              onClick={() => setView(v)}
-              className={`min-h-[34px] rounded-full px-3 text-[14px] font-bold inline-flex items-center gap-1.5 ${view === v ? 'bg-accent-soft text-accent-ink' : 'text-ink-2 hover:bg-subtle'}`}
-            >
-              <Icon className="h-4 w-4" /> {label}
-            </button>
-          ))}
-        </div>
-      </div>
-      {allTags.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by tag">
-          {allTags.map((t) => (
-            <button key={t} type="button" aria-pressed={tag === t} onClick={() => setTag(tag === t ? null : t)} className={pill(tag === t)}>
-              #{t}
-            </button>
-          ))}
-        </div>
+      {leftover.length > 0 && view === 'list' && !filtering && (
+        <p className="-mt-2 px-1 text-[14px] font-semibold text-learn-ink">
+          {leftover.length} unfinished from earlier days.{' '}
+          <button type="button" onClick={moveAllToToday} className="font-extrabold underline underline-offset-2 hover:no-underline">
+            Move to today
+          </button>
+        </p>
       )}
 
-      {view === 'board' ? (
+      {view === 'week' ? (
+        <WeekView
+          items={items.filter((w) => (!tag || tagsOf(w.text).includes(tag)) && (!query || w.text.toLowerCase().includes(query.toLowerCase())))}
+          todayKey={todayKey}
+          selected={selected}
+          onSelect={setSelected}
+          onStatus={setStatus}
+        />
+      ) : view === 'board' ? (
         <Board
           items={allTasks.filter((w) => (!tag || tagsOf(w.text).includes(tag)) && (!query || w.text.toLowerCase().includes(query.toLowerCase())))}
           todayKey={todayKey}
@@ -313,19 +380,6 @@ export const WorkScreen: React.FC = () => {
   );
 };
 
-const Stat: React.FC<{ value: number; label: string; tone: string; on: boolean; onClick: () => void }> = ({ value, label, tone, on, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    aria-pressed={on}
-    title={`Show every ${label.replace(' today', '')} item`}
-    className={`rounded-2xl border px-3 py-2 text-left transition-colors ${on ? 'border-accent bg-accent-soft' : 'border-hairline bg-surface hover:bg-subtle'}`}
-  >
-    <span className={`block font-display text-[26px] leading-none font-extrabold tabular-nums ${tone}`}>{value}</span>
-    <span className="text-[13px] font-semibold text-muted">{label}</span>
-  </button>
-);
-
 const WorkRow: React.FC<{
   item: WorkItem;
   groupDay: string;
@@ -337,6 +391,7 @@ const WorkRow: React.FC<{
 }> = ({ item, groupDay, todayKey, dayLabel, onTag, onBlock, onRewrite }) => {
   const { saveWorkItems, deleteWorkItem, showToast } = useApp();
   const [editing, setEditing] = useState(false);
+  const [menu, setMenu] = useState(false);
   const [text, setText] = useState(item.text);
   const isTask = item.kind === 'task';
   const done = item.status === 'done';
@@ -361,7 +416,7 @@ const WorkRow: React.FC<{
   };
 
   return (
-    <li className="group flex items-start gap-3 border-t border-hairline py-3 first:border-t-0">
+    <li className="group flex flex-wrap md:flex-nowrap items-start gap-x-3 gap-y-1 border-t border-hairline py-3 first:border-t-0">
       {isTask ? (
         <button
           type="button"
@@ -399,7 +454,6 @@ const WorkRow: React.FC<{
         )}
         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[12px] font-semibold text-muted">
           {item.date !== groupDay && <span className="rounded-full bg-subtle px-2 py-0.5 font-bold text-ink-2">planned {dayLabel(item.date)}</span>}
-          <span className="tabular-nums">added {stampOf(item.createdAt, item.date, dayLabel)}</span>
           {done && item.doneAt && (
             <span className="rounded-full bg-health-soft px-2 py-0.5 font-bold text-health-ink">done {stampOf(item.doneAt, item.date, dayLabel)}</span>
           )}
@@ -415,7 +469,16 @@ const WorkRow: React.FC<{
         </div>
       </div>
 
-      <div className="flex shrink-0 flex-wrap justify-end gap-0.5 md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:focus-within:opacity-100">
+      <button
+        type="button"
+        onClick={() => setMenu(!menu)}
+        aria-expanded={menu}
+        aria-label="More actions"
+        className={`${iconBtn} md:hidden ${menu ? 'bg-subtle text-ink' : ''}`}
+      >
+        <MoreHorizontal className="h-4 w-4" />
+      </button>
+      <div className={`${menu ? 'flex' : 'hidden'} basis-full pl-9 md:pl-0 md:basis-auto md:flex shrink-0 flex-wrap gap-0.5 md:justify-end md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:focus-within:opacity-100`}>
         <button type="button" onClick={onRewrite} title="Rewrite with AI" aria-label="Rewrite with AI" className={`${iconBtn} text-mood-ink hover:bg-mood-soft`}>
           <Sparkles className="h-4 w-4" />
         </button>
@@ -446,6 +509,104 @@ const WorkRow: React.FC<{
         </button>
       </div>
     </li>
+  );
+};
+
+/** Calendar-style week (Mon–Sun): every line on the day it is planned for. Tap a day to add to it. */
+const WeekView: React.FC<{
+  items: WorkItem[];
+  todayKey: string;
+  selected: string;
+  onSelect: (d: string) => void;
+  onStatus: (w: WorkItem, s: WorkItem['status']) => void;
+}> = ({ items, todayKey, selected, onSelect, onStatus }) => {
+  const mondayOf = (d: string) => addDaysToDateKey(d, -((new Date(`${d}T12:00:00`).getDay() + 6) % 7));
+  const [start, setStart] = useState(() => mondayOf(selected));
+  const days = Array.from({ length: 7 }, (_, i) => addDaysToDateKey(start, i));
+  const fmt = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString([], { day: 'numeric', month: 'short' });
+  const isThisWeek = start === mondayOf(todayKey);
+  const navBtn = 'min-h-[36px] min-w-[36px] inline-flex items-center justify-center rounded-full border border-hairline bg-surface text-ink-2 hover:bg-subtle';
+
+  return (
+    <section aria-label="Week" className="space-y-2">
+      <div className="flex items-center gap-2">
+        <button type="button" aria-label="Previous week" onClick={() => setStart(addDaysToDateKey(start, -7))} className={navBtn}>
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <button type="button" aria-label="Next week" onClick={() => setStart(addDaysToDateKey(start, 7))} className={navBtn}>
+          <ChevronRight className="h-4 w-4" />
+        </button>
+        <h2 className="font-display text-[17px] font-extrabold text-ink">
+          {fmt(days[0])} – {fmt(days[6])}
+        </h2>
+        {!isThisWeek && (
+          <button type="button" onClick={() => setStart(mondayOf(todayKey))} className="ml-auto text-[14px] font-bold text-accent-ink hover:underline">
+            This week
+          </button>
+        )}
+      </div>
+      <ol className="card divide-y divide-hairline overflow-hidden p-0">
+        {days.map((d) => {
+          const dayItems = items
+            .filter((w) => w.date === d)
+            .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done') || a.createdAt.localeCompare(b.createdAt));
+          const tasks = dayItems.filter((w) => w.kind === 'task');
+          const done = tasks.filter((w) => w.status === 'done').length;
+          const isToday = d === todayKey;
+          const isPicked = d === selected;
+          return (
+            <li key={d} className={`flex gap-3 px-3 py-3 sm:gap-5 sm:px-5 ${isToday ? 'bg-accent-soft/40' : ''}`}>
+              <button
+                type="button"
+                onClick={() => onSelect(d)}
+                aria-pressed={isPicked}
+                title="Add new lines to this day"
+                className={`flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl transition-colors ${
+                  isPicked ? 'bg-accent text-white' : isToday ? 'bg-surface text-accent-ink' : 'text-ink-2 hover:bg-subtle'
+                }`}
+              >
+                <span className={`text-[12px] font-bold ${isPicked ? 'text-white/85' : 'text-muted'}`}>
+                  {new Date(`${d}T12:00:00`).toLocaleDateString([], { weekday: 'short' })}
+                </span>
+                <span className="font-display text-[20px] leading-none font-extrabold tabular-nums">{Number(d.slice(8))}</span>
+              </button>
+              <div className="min-w-0 flex-1 self-center">
+                {dayItems.length === 0 ? (
+                  <p className="text-[14px] font-semibold text-muted">Nothing logged</p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {dayItems.map((w) => (
+                      <li key={w.id} className="flex items-start gap-2.5">
+                        {w.kind === 'task' ? (
+                          <button
+                            type="button"
+                            onClick={() => onStatus(w, w.status === 'done' ? 'open' : 'done')}
+                            aria-label={w.status === 'done' ? `Mark "${stripTags(w.text)}" not done` : `Mark "${stripTags(w.text)}" done`}
+                            aria-pressed={w.status === 'done'}
+                            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
+                              w.status === 'done' ? 'border-health bg-health text-white' : w.status === 'blocked' ? 'border-goals bg-goals-soft' : 'border-hairline bg-surface hover:border-health'
+                            }`}
+                          >
+                            {w.status === 'done' && <Check className="h-3 w-3" strokeWidth={4} />}
+                          </button>
+                        ) : (
+                          <PenLine aria-label="Note" className="mt-0.5 h-4 w-5 shrink-0 text-muted" />
+                        )}
+                        <span className={`min-w-0 text-[15px] leading-snug break-words ${w.status === 'done' ? 'text-muted line-through decoration-hairline' : 'text-ink'}`}>
+                          {stripTags(w.text)}
+                          {w.status === 'blocked' && <span className="ml-1.5 text-[12px] font-bold text-goals-ink">blocked</span>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              {tasks.length > 0 && <span className="shrink-0 self-center text-[13px] font-bold text-muted tabular-nums">{done}/{tasks.length}</span>}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 };
 
@@ -497,7 +658,8 @@ const Board: React.FC<{
               <span className="ml-auto text-[13px] font-bold text-muted tabular-nums">{cards.length}</span>
             </h2>
             {col.status === 'done' && <p className="px-1.5 pb-2 text-[12px] font-semibold text-muted">Last {DONE_DAYS} days</p>}
-            <ul className="space-y-2 min-h-[60px]">
+            <ul className="space-y-2">
+              {cards.length === 0 && <li className="rounded-2xl border-2 border-dashed border-hairline px-3 py-4 text-center text-[13px] font-semibold text-muted">Nothing here. Drag a card in.</li>}
               {cards.map((w) => (
                 <li
                   key={w.id}
